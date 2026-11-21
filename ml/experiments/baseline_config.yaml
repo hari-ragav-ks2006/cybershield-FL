@@ -1,0 +1,55 @@
+# ==============================================================================
+# CyberShield FL - Centralized Baseline & Local Model Hyperparameters
+# Model: Multi-Layer Perceptron (MLP) for Binary Classification
+# ==============================================================================
+
+experiment:
+  name: "baseline_mlp_binary_ids"
+  version: "1.0.0"
+  random_seed: 42
+  device: "cpu" # Options: "cpu" (or "cuda" if hardware is added)
+
+data:
+  raw_data_dir: "ml/data/raw"
+  processed_data_dir: "ml/data/processed"
+  splits_dir: "ml/data/splits"
+  train_split: 0.70
+  val_split: 0.15
+  test_split: 0.15
+  batch_size: 256
+  num_workers: 0 # Windows multiprocessing safety
+
+model:
+  architecture: "MLPClassifier"
+  input_dim: 42 # Configurable: dynamically overridden based on selected feature count
+  hidden_dims: [128, 64, 32]
+  dropout_rate: 0.2
+  use_batch_norm: true
+  activation: "relu" # Options: "relu", "leaky_relu", "gelu"
+
+training:
+  epochs: 20
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  optimizer: "adam" # Options: "adam", "adamw", "sgd"
+  loss_function: "bce_with_logits"
+  early_stopping:
+    enabled: true
+    patience: 5
+    min_delta: 0.0001
+    monitor: "val_loss" # Options: "val_loss", "val_f1"
+
+evaluation:
+  decision_threshold: 0.5
+  metrics:
+    - "accuracy"
+    - "precision"
+    - "recall"
+    - "f1_score"
+    - "roc_auc"
+
+federated_simulation:
+  num_clients: 5
+  aggregation_strategy: "FedAvg"
+  rounds: 10
+  local_epochs: 3
