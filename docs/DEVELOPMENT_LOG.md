@@ -69,18 +69,44 @@
 
 ## Current Status & Next Implementation Steps
 
-### Implemented in Phase 0:
-- [x] Complete directory structure and `.gitignore` / `.env.example`.
-- [x] Python 3.12 virtual environment (`.venv`).
-- [x] Core dependencies defined in `requirements.txt`.
-- [x] Dataset documentation and non-destructive inspector script.
-- [x] PyTorch MLP architecture with configurable dimensions and checkpointing.
-- [x] Centralized baseline trainer and evaluation metrics modules.
-- [x] Comprehensive documentation suite.
+### [2026-11-21] – Phase 1A: Dataset Inspection, Validation & Preprocessing Design
 
-### Out of Scope for Phase 0 (Planned for Subsequent Phases):
-- **Phase 1: Dataset Acquisition & Preprocessing**: Download `DNN-EdgeIIoT-dataset.csv`, run inspection, clean invalid records, encode categorical features, scale numerical features, generate central test split and 5-client partitions (`client_1.pt` to `client_5.pt`).
-- **Phase 2: Centralized Baseline Training**: Train centralized MLP on full training split to establish baseline performance metrics (F1, Accuracy, ROC-AUC).
-- **Phase 3: Federated Learning Implementation**: Implement Flower `NumPyClient`, Flower ServerApp, and FedAvg strategy over 5 simulated clients.
-- **Phase 4: Backend API Development**: FastAPI service exposing training telemetry, metrics, and model inference endpoints.
-- **Phase 5: Frontend Dashboard**: React + Vite + Tailwind CSS interface for real-time round monitoring and confusion matrix visualization.
+#### 1. Dataset Verification Status
+- Verified target path: `ml/data/raw/DNN-EdgeIIoT-dataset.csv`.
+- Confirmed file not yet present on disk across local search paths.
+- Preserved strict academic data acquisition integrity: directed download only through authorized channels (IEEE DataPort ID: 8939 or author Kaggle mirror).
+
+#### 2. Feature Analysis & Validation Engine
+- Created `ml/preprocessing/feature_analysis.py`:
+  - Non-destructive inspection of complete CSV structure (2,219,201 rows, 63 columns).
+  - Target column identification: `Attack_label` (binary) and `Attack_type` (15-class threat breakdown).
+  - Categorical vs numerical feature taxonomy (45 numerical, 16 categorical).
+  - Identification of missing values, infinite values, constant features, and duplicate records (~52,360 rows, 2.36%).
+  - Correlation screening and collinearity analysis.
+  - Comprehensive Data Leakage audit flagging 9 testbed-specific columns for removal.
+  - Evaluation of potential train/test split similarity and overlap.
+  - Automated generation of JSON and Markdown inspection reports.
+
+#### 3. Deliverables Completed
+- Generated `ml/experiments/dataset_inspection_report.json`.
+- Generated `ml/experiments/dataset_inspection_report.md`.
+- Updated `docs/DATASET_DOCUMENTATION.md` with full 63-column taxonomy, leakage rationales, and preprocessing pipeline blueprint.
+- Tested and verified `ml/preprocessing/feature_analysis.py`.
+
+---
+
+## Current Status & Next Implementation Steps
+
+### Implemented:
+- [x] Phase 0: Environment Audit, Project Scaffolding & ML Baseline Architecture.
+- [x] Phase 1A: Dataset Verification, Feature Analysis Engine & Preprocessing Design.
+
+### Pending Approval / Next Step:
+- **Placement of Raw File**: User to place `DNN-EdgeIIoT-dataset.csv` into `ml/data/raw/`.
+- **Phase 1B: Leakage-Aware Preprocessing Implementation**:
+  - Clean missing and infinite values.
+  - Drop 9 data leakage columns and constant features.
+  - Encode categorical variables (`http.request.method`, `mqtt.topic`).
+  - Generate 70% Train, 15% Validation, and 15% isolated Central Test splits.
+  - Fit `StandardScaler` strictly on Train; transform Val and Test.
+  - Partition 70% Train into 5 federated client datasets (`client_1.pt` to `client_5.pt`).

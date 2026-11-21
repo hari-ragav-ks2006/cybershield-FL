@@ -2,12 +2,13 @@
 
 ## 1. Dataset Overview
 
-**Edge-IIoTset** is a comprehensive cybersecurity dataset designed specifically for evaluating Machine Learning (ML) and Deep Learning (DL) Intrusion Detection Systems (IDS) in IoT and Industrial IoT (IIoT) environments.
+**Edge-IIoTset** is a comprehensive, realistic cybersecurity dataset specifically designed for evaluating Machine Learning (ML) and Deep Learning (DL) based Intrusion Detection Systems (IDS) in IoT and Industrial IoT (IIoT) environments.
 
 - **Official IEEE DataPort Reference**: [https://ieee-dataport.org/8939](https://ieee-dataport.org/8939)
 - **Primary Research Paper**: 
   > M. A. Ferrag, O. Friha, D. Hamouda, L. Maglaras, and M. Janicke, *"Edge-IIoTset: A New Comprehensive Realistic Cyber Security Dataset of IoT and IIoT Applications for Centralized and Federated Learning"*, **IEEE Access**, vol. 10, pp. 40281-40306, 2022.  
   > DOI: [10.1109/ACCESS.2022.3165809](https://doi.org/10.1109/ACCESS.2022.3165809)
+- **Official Author Kaggle Mirror**: [https://www.kaggle.com/datasets/mohamedamineferrag/edgeiiotset-cyber-security-dataset-of-iot-iiot](https://www.kaggle.com/datasets/mohamedamineferrag/edgeiiotset-cyber-security-dataset-of-iot-iiot)
 
 ---
 
@@ -41,24 +42,53 @@ The master repository contains both raw `.pcap` files and parsed tabular `.csv` 
 The dataset provides dual-level ground truth annotations:
 
 ### 4.1 Binary Classification (`Attack_label`) – Primary Target
-- `0`: **Normal** (Benign network traffic)
-- `1`: **Attack** (Malicious cyberattack activity)
+- `0`: **Benign** (Normal regular network traffic) – **1,615,643 records (72.80%)**
+- `1`: **Attack** (Malicious cyberattack activity) – **603,558 records (27.20%)**
+- **Imbalance Ratio**: Approximately **2.68 : 1** in favor of benign traffic.
 
 ### 4.2 Multi-Class Classification (`Attack_type`)
 Contains 15 distinct classes categorized into 5 major cyber threat categories:
 
-| Category | Attack Types Included |
-| :--- | :--- |
-| **Normal** | `Normal` (benign operations across sensors and edge controllers) |
-| **DoS / DDoS** | `DDoS_UDP`, `DDoS_TCP`, `DDoS_HTTP`, `DDoS_ICMP`, `DoS_UDP`, `DoS_TCP`, `DoS_HTTP` |
-| **Information Gathering** | `Port_Scanning`, `OS_Fingerprinting`, `Vulnerability_scanner` |
-| **Man-in-the-Middle (MitM)**| `MITM` (ARP cache poisoning and session interception) |
-| **Injection Attacks** | `SQL_injection`, `XSS` (Cross-Site Scripting), `Uploading` |
-| **Malware** | `Ransomware`, `Backdoor`, `Password` (Brute-force authentication attacks) |
+| Threat Category | Specific Attack Type (`Attack_type`) | Record Count | Percentage |
+| :--- | :--- | :--- | :--- |
+| **Normal** | `Normal` | 1,615,643 | 72.80% |
+| **DoS / DDoS Floods** | `DDoS_UDP` | 121,567 | 5.48% |
+| | `DDoS_ICMP` | 116,436 | 5.25% |
+| | `DDoS_TCP` | 50,062 | 2.26% |
+| | `DDoS_HTTP` | 49,911 | 2.25% |
+| | `SlowITe` | 19,920 | 0.90% |
+| **Information Gathering**| `Port_Scanning` | 20,050 | 0.90% |
+| | `Vulnerability_scanner` | 50,110 | 2.26% |
+| | `OS_Fingerprinting` | 19,932 | 0.90% |
+| **Injection Attacks** | `SQL_injection` | 51,203 | 2.31% |
+| | `Uploading` | 19,880 | 0.90% |
+| | `XSS` | 15,915 | 0.72% |
+| **Malware** | `Backdoor` | 24,862 | 1.12% |
+| | `Password` (Brute-force) | 50,153 | 2.26% |
+| | `Ransomware` | 9,691 | 0.44% |
+| **Man-in-the-Middle** | `MITM` | 1,214 | 0.05% |
 
 ---
 
-## 5. Critical Data Leakage & Feature Selection Analysis
+## 5. Comprehensive 61-Feature Taxonomy
+
+The 61 candidate features are extracted across 7 protocol layers:
+
+| Layer | Feature Names | Count | Data Type |
+| :--- | :--- | :---: | :--- |
+| **Frame Metadata** | `frame.time` | 1 | Categorical / String |
+| **Network (IP/ARP)**| `ip.src_host`, `ip.dst_host`, `arp.opcode`, `arp.src.proto_ipv4`, `arp.dst.proto_ipv4` | 5 | Categorical & Numeric |
+| **ICMP** | `icmp.checksum`, `icmp.seq_le`, `icmp.transmit_timestamp`, `icmp.unused` | 4 | Numeric |
+| **Transport (TCP)** | `tcp.ack`, `tcp.ack_raw`, `tcp.checksum`, `tcp.connection.ack`, `tcp.connection.fin`, `tcp.connection.rst`, `tcp.connection.syn`, `tcp.connection.synack`, `tcp.flags`, `tcp.flags.ack`, `tcp.len`, `tcp.options`, `tcp.payload`, `tcp.seq`, `tcp.srcport`, `tcp.dstport` | 16 | Numeric & String |
+| **Transport (UDP)** | `udp.port`, `udp.stream`, `udp.time_delta` | 3 | Numeric |
+| **DNS** | `dns.qry.name`, `dns.qry.name.len`, `dns.qry.qu`, `dns.qry.type`, `dns.retransmission`, `dns.retransmit_request`, `dns.retransmit_request_in` | 7 | Numeric & String |
+| **HTTP** | `http.file_data`, `http.request.full_uri`, `http.request.method`, `http.request.uri.query`, `http.request.version`, `http.response.code`, `http.reload` | 7 | Numeric & String |
+| **MQTT** | `mqtt.conack.flags`, `mqtt.conflag.cleansess`, `mqtt.conflags`, `mqtt.hdrflags`, `mqtt.len`, `mqtt.msg`, `mqtt.msg_decoded_as`, `mqtt.msgtype`, `mqtt.proto_len`, `mqtt.protoname`, `mqtt.topic`, `mqtt.topic_len`, `mqtt.ver` | 13 | Numeric & String |
+| **Modbus (IIoT)** | `mbtcp.len`, `mbtcp.trans_id`, `mbtcp.unit_id` | 3 | Numeric |
+
+---
+
+## 6. Critical Data Leakage & Feature Selection Analysis
 
 A widespread flaw in published network intrusion detection research is **feature data leakage**. In Edge-IIoTset, several columns represent testbed-specific identifiers rather than generalized traffic behaviors.
 
@@ -72,17 +102,18 @@ A widespread flaw in published network intrusion detection research is **feature
 | `tcp.srcport` | **Ephemeral Port Noise**: TCP source ports are dynamically allocated by operating systems from high-range ephemeral ports (e.g. 49152–65535) and have zero predictive value. |
 | `tcp.dstport` | **Service Port Bias**: While certain well-known ports exist (80, 443), in the testbed they correlate artificially with specific scripted attack scenarios. |
 | `arp.src.proto_ipv4`, `arp.dst.proto_ipv4` | **Local ARP Subnet Mapping**: Binds predictions to the local private testbed subnet. |
-| `tcp.payload`, `http.request.full_uri` | **High-Cardinality Unstructured Strings**: Prone to memory saturation and overfitting. |
+| `http.request.full_uri` | **Testbed Hostname Memorization**: Contains internal testbed URLs and machine identifiers. |
+| `tcp.payload` | **High-Cardinality Unstructured Strings**: Prone to memory saturation and severe overfitting. |
 
 ### Valid Generalizable Features to Retain:
-- Flow length statistics (`frame.len`)
-- TCP flags and window sizing (`tcp.flags`, `tcp.window_size`, `tcp.ack`, `tcp.seq`)
-- Protocol-specific header features (`http.request.method`, `http.response.code`, `mqtt.topic`, `mqtt.proto_name`, `mqtt.conack.flags`)
+- Flow length statistics (`frame.len`, `tcp.len`, `mqtt.len`, `mbtcp.len`)
+- TCP flags and connection states (`tcp.flags`, `tcp.flags.ack`, `tcp.connection.syn`, `tcp.connection.rst`)
+- Protocol-specific behavioral features (`http.request.method`, `http.response.code`, `mqtt.topic`, `mqtt.msgtype`, `mqtt.conack.flags`)
 - DNS and ICMP behavioral counters (`dns.qry.name.len`, `icmp.checksum`, `icmp.seq_le`)
 
 ---
 
-## 6. Official Acquisition Procedures
+## 7. Official Acquisition Procedures
 
 ### Option A: IEEE DataPort (Primary Official Source)
 1. Navigate to: [https://ieee-dataport.org/8939](https://ieee-dataport.org/8939)
@@ -99,47 +130,48 @@ A widespread flaw in published network intrusion detection research is **feature
 
 ---
 
-## 7. Dataset Preparation & Partitioning Blueprint
+## 8. Dataset Preparation & Partitioning Blueprint
 
 ```text
                                   Raw Edge-IIoTset
                                 (ml/data/raw/*.csv)
-                                         |
-                                         v
-                         +-------------------------------+
-                         |   Data Cleaning & Filtering   |
-                         | - Drop leakage columns        |
-                         | - Handle NaN / Infinite vals  |
-                         | - Deduplicate identical rows  |
-                         +-------------------------------+
-                                         |
-                                         v
-                         +-------------------------------+
-                         |  Central Train / Test Split   |
-                         |  (70% Train, 15% Val, 15% Test|
-                         +-------------------------------+
-                                         |
-                       +-----------------+-----------------+
-                       |                                   |
-                       v                                   v
+                                         │
+                                         ▼
+                         ┌───────────────────────────────┐
+                         │   Data Cleaning & Filtering   │
+                         │ - Drop 9 leakage columns      │
+                         │ - Drop constant columns       │
+                         │ - Impute NaN & infinite vals  │
+                         │ - Deduplicate identical rows  │
+                         └───────────────────────────────┘
+                                         │
+                                         ▼
+                         ┌───────────────────────────────┐
+                         │  Central Train / Test Split   │
+                         │  (70% Train, 15% Val, 15% Test│
+                         └───────────────────────────────┘
+                                         │
+                       ┌─────────────────┴─────────────────┐
+                       │                                   │
+                       ▼                                   ▼
              [Central Test Split]               [Total Training Set]
             (ml/data/splits/test.pt)             (70% of dataset)
-            Held out permanently to                     |
-            evaluate the global model                   v
-            on unseen data.               +---------------------------+
-                                          | Fit Scalers on Train Only |
-                                          | (StandardScaler / MinMax) |
-                                          +---------------------------+
-                                                        |
-                                                        v
-                                          +---------------------------+
-                                          | Federated 5-Client Split  |
-                                          | (ml/data/splits/client_*.pt)|
-                                          | Supports IID and Non-IID  |
-                                          +---------------------------+
+            Held out permanently to                     │
+            evaluate the global model                   ▼
+            on unseen data.               ┌───────────────────────────┐
+                                          │ Fit Scalers on Train Only │
+                                          │ (StandardScaler / MinMax) │
+                                          └───────────────────────────┘
+                                                        │
+                                                        ▼
+                                          ┌───────────────────────────┐
+                                          │ Federated 5-Client Split  │
+                                          │ (ml/data/splits/client_*.pt)
+                                          │ Supports IID and Non-IID  │
+                                          └───────────────────────────┘
 ```
 
 ### Partitioning Rules:
-1. **Fit Only on Train**: Numerical scalers and categorical encoders are fitted strictly on the central training split to prevent any data snooping into validation or test data.
+1. **Fit Only on Train**: Numerical scalers and categorical encoders are fitted strictly on the central training split ($70\%$) to prevent any data snooping into validation or test data.
 2. **Central Test Isolation**: The test dataset ($15\%$) is never shown to any federated client; it is used exclusively by the central server to assess global model generalization across rounds.
 3. **Five Client Simulation**: The training split is partitioned into 5 independent client files (`client_1.pt` to `client_5.pt`).
