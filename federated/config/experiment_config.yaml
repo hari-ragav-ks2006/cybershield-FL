@@ -1,0 +1,415 @@
+# ==============================================================================
+# CyberShield FL – Federated Learning Experiment Configuration
+# Phase 0C – Experimental Design Specification
+#
+# STATUS: PROVISIONAL – All numerical values are starting-point estimates.
+#         They have not been validated experimentally. Final values will be
+#         determined after Phase 1B preprocessing and Phase 2 centralized
+#         baseline training are complete.
+#
+# DO NOT USE FOR TRAINING until Phase 1B partitioning is complete and
+#         input_dim is confirmed from actual preprocessed feature count.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Global Metadata
+# ------------------------------------------------------------------------------
+metadata:
+  project: "CyberShield FL"
+  phase: "0C – Experiment Design"
+  config_version: "0.3.0"
+  created: "2026-11-23"
+  status: "PROVISIONAL"
+  author: "CyberShield FL Development Team"
+  description: >
+    Federated learning experiment configuration for privacy-preserving
+    collaborative intrusion detection using Edge-IIoTset dataset.
+    Five simulated organizations train local PyTorch MLP models.
+    Central server aggregates updates using FedAvg (Flower 1.44.0).
+
+# ------------------------------------------------------------------------------
+# Dataset Configuration
+# IMPORTANT: input_dim is UNKNOWN until Phase 1B preprocessing completes.
+#            It equals the number of retained features after leakage removal,
+#            encoding, and scaling. Estimated 45–55 based on published literature.
+# ------------------------------------------------------------------------------
+dataset:
+  name: "Edge-IIoTset (DNN subset)"
+  file: "ml/data/raw/DNN-EdgeIIoT-dataset.csv"
+  expected_rows: 2219201          # From published literature – verify post Phase 1A
+  expected_cols_raw: 63           # Including 2 target columns
+  binary_target_col: "Attack_label"
+  multiclass_target_col: "Attack_type"
+  label_mapping:
+    0: "Benign"
+    1: "Malicious"
+
+  # Class distribution (from published literature – verify post Phase 1A)
+  class_distribution_provisional:
+    benign_pct: 72.80             # PROVISIONAL – confirm from live data
+    malicious_pct: 27.20          # PROVISIONAL – confirm from live data
+    imbalance_ratio: 2.68         # ~2.68 benign records per malicious record
+
+  splits:
+    train_ratio: 0.70             # 70% training (partitioned across clients)
+    val_ratio: 0.15               # 15% centralized validation
+    test_ratio: 0.15              # 15% held-out central test (never seen by clients)
+    random_seed: 42               # Fixed seed for reproducibility
+    stratified: true              # Stratify splits by Attack_label
+
+  paths:
+    raw: "ml/data/raw/DNN-EdgeIIoT-dataset.csv"
+    processed: "ml/data/processed/"
+    splits: "ml/data/splits/"
+    client_partitions: "ml/data/splits/clients/"
+
+# ------------------------------------------------------------------------------
+# Feature Engineering (Provisional – finalized in Phase 1B)
+# ------------------------------------------------------------------------------
+features:
+  input_dim_provisional: null     # Set to null: UNKNOWN until Phase 1B
+  input_dim_estimate_range: [45, 55]  # Based on published paper after leakage removal
+
+  # Columns confirmed for removal (data leakage / testbed artifacts)
+  # See docs/DATASET_DOCUMENTATION.md for detailed rationale
+  leakage_columns_to_drop:
+    - "frame.time"                # Temporal overfitting to recording windows
+    - "ip.src_host"               # Testbed attacker VM IP memorization
+    - "ip.dst_host"               # Testbed victim VM IP memorization
+    - "tcp.srcport"               # Ephemeral OS-assigned port noise
+    - "tcp.dstport"               # Testbed service configuration bias
+    - "arp.src.proto_ipv4"        # Private lab subnet binding
+    - "arp.dst.proto_ipv4"        # Private lab subnet binding
+    - "tcp.payload"               # Raw payload – high-cardinality unstructured
+    - "http.request.full_uri"     # Testbed hostname memorization
+
+  scaling:
+    method: "StandardScaler"      # z-score normalization
+    fit_on: "train_only"          # NEVER fit on validation or test
+
+  encoding:
+    categorical_method: "one_hot" # One-hot for low-cardinality categoricals
+    high_cardinality_method: "drop_or_hash"  # For columns with >50 unique values
+
+# ------------------------------------------------------------------------------
+# Model Architecture
+# IMPORTANT: input_dim must match the actual preprocessed feature count.
+#            Set to null until Phase 1B confirms the final feature count.
+# ------------------------------------------------------------------------------
+model:
+  architecture: "MLPClassifier"
+  module: "ml.models.architectures.mlp"
+  class: "MLPClassifier"
+
+  # Provisional architecture – may be tuned after Phase 2 centralized baseline
+  hyperparameters:
+    input_dim: null               # UNKNOWN – fill after Phase 1B preprocessing
+    hidden_dims: [128, 64, 32]    # PROVISIONAL
+    dropout_rate: 0.20            # PROVISIONAL
+    use_batch_norm: true          # Recommended for tabular data
+    activation: "relu"            # Options: relu, leaky_relu, gelu
+
+  output:
+    num_classes: 1                # Binary: single logit output
+    loss_function: "BCEWithLogitsLoss"
+    pos_weight: null              # Set to (n_benign / n_malicious) for class imbalance
+
+# ------------------------------------------------------------------------------
+# Local Training Configuration (per client, per federated round)
+# ------------------------------------------------------------------------------
+local_training:
+  local_epochs: 2                 # PROVISIONAL – low to prevent client drift
+  batch_size: 64                  # PROVISIONAL – safe for 16 GB RAM
+  optimizer: "Adam"
+  learning_rate: 0.001            # PROVISIONAL – standard Adam default
+  weight_decay: 0.0001            # L2 regularization
+  gradient_clip_norm: 1.0         # Optional – prevents exploding gradients
+  shuffle_local_data: true
+  device: "cpu"                   # CPU-only (Intel Iris Xe, no CUDA)
+
+  # Early stopping for local training (optional)
+  early_stopping:
+    enabled: false                # Disabled in FL – server controls rounds
+    patience: 5
+    monitor: "val_loss"
+
+# ------------------------------------------------------------------------------
+# Federated Learning Configuration
+# ------------------------------------------------------------------------------
+federated:
+  framework: "Flower"
+  flower_version: "1.44.0"
+  strategy: "FedAvg"
+  strategy_module: "flwr.server.strategy.FedAvg"
+
+  # Client participation
+  num_clients_total: 5
+  num_clients_per_round: 5        # Full participation in simulation
+  fraction_fit: 1.0               # 100% of clients participate in training
+  fraction_evaluate: 1.0          # 100% of clients participate in evaluation
+
+  # Minimum client thresholds (Flower FedAvg parameters)
+  min_fit_clients: 5
+  min_evaluate_clients: 5
+  min_available_clients: 5
+
+  # Communication rounds
+  num_rounds: 20                  # PROVISIONAL – adjust based on convergence
+  accept_failures: false          # In simulation all clients are expected to respond
+
+  # Logging
+  log_every_round: 1              # Log metrics every round
+  checkpoint_every_n_rounds: 5    # Save global model checkpoint every 5 rounds
+
+  # Clients
+  clients:
+    client_1:
+      organization: "Organization A"
+      profile: "Smart Manufacturing Plant"
+      dominant_protocols: ["Modbus TCP", "SCADA"]
+      partition_id: 1
+      data_path: "ml/data/splits/clients/client_1.pt"
+
+    client_2:
+      organization: "Organization B"
+      profile: "Healthcare IoT Network"
+      dominant_protocols: ["MQTT", "HTTP"]
+      partition_id: 2
+      data_path: "ml/data/splits/clients/client_2.pt"
+
+    client_3:
+      organization: "Organization C"
+      profile: "Smart Home / Consumer IoT Hub"
+      dominant_protocols: ["HTTP", "DNS", "UDP"]
+      partition_id: 3
+      data_path: "ml/data/splits/clients/client_3.pt"
+
+    client_4:
+      organization: "Organization D"
+      profile: "Cloud-Connected Enterprise"
+      dominant_protocols: ["HTTP", "HTTPS", "TCP"]
+      partition_id: 4
+      data_path: "ml/data/splits/clients/client_4.pt"
+
+    client_5:
+      organization: "Organization E"
+      profile: "Academic Research Network"
+      dominant_protocols: ["Mixed", "DNS", "ICMP"]
+      partition_id: 5
+      data_path: "ml/data/splits/clients/client_5.pt"
+
+# ------------------------------------------------------------------------------
+# Experiment Definitions
+# ------------------------------------------------------------------------------
+experiments:
+
+  # ---- Experiment E1: Centralized Baseline ----
+  E1_centralized_baseline:
+    description: "Single model trained on 100% of training data. No federated learning."
+    type: "centralized"
+    enabled: true
+    priority: 1
+    output_dir: "ml/experiments/E1_centralized"
+    training_config:
+      epochs: 20                  # PROVISIONAL
+      batch_size: 256             # Larger batch safe for centralized training
+      optimizer: "Adam"
+      learning_rate: 0.001
+    notes: >
+      Upper performance bound. Assumes full data pooling – not achievable
+      in real federated deployment. Used to quantify the federated learning cost.
+
+  # ---- Experiment E2: FL with IID Distribution ----
+  E2_fl_iid:
+    description: "FedAvg with 5 IID clients – stratified equal partitioning."
+    type: "federated"
+    enabled: true
+    priority: 2
+    output_dir: "ml/experiments/E2_fl_iid"
+    partitioning:
+      method: "stratified_equal"
+      description: >
+        Dataset split into 5 equal stratified folds using StratifiedKFold.
+        Each client receives identical class proportion to the global dataset.
+      random_seed: 42
+    fl_config:
+      num_rounds: 20
+      local_epochs: 2
+      fraction_fit: 1.0
+    notes: >
+      Expected to approach centralized performance. Demonstrates FL viability
+      under ideal data homogeneity conditions.
+
+  # ---- Experiment E3: FL with Non-IID (Dirichlet) ----
+  E3_fl_non_iid_dirichlet:
+    description: "FedAvg with 5 non-IID clients – Dirichlet label distribution."
+    type: "federated"
+    enabled: true
+    priority: 3
+    output_dir: "ml/experiments/E3_fl_noniid_dirichlet"
+    partitioning:
+      method: "dirichlet"
+      description: >
+        Class labels distributed across clients via Dirichlet distribution
+        with concentration parameter alpha. Lower alpha = more heterogeneous.
+      alpha_values_to_explore: [0.1, 0.3, 0.5, 1.0]  # PROVISIONAL – sweep planned
+      alpha_default: 0.5          # PROVISIONAL starting value
+      random_seed: 42
+    fl_config:
+      num_rounds: 30              # More rounds may be needed for convergence
+      local_epochs: 2
+      fraction_fit: 1.0
+    notes: >
+      Tests FL robustness to realistic data heterogeneity. Dirichlet alpha
+      is a key tunable parameter. All alpha values are provisional until
+      Phase 1B confirms the actual multi-class distribution.
+
+  # ---- Experiment E4: FL with Non-IID (Class-Skewed) ----
+  E4_fl_non_iid_class_skew:
+    description: "FedAvg with 5 clients – each specializing in specific attack categories."
+    type: "federated"
+    enabled: true
+    priority: 4
+    output_dir: "ml/experiments/E4_fl_noniid_classSkew"
+    partitioning:
+      method: "class_skewed"
+      description: >
+        Each client receives 60-80% of data from designated attack categories
+        and 20-40% from remaining classes. Simulates organization specialization.
+      skew_ratio: 0.70            # PROVISIONAL – 70% dominant category
+      random_seed: 42
+      # Attack category assignments are PROVISIONAL – finalized after Phase 1B
+      client_dominant_categories_provisional:
+        client_1: ["DDoS_TCP", "Modbus-related"]
+        client_2: ["Ransomware", "Backdoor"]
+        client_3: ["DDoS_UDP", "DDoS_ICMP"]
+        client_4: ["SQL_injection", "XSS"]
+        client_5: ["Port_Scanning", "OS_Fingerprinting"]
+    fl_config:
+      num_rounds: 30
+      local_epochs: 2
+      fraction_fit: 1.0
+    notes: >
+      Motivated by organizational network profiles. Category assignments
+      must be updated once Phase 1A confirms which Attack_type categories
+      are present in the dataset.
+
+  # ---- Experiment E5: FL with Non-IID (Binary Skew) ----
+  E5_fl_non_iid_binary_skew:
+    description: "FedAvg with 5 clients – each with different benign/malicious ratio."
+    type: "federated"
+    enabled: true
+    priority: 5
+    output_dir: "ml/experiments/E5_fl_noniid_binarySkew"
+    partitioning:
+      method: "binary_skew"
+      description: >
+        Each client receives a deliberately different proportion of benign
+        vs. malicious traffic, simulating organizations with different threat exposure.
+      random_seed: 42
+      # All percentages are PROVISIONAL
+      client_binary_distribution_provisional:
+        client_1: { benign_pct: 90, malicious_pct: 10 }
+        client_2: { benign_pct: 60, malicious_pct: 40 }
+        client_3: { benign_pct: 50, malicious_pct: 50 }
+        client_4: { benign_pct: 40, malicious_pct: 60 }
+        client_5: { benign_pct: 20, malicious_pct: 80 }
+    fl_config:
+      num_rounds: 30
+      local_epochs: 2
+      fraction_fit: 1.0
+    notes: >
+      Tests whether FedAvg can produce a globally balanced model when
+      individual client datasets have extreme binary class imbalances.
+
+# ------------------------------------------------------------------------------
+# Evaluation Configuration
+# ------------------------------------------------------------------------------
+evaluation:
+  # Metrics to compute for every experiment
+  metrics:
+    primary:
+      - "f1_score"                # Primary reporting metric (imbalanced dataset)
+      - "recall"                  # Critical: fraction of attacks detected
+      - "precision"               # Alert quality metric
+      - "roc_auc"                 # Threshold-independent discrimination
+    secondary:
+      - "accuracy"                # Reported for completeness only
+      - "false_positive_rate"     # FP / (FP + TN)
+      - "false_negative_rate"     # FN / (FN + TP) – must be minimized
+      - "confusion_matrix"        # TP, FP, TN, FN counts
+    training_process:
+      - "training_loss_per_round"
+      - "validation_loss_per_round"
+      - "rounds_to_convergence"
+      - "total_training_time_seconds"
+      - "communication_overhead_mb_per_round"
+
+  # Decision threshold
+  classification_threshold: 0.5  # PROVISIONAL – may be tuned via PR curve
+
+  # Convergence criterion (PROVISIONAL)
+  convergence:
+    metric: "val_f1_score"
+    patience: 5                   # Stop if no improvement for 5 consecutive rounds
+    min_delta: 0.001              # Minimum improvement to count as progress
+
+  # Evaluation timing
+  evaluate_every_round: true      # Run central evaluation after every FL round
+  final_test_evaluation: true     # Run once on held-out test set at training end
+
+  # Output paths
+  output:
+    results_dir: "ml/experiments/results/"
+    plots_dir: "ml/experiments/plots/"
+    comparison_table: "ml/experiments/results/experiment_comparison.csv"
+    tensorboard_logs: "ml/experiments/logs/"
+
+# ------------------------------------------------------------------------------
+# Privacy and Security Scope (Current Implementation)
+# ------------------------------------------------------------------------------
+privacy:
+  current_guarantees:
+    data_locality: true           # Raw data never leaves client
+    parameter_only_comm: true     # Only model weights transmitted
+    no_raw_data_sharing: true     # Core FL privacy property
+
+  not_implemented_in_current_scope:
+    differential_privacy: false   # Planned for future phase
+    secure_aggregation: false     # Planned for future phase
+    gradient_noise: false         # Part of DP – not implemented
+    client_authentication: false  # Not implemented
+    update_validation: false      # Not implemented
+
+  known_risks:
+    - "Gradient inversion attacks can approximate training data from weight updates"
+    - "Membership inference attacks possible without DP"
+    - "Model poisoning from compromised clients not yet defended against"
+    - "Server observes individual client updates without SecAgg"
+
+# ------------------------------------------------------------------------------
+# Reproducibility
+# ------------------------------------------------------------------------------
+reproducibility:
+  global_random_seed: 42
+  torch_manual_seed: 42
+  numpy_random_seed: 42
+  deterministic_mode: true        # torch.backends.cudnn.deterministic=True (N/A CPU)
+  benchmark_mode: false
+
+# ------------------------------------------------------------------------------
+# Logging and Output Paths
+# ------------------------------------------------------------------------------
+logging:
+  level: "INFO"                   # DEBUG, INFO, WARNING, ERROR
+  log_to_file: true
+  log_dir: "ml/experiments/logs/"
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+  flower_log_level: "WARNING"     # Reduce Flower verbosity during runs
+
+checkpoints:
+  save_global_model: true
+  checkpoint_dir: "ml/models/checkpoints/"
+  checkpoint_format: "global_model_round_{round:04d}.pt"
+  save_best_only: true            # Keep only best checkpoint by val_f1
+  best_checkpoint: "ml/models/checkpoints/best_global_model.pt"

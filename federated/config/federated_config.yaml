@@ -1,0 +1,69 @@
+# ==============================================================================
+# CyberShield FL - Federated Learning Configuration (Phase 3)
+# Framework: Flower 1.44.0 | Strategy: Sample-Count-Weighted FedAvg
+# ==============================================================================
+
+experiment:
+  project: "CyberShield FL"
+  phase: "Phase 3 – Federated Learning with Flower and FedAvg"
+  version: "1.0.0"
+  random_seed: 42
+  device: "cpu"
+  dtype: "float32"
+
+federated:
+  framework: "flwr"
+  strategy: "FedAvg"
+  num_clients: 5
+  num_rounds: 10
+  local_epochs: 1
+  fraction_fit: 1.0          # 100% client participation every round
+  fraction_evaluate: 0.0     # Central validation performed on server using val.pt
+  min_fit_clients: 5
+  min_evaluate_clients: 0
+  min_available_clients: 5
+  accept_failures: false
+  inplace_aggregation: false # float64 accumulation in Flower aggregate() before float32 cast
+  max_workers: 1             # CPU & 16 GB RAM friendly sequential round-robin client execution
+
+early_stopping:
+  enabled: true
+  patience: 4
+  min_delta: 0.0001
+  monitor: "val_loss"
+
+model:
+  architecture: "MLPClassifier"
+  input_dim: 48
+  hidden_dims: [256, 128, 64]
+  dropout_rate: 0.2
+  use_batch_norm: true
+  activation: "relu"
+
+training:
+  optimizer: "adam"
+  learning_rate: 0.001
+  weight_decay: 0.0
+  batch_size: 2048
+  loss_function: "bce_with_logits"
+  # Global training class balance weight matching Phase 2 centralized baseline (1127486 / 420871)
+  pos_weight: 2.678935
+  batch_norm_handling:
+    float_tensors: "weighted_fedavg"     # weight, bias, running_mean, running_var aggregated via FedAvg
+    int_buffers: "exclude_local_only"    # num_batches_tracked (int64) kept local/server-side; not averaged
+
+evaluation:
+  decision_threshold: 0.5
+
+paths:
+  processed_dir: "ml/data/processed"
+  artifacts_dir: "ml/preprocessing/artifacts"
+  val_pt: "ml/data/processed/val.pt"
+  test_pt: "ml/data/processed/test.pt"
+  baseline_report_json: "ml/experiments/baseline_training_report.json"
+  iid_splits_dir: "ml/data/splits/iid"
+  non_iid_splits_dir: "ml/data/splits/non_iid"
+  iid_output_dir: "ml/experiments/federated/iid"
+  non_iid_output_dir: "ml/experiments/federated/non_iid"
+  comparison_report_json: "ml/experiments/federated_comparison_report.json"
+  comparison_report_md: "ml/experiments/federated_comparison_report.md"

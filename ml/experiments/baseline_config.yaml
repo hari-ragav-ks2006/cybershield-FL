@@ -1,0 +1,62 @@
+# ==============================================================================
+# CyberShield FL - Centralized Baseline & Local Model Hyperparameters (Phase 2)
+# Model: Multi-Layer Perceptron (MLP) for Binary Intrusion Detection
+# ==============================================================================
+
+experiment:
+  name: "baseline_mlp_binary_ids"
+  phase: "Phase 2 – Centralized Baseline MLP Training"
+  version: "2.0.0"
+  random_seed: 42
+  device: "cpu"
+
+data:
+  raw_data_dir: "ml/data/raw"
+  processed_data_dir: "ml/data/processed"
+  artifacts_dir: "ml/preprocessing/artifacts"
+  splits_dir: "ml/data/splits"
+  train_pt: "ml/data/processed/train.pt"
+  val_pt: "ml/data/processed/val.pt"
+  test_pt: "ml/data/processed/test.pt"
+  batch_size: 2048
+  num_workers: 0  # Windows multiprocessing safety
+
+model:
+  architecture: "MLPClassifier"
+  input_dim: 48
+  hidden_dims: [256, 128, 64]
+  dropout_rate: 0.2
+  use_batch_norm: true
+  activation: "relu"
+
+training:
+  epochs: 30
+  learning_rate: 0.001
+  weight_decay: 0.0
+  optimizer: "adam"
+  loss_function: "bce_with_logits"
+  use_pos_weight_from_train: true
+  checkpoint_dir: "ml/models/checkpoints"
+  checkpoint_name: "baseline_best.pt"
+  early_stopping:
+    enabled: true
+    patience: 5
+    min_delta: 0.0001
+    monitor: "val_loss"
+
+evaluation:
+  decision_threshold: 0.5
+  metrics:
+    - "accuracy"
+    - "precision"
+    - "recall"
+    - "f1_score"
+    - "roc_auc"
+    - "pr_auc"
+    - "confusion_matrix"
+
+reports:
+  history_csv: "ml/experiments/baseline_training_history.csv"
+  history_json: "ml/experiments/baseline_training_history.json"
+  report_json: "ml/experiments/baseline_training_report.json"
+  report_md: "ml/experiments/baseline_training_report.md"

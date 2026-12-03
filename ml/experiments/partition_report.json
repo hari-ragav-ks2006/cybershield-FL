@@ -1,0 +1,475 @@
+{
+  "metadata": {
+    "phase": "Phase 1C \u2013 Federated Five-Client Data Partitioning",
+    "execution_timestamp_utc": "2026-12-02T03:42:59Z",
+    "num_clients": 5,
+    "iid_seed": 42,
+    "non_iid_seed": 42,
+    "dirichlet_alpha": 0.5
+  },
+  "preflight_verification": {
+    "status": "PASSED",
+    "feature_dim": 48,
+    "feature_names_consistent": true,
+    "cross_split_float32_overlap": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "splits": {
+      "train": {
+        "file": "ml\\data\\processed\\train.pt",
+        "sha256": "547ecde8ba23e3b70cf19d5691489bb5ea03d8416663f010885b98a4938c71b8",
+        "sample_count": 1548357,
+        "feature_dim": 48,
+        "benign_count": 1127486,
+        "malicious_count": 420871,
+        "unique_attack_types": 15
+      },
+      "val": {
+        "file": "ml\\data\\processed\\val.pt",
+        "sha256": "7dd081799704223d21d37ab684048184f3525dd8eef657f5d657cefeecb5ae77",
+        "sample_count": 330613,
+        "feature_dim": 48,
+        "benign_count": 241142,
+        "malicious_count": 89471,
+        "unique_attack_types": 15
+      },
+      "test": {
+        "file": "ml\\data\\processed\\test.pt",
+        "sha256": "952c1d8628434450aae10c178ae099935e5a3d06477bb140248a936d30de817c",
+        "sample_count": 340231,
+        "feature_dim": 48,
+        "benign_count": 247015,
+        "malicious_count": 93216,
+        "unique_attack_types": 15
+      }
+    }
+  },
+  "data_isolation_verification": {
+    "source_dataset": "ml\\data\\processed\\train.pt",
+    "processed_files_untouched": true,
+    "post_execution_sha256": {
+      "train": "547ecde8ba23e3b70cf19d5691489bb5ea03d8416663f010885b98a4938c71b8",
+      "val": "7dd081799704223d21d37ab684048184f3525dd8eef657f5d657cefeecb5ae77",
+      "test": "952c1d8628434450aae10c178ae099935e5a3d06477bb140248a936d30de817c"
+    },
+    "val_test_distributed_to_clients": false,
+    "iid_and_non_iid_isolated": true
+  },
+  "iid": {
+    "experiment": "iid",
+    "source_split": "ml\\data\\processed\\train.pt",
+    "source_sha256": "547ecde8ba23e3b70cf19d5691489bb5ea03d8416663f010885b98a4938c71b8",
+    "num_clients": 5,
+    "random_seed": 42,
+    "feature_dim": 48,
+    "total_records_allocated": 1548357,
+    "records_lost": 0,
+    "records_duplicated": 0,
+    "all_training_records_allocated_once": true,
+    "validation_or_test_included": false,
+    "min_client_size": 309670,
+    "max_client_size": 309672,
+    "clients": {
+      "client_1": {
+        "file": "ml\\data\\splits\\iid\\client_1.pt",
+        "sample_count": 309670,
+        "share_of_train_pct": 20.0,
+        "benign_count": 225497,
+        "benign_pct": 72.82,
+        "malicious_count": 84173,
+        "malicious_pct": 27.18,
+        "attack_type_distribution": {
+          "Normal": 225497,
+          "DDoS_UDP": 16995,
+          "DDoS_ICMP": 16378,
+          "SQL_injection": 7154,
+          "DDoS_TCP": 7014,
+          "Password": 7014,
+          "Vulnerability_scanner": 6978,
+          "DDoS_HTTP": 6962,
+          "Uploading": 5249,
+          "Backdoor": 3446,
+          "Port_Scanning": 3157,
+          "XSS": 2139,
+          "Ransomware": 1474,
+          "Fingerprinting": 141,
+          "MITM": 72
+        }
+      },
+      "client_2": {
+        "file": "ml\\data\\splits\\iid\\client_2.pt",
+        "sample_count": 309672,
+        "share_of_train_pct": 20.0,
+        "benign_count": 225497,
+        "benign_pct": 72.82,
+        "malicious_count": 84175,
+        "malicious_pct": 27.18,
+        "attack_type_distribution": {
+          "Normal": 225497,
+          "DDoS_UDP": 16995,
+          "DDoS_ICMP": 16378,
+          "SQL_injection": 7155,
+          "DDoS_TCP": 7014,
+          "Password": 7014,
+          "Vulnerability_scanner": 6978,
+          "DDoS_HTTP": 6963,
+          "Uploading": 5249,
+          "Backdoor": 3446,
+          "Port_Scanning": 3157,
+          "XSS": 2139,
+          "Ransomware": 1473,
+          "Fingerprinting": 141,
+          "MITM": 73
+        }
+      },
+      "client_3": {
+        "file": "ml\\data\\splits\\iid\\client_3.pt",
+        "sample_count": 309671,
+        "share_of_train_pct": 20.0,
+        "benign_count": 225498,
+        "benign_pct": 72.82,
+        "malicious_count": 84173,
+        "malicious_pct": 27.18,
+        "attack_type_distribution": {
+          "Normal": 225498,
+          "DDoS_UDP": 16995,
+          "DDoS_ICMP": 16379,
+          "SQL_injection": 7155,
+          "DDoS_TCP": 7013,
+          "Password": 7013,
+          "Vulnerability_scanner": 6978,
+          "DDoS_HTTP": 6962,
+          "Uploading": 5250,
+          "Backdoor": 3446,
+          "Port_Scanning": 3157,
+          "XSS": 2139,
+          "Ransomware": 1473,
+          "Fingerprinting": 140,
+          "MITM": 73
+        }
+      },
+      "client_4": {
+        "file": "ml\\data\\splits\\iid\\client_4.pt",
+        "sample_count": 309672,
+        "share_of_train_pct": 20.0,
+        "benign_count": 225497,
+        "benign_pct": 72.82,
+        "malicious_count": 84175,
+        "malicious_pct": 27.18,
+        "attack_type_distribution": {
+          "Normal": 225497,
+          "DDoS_UDP": 16994,
+          "DDoS_ICMP": 16379,
+          "SQL_injection": 7155,
+          "DDoS_TCP": 7014,
+          "Password": 7014,
+          "Vulnerability_scanner": 6979,
+          "DDoS_HTTP": 6962,
+          "Uploading": 5250,
+          "Backdoor": 3446,
+          "Port_Scanning": 3157,
+          "XSS": 2139,
+          "Ransomware": 1473,
+          "Fingerprinting": 140,
+          "MITM": 73
+        }
+      },
+      "client_5": {
+        "file": "ml\\data\\splits\\iid\\client_5.pt",
+        "sample_count": 309672,
+        "share_of_train_pct": 20.0,
+        "benign_count": 225497,
+        "benign_pct": 72.82,
+        "malicious_count": 84175,
+        "malicious_pct": 27.18,
+        "attack_type_distribution": {
+          "Normal": 225497,
+          "DDoS_UDP": 16995,
+          "DDoS_ICMP": 16379,
+          "SQL_injection": 7154,
+          "DDoS_TCP": 7014,
+          "Password": 7014,
+          "Vulnerability_scanner": 6979,
+          "DDoS_HTTP": 6962,
+          "Uploading": 5249,
+          "Backdoor": 3445,
+          "Port_Scanning": 3158,
+          "XSS": 2140,
+          "Ransomware": 1473,
+          "Fingerprinting": 140,
+          "MITM": 73
+        }
+      }
+    },
+    "strategy_details": {
+      "strategy": "stratified_equal_split_on_attack_type",
+      "description": "Each Attack_type stratum is shuffled deterministically and split across 5 clients with balanced remainder rotation, yielding equal sample sizes and identical benign/malicious and attack-category proportions."
+    }
+  },
+  "non_iid": {
+    "experiment": "non_iid",
+    "source_split": "ml\\data\\processed\\train.pt",
+    "source_sha256": "547ecde8ba23e3b70cf19d5691489bb5ea03d8416663f010885b98a4938c71b8",
+    "num_clients": 5,
+    "random_seed": 42,
+    "feature_dim": 48,
+    "total_records_allocated": 1548357,
+    "records_lost": 0,
+    "records_duplicated": 0,
+    "all_training_records_allocated_once": true,
+    "validation_or_test_included": false,
+    "min_client_size": 112138,
+    "max_client_size": 824662,
+    "clients": {
+      "client_1": {
+        "file": "ml\\data\\splits\\non_iid\\client_1.pt",
+        "sample_count": 824662,
+        "share_of_train_pct": 53.26,
+        "benign_count": 734129,
+        "benign_pct": 89.02,
+        "malicious_count": 90533,
+        "malicious_pct": 10.98,
+        "attack_type_distribution": {
+          "Normal": 734129,
+          "DDoS_UDP": 32629,
+          "Uploading": 14545,
+          "Password": 12731,
+          "DDoS_TCP": 11968,
+          "DDoS_HTTP": 4657,
+          "Backdoor": 4393,
+          "DDoS_ICMP": 2973,
+          "Vulnerability_scanner": 2620,
+          "Ransomware": 1601,
+          "SQL_injection": 1184,
+          "Port_Scanning": 687,
+          "XSS": 453,
+          "Fingerprinting": 57,
+          "MITM": 35
+        }
+      },
+      "client_2": {
+        "file": "ml\\data\\splits\\non_iid\\client_2.pt",
+        "sample_count": 136072,
+        "share_of_train_pct": 8.79,
+        "benign_count": 73391,
+        "benign_pct": 53.94,
+        "malicious_count": 62681,
+        "malicious_pct": 46.06,
+        "attack_type_distribution": {
+          "Normal": 73391,
+          "DDoS_UDP": 36663,
+          "Vulnerability_scanner": 6875,
+          "XSS": 5232,
+          "Port_Scanning": 4755,
+          "SQL_injection": 3195,
+          "Password": 1732,
+          "DDoS_TCP": 1152,
+          "Backdoor": 769,
+          "Uploading": 683,
+          "DDoS_ICMP": 484,
+          "DDoS_HTTP": 387,
+          "Ransomware": 355,
+          "Fingerprinting": 232,
+          "MITM": 167
+        }
+      },
+      "client_3": {
+        "file": "ml\\data\\splits\\non_iid\\client_3.pt",
+        "sample_count": 112138,
+        "share_of_train_pct": 7.24,
+        "benign_count": 25553,
+        "benign_pct": 22.79,
+        "malicious_count": 86585,
+        "malicious_pct": 77.21,
+        "attack_type_distribution": {
+          "DDoS_ICMP": 38853,
+          "Normal": 25553,
+          "DDoS_HTTP": 14487,
+          "SQL_injection": 13201,
+          "Uploading": 4604,
+          "DDoS_TCP": 4394,
+          "Port_Scanning": 3569,
+          "Password": 2431,
+          "XSS": 2113,
+          "Backdoor": 1832,
+          "Vulnerability_scanner": 905,
+          "DDoS_UDP": 146,
+          "Fingerprinting": 34,
+          "Ransomware": 15,
+          "MITM": 1
+        }
+      },
+      "client_4": {
+        "file": "ml\\data\\splits\\non_iid\\client_4.pt",
+        "sample_count": 148330,
+        "share_of_train_pct": 9.58,
+        "benign_count": 56110,
+        "benign_pct": 37.83,
+        "malicious_count": 92220,
+        "malicious_pct": 62.17,
+        "attack_type_distribution": {
+          "Normal": 56110,
+          "DDoS_ICMP": 21913,
+          "Vulnerability_scanner": 14610,
+          "DDoS_UDP": 14286,
+          "SQL_injection": 13304,
+          "DDoS_HTTP": 9883,
+          "Password": 9122,
+          "Port_Scanning": 4805,
+          "XSS": 2794,
+          "Uploading": 746,
+          "Fingerprinting": 379,
+          "MITM": 139,
+          "Ransomware": 101,
+          "DDoS_TCP": 97,
+          "Backdoor": 41
+        }
+      },
+      "client_5": {
+        "file": "ml\\data\\splits\\non_iid\\client_5.pt",
+        "sample_count": 327155,
+        "share_of_train_pct": 21.13,
+        "benign_count": 238303,
+        "benign_pct": 72.84,
+        "malicious_count": 88852,
+        "malicious_pct": 27.16,
+        "attack_type_distribution": {
+          "Normal": 238303,
+          "DDoS_ICMP": 17670,
+          "DDoS_TCP": 17458,
+          "Backdoor": 10194,
+          "Vulnerability_scanner": 9882,
+          "Password": 9053,
+          "Uploading": 5669,
+          "DDoS_HTTP": 5397,
+          "Ransomware": 5294,
+          "SQL_injection": 4889,
+          "Port_Scanning": 1970,
+          "DDoS_UDP": 1250,
+          "XSS": 104,
+          "MITM": 22
+        }
+      }
+    },
+    "strategy_details": {
+      "strategy": "dirichlet_label_allocation",
+      "alpha": 0.5,
+      "sampling_attempts_required": 2,
+      "constraints": {
+        "min_client_total": 50000,
+        "min_client_benign": 5000,
+        "min_client_malicious": 5000
+      },
+      "rare_class_handling": "Rare attack categories (e.g., MITM=364, Fingerprinting=702) are allocated using the same Dirichlet(alpha=0.5) draw via deterministic floor + largest-remainder rounding so exact sample counts sum cleanly with zero loss or duplication; clients may legitimately receive 0 or few samples of rare classes to reflect realistic Non-IID skew.",
+      "class_dirichlet_proportions": {
+        "Backdoor": [
+          0.254952,
+          0.044654,
+          0.106355,
+          0.002375,
+          0.591663
+        ],
+        "DDoS_HTTP": [
+          0.133785,
+          0.011122,
+          0.41615,
+          0.283892,
+          0.155051
+        ],
+        "DDoS_ICMP": [
+          0.036302,
+          0.005911,
+          0.47444,
+          0.267577,
+          0.21577
+        ],
+        "DDoS_TCP": [
+          0.341263,
+          0.032847,
+          0.125314,
+          0.002764,
+          0.497812
+        ],
+        "DDoS_UDP": [
+          0.383989,
+          0.431468,
+          0.001716,
+          0.168119,
+          0.014707
+        ],
+        "Fingerprinting": [
+          0.080524,
+          0.330091,
+          0.048556,
+          0.540377,
+          0.000452
+        ],
+        "MITM": [
+          0.094787,
+          0.45912,
+          0.002703,
+          0.381576,
+          0.061814
+        ],
+        "Normal": [
+          0.65112,
+          0.065093,
+          0.022663,
+          0.049766,
+          0.211358
+        ],
+        "Password": [
+          0.363025,
+          0.049406,
+          0.069324,
+          0.260105,
+          0.25814
+        ],
+        "Port_Scanning": [
+          0.043519,
+          0.301213,
+          0.226073,
+          0.304402,
+          0.124793
+        ],
+        "Ransomware": [
+          0.217304,
+          0.048238,
+          0.002084,
+          0.013647,
+          0.718727
+        ],
+        "SQL_injection": [
+          0.033092,
+          0.089312,
+          0.369019,
+          0.371916,
+          0.136661
+        ],
+        "Uploading": [
+          0.554161,
+          0.026005,
+          0.175402,
+          0.028428,
+          0.216004
+        ],
+        "Vulnerability_scanner": [
+          0.075098,
+          0.197042,
+          0.025929,
+          0.418725,
+          0.283206
+        ],
+        "XSS": [
+          0.042386,
+          0.489113,
+          0.197504,
+          0.261239,
+          0.009759
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "metadata": {
+    "phase": "Phase 1B \u2013 Leakage-Aware Data Preprocessing",
+    "execution_timestamp_utc": "2026-12-01T04:06:29Z",
+    "dataset_name": "Edge-IIoTset (DNN-EdgeIIoT-dataset.csv)",
+    "raw_file": "DNN-EdgeIIoT-dataset.csv",
+    "raw_file_size_bytes": 1217413981,
+    "raw_total_rows": 2219201,
+    "raw_total_columns": 63,
+    "processed_total_features": 48,
+    "scaler_samples_fitted": 1548250,
+    "random_seed": 42
+  },
+  "feature_selection_summary": {
+    "total_raw_features": 61,
+    "total_excluded_features": 24,
+    "total_retained_raw_features": 37,
+    "final_transformed_feature_dim": 48,
+    "excluded_breakdown": {
+      "zero_variance_constant": [
+        "icmp.unused",
+        "http.tls_port",
+        "dns.qry.type",
+        "mqtt.msg_decoded_as"
+      ],
+      "temporal_and_identity_leakage": [
+        "frame.time",
+        "ip.src_host",
+        "ip.dst_host",
+        "arp.src.proto_ipv4",
+        "arp.dst.proto_ipv4",
+        "http.request.full_uri"
+      ],
+      "suspicious_investigated_exclusions": [
+        "tcp.srcport",
+        "tcp.dstport",
+        "tcp.payload"
+      ],
+      "corrupted_and_misaligned_dns": [
+        "dns.qry.name",
+        "dns.qry.name.len",
+        "dns.qry.qu",
+        "dns.retransmission",
+        "dns.retransmit_request",
+        "dns.retransmit_request_in"
+      ],
+      "unstructured_high_cardinality_payloads": [
+        "http.file_data",
+        "http.request.uri.query",
+        "http.referer",
+        "tcp.options",
+        "mqtt.msg"
+      ]
+    },
+    "retained_breakdown": {
+      "numerical_features": [
+        "arp.opcode",
+        "arp.hw.size",
+        "icmp.checksum",
+        "icmp.seq_le",
+        "icmp.transmit_timestamp",
+        "http.content_length",
+        "http.response",
+        "tcp.ack",
+        "tcp.ack_raw",
+        "tcp.checksum",
+        "tcp.connection.fin",
+        "tcp.connection.rst",
+        "tcp.connection.syn",
+        "tcp.connection.synack",
+        "tcp.flags",
+        "tcp.flags.ack",
+        "tcp.len",
+        "tcp.seq",
+        "udp.port",
+        "udp.stream",
+        "udp.time_delta",
+        "mqtt.conflag.cleansess",
+        "mqtt.conflags",
+        "mqtt.hdrflags",
+        "mqtt.len",
+        "mqtt.msgtype",
+        "mqtt.proto_len",
+        "mqtt.topic_len",
+        "mqtt.ver",
+        "mbtcp.len",
+        "mbtcp.trans_id",
+        "mbtcp.unit_id"
+      ],
+      "categorical_features": [
+        "http.request.method",
+        "http.request.version",
+        "mqtt.conack.flags",
+        "mqtt.protoname",
+        "mqtt.topic"
+      ]
+    }
+  },
+  "duplicate_handling_and_grouping": {
+    "total_rows": 2219201,
+    "exact_full_row_duplicates": 815,
+    "timestamp_independent_unique_groups": 2031829,
+    "timestamp_independent_duplicates": 187372,
+    "timestamp_independent_conflicting_groups": 0,
+    "retained_feature_unique_groups": 1884259,
+    "retained_feature_duplicates": 334942,
+    "retained_feature_duplicate_pct": 15.09,
+    "retained_feature_conflicting_groups": 18951,
+    "retained_feature_conflicting_rows": 73375,
+    "retained_feature_conflicting_benign_rows": 42728,
+    "retained_feature_conflicting_malicious_rows": 30647,
+    "handling_policy": "Duplicate records are preserved (not blindly deleted) to reflect real traffic volume, and assigned atomically via group-aware 3-stratum splitting (pure_benign, pure_attack, mixed_conflict) so zero feature vectors cross train, val, and test.",
+    "split_crossing_prevention": "Deterministic Blake2b group-aware stratified assignment ensures 0 duplicate feature groups cross between train, val, and test.",
+    "pre_reconciliation_transformed_overlap": {
+      "train_val_unique_vectors": 13,
+      "train_val_train_rows": 205,
+      "train_val_val_rows": 53,
+      "train_test_unique_vectors": 12,
+      "train_test_train_rows": 184,
+      "train_test_test_rows": 54,
+      "val_test_unique_vectors": 7,
+      "val_test_val_rows": 31,
+      "val_test_test_rows": 49,
+      "conflicting_label_vectors": 0
+    },
+    "transformed_cross_split_overlap": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "reconciliation_policy": "Any final float32 model vector colliding with the initial training split was bound atomically to Train (preserving strict train-only fitting of scaler/encoder with 0 val/test samples seen during fit), and any val\u2229test collisions are isolated atomically."
+  },
+  "dataset_splits": {
+    "train": {
+      "file": "train.pt",
+      "sample_count": 1548357,
+      "share_pct": 69.77,
+      "benign_count": 1127486,
+      "benign_pct": 72.82,
+      "malicious_count": 420871,
+      "malicious_pct": 27.18,
+      "imbalance_ratio": "2.68 : 1"
+    },
+    "val": {
+      "file": "val.pt",
+      "sample_count": 330613,
+      "share_pct": 14.9,
+      "benign_count": 241142,
+      "benign_pct": 72.94,
+      "malicious_count": 89471,
+      "malicious_pct": 27.06,
+      "imbalance_ratio": "2.7 : 1"
+    },
+    "test": {
+      "file": "test.pt",
+      "sample_count": 340231,
+      "share_pct": 15.33,
+      "benign_count": 247015,
+      "benign_pct": 72.6,
+      "malicious_count": 93216,
+      "malicious_pct": 27.4,
+      "imbalance_ratio": "2.65 : 1"
+    }
+  },
+  "class_imbalance": {
+    "train_imbalance_ratio": "2.68 : 1",
+    "recommendation": "BCEWithLogitsLoss with pos_weight = (n_benign / n_malicious) \u2248 2.68 recommended during PyTorch training to preserve real class distribution without SMOTE."
+  },
+  "artifacts_created": {
+    "train_pt": "ml\\data\\processed\\train.pt",
+    "val_pt": "ml\\data\\processed\\val.pt",
+    "test_pt": "ml\\data\\processed\\test.pt",
+    "scaler": "ml\\preprocessing\\artifacts\\scaler.joblib",
+    "encoder": "ml\\preprocessing\\artifacts\\encoder.joblib",
+    "preprocessor": "ml\\preprocessing\\artifacts\\preprocessor.joblib",
+    "feature_names_json": "ml\\preprocessing\\artifacts\\feature_names.json"
+  }
+}

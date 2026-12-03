@@ -1,0 +1,597 @@
+{
+  "experiment": "non_iid",
+  "execution_timestamp_utc": "2026-12-03T03:16:55Z",
+  "framework": "Flower (flwr) + FedAvg",
+  "config": {
+    "experiment": {
+      "project": "CyberShield FL",
+      "phase": "Phase 3 \u2013 Federated Learning with Flower and FedAvg",
+      "version": "1.0.0",
+      "random_seed": 42,
+      "device": "cpu",
+      "dtype": "float32"
+    },
+    "federated": {
+      "framework": "flwr",
+      "strategy": "FedAvg",
+      "num_clients": 5,
+      "num_rounds": 10,
+      "local_epochs": 1,
+      "fraction_fit": 1.0,
+      "fraction_evaluate": 0.0,
+      "min_fit_clients": 5,
+      "min_evaluate_clients": 0,
+      "min_available_clients": 5,
+      "accept_failures": false,
+      "inplace_aggregation": false,
+      "max_workers": 1
+    },
+    "early_stopping": {
+      "enabled": true,
+      "patience": 4,
+      "min_delta": 0.0001,
+      "monitor": "val_loss"
+    },
+    "model": {
+      "architecture": "MLPClassifier",
+      "input_dim": 48,
+      "hidden_dims": [
+        256,
+        128,
+        64
+      ],
+      "dropout_rate": 0.2,
+      "use_batch_norm": true,
+      "activation": "relu"
+    },
+    "training": {
+      "optimizer": "adam",
+      "learning_rate": 0.001,
+      "weight_decay": 0.0,
+      "batch_size": 2048,
+      "loss_function": "bce_with_logits",
+      "pos_weight": 2.678935,
+      "batch_norm_handling": {
+        "float_tensors": "weighted_fedavg",
+        "int_buffers": "exclude_local_only"
+      }
+    },
+    "evaluation": {
+      "decision_threshold": 0.5
+    },
+    "paths": {
+      "processed_dir": "ml/data/processed",
+      "artifacts_dir": "ml/preprocessing/artifacts",
+      "val_pt": "ml/data/processed/val.pt",
+      "test_pt": "ml/data/processed/test.pt",
+      "baseline_report_json": "ml/experiments/baseline_training_report.json",
+      "iid_splits_dir": "ml/data/splits/iid",
+      "non_iid_splits_dir": "ml/data/splits/non_iid",
+      "iid_output_dir": "ml/experiments/federated/iid",
+      "non_iid_output_dir": "ml/experiments/federated/non_iid",
+      "comparison_report_json": "ml/experiments/federated_comparison_report.json",
+      "comparison_report_md": "ml/experiments/federated_comparison_report.md"
+    }
+  },
+  "model_parameters": {
+    "total_parameters": 54657,
+    "trainable_parameters": 54657
+  },
+  "validation_samples": 330613,
+  "clients": {
+    "client_1": {
+      "sample_count": 824662,
+      "benign_count": 734129,
+      "malicious_count": 90533
+    },
+    "client_2": {
+      "sample_count": 136072,
+      "benign_count": 73391,
+      "malicious_count": 62681
+    },
+    "client_3": {
+      "sample_count": 112138,
+      "benign_count": 25553,
+      "malicious_count": 86585
+    },
+    "client_4": {
+      "sample_count": 148330,
+      "benign_count": 56110,
+      "malicious_count": 92220
+    },
+    "client_5": {
+      "sample_count": 327155,
+      "benign_count": 238303,
+      "malicious_count": 88852
+    }
+  },
+  "rounds_configured": 10,
+  "rounds_completed": 9,
+  "early_stopping_triggered": true,
+  "best_round": 5,
+  "best_val_loss": 0.410031,
+  "best_val_metrics": {
+    "accuracy": 0.916198,
+    "precision": 0.987867,
+    "recall": 0.698919,
+    "f1_score": 0.818645,
+    "roc_auc": 0.934677,
+    "pr_auc": 0.896041,
+    "true_positives": 62533.0,
+    "true_negatives": 240374.0,
+    "false_positives": 768.0,
+    "false_negatives": 26938.0
+  },
+  "training_duration_sec": 574.5,
+  "flower_fit_elapsed_sec": 573.26,
+  "checkpoints": {
+    "best": "ml\\experiments\\federated\\non_iid\\global_best.pt",
+    "final": "ml\\experiments\\federated\\non_iid\\global_final.pt"
+  },
+  "round_history": [
+    {
+      "round": 0,
+      "train_loss": null,
+      "participating_clients": 0,
+      "total_train_examples": 0,
+      "val_loss": 1.016151,
+      "val_accuracy": 0.729378,
+      "val_precision": 0.0,
+      "val_recall": 0.0,
+      "val_f1": 0.0,
+      "val_roc_auc": 0.347592,
+      "val_pr_auc": 0.234293,
+      "clients": []
+    },
+    {
+      "round": 1,
+      "train_loss": 0.440988,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.435583,
+      "val_accuracy": 0.914637,
+      "val_precision": 0.991557,
+      "val_recall": 0.690447,
+      "val_f1": 0.81405,
+      "val_roc_auc": 0.93006,
+      "val_pr_auc": 0.88939,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.29699
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.555227
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.846395
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.730007
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.486448
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "train_loss": 0.382901,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.413273,
+      "val_accuracy": 0.915451,
+      "val_precision": 0.984531,
+      "val_recall": 0.69855,
+      "val_f1": 0.817245,
+      "val_roc_auc": 0.933268,
+      "val_pr_auc": 0.893511,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.266963
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.394836
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.78869
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.621049
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.423115
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "train_loss": 0.371259,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.413287,
+      "val_accuracy": 0.916491,
+      "val_precision": 0.992516,
+      "val_recall": 0.696673,
+      "val_f1": 0.818687,
+      "val_roc_auc": 0.934029,
+      "val_pr_auc": 0.89457,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.262221
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.377093
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.744019
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.59578
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.414117
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "train_loss": 0.368323,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.413207,
+      "val_accuracy": 0.916198,
+      "val_precision": 0.988299,
+      "val_recall": 0.698606,
+      "val_f1": 0.818578,
+      "val_roc_auc": 0.933897,
+      "val_pr_auc": 0.894503,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.260307
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.373446
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.735849
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.595462
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.409508
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "train_loss": 0.36204,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.410031,
+      "val_accuracy": 0.916198,
+      "val_precision": 0.987867,
+      "val_recall": 0.698919,
+      "val_f1": 0.818645,
+      "val_roc_auc": 0.934677,
+      "val_pr_auc": 0.896041,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.258725
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.370283
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.710027
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.567374
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.406662
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "train_loss": 0.357474,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.411181,
+      "val_accuracy": 0.916709,
+      "val_precision": 0.990403,
+      "val_recall": 0.698997,
+      "val_f1": 0.819568,
+      "val_roc_auc": 0.934694,
+      "val_pr_auc": 0.896175,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.257482
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.368624
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.689477
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.549672
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.403948
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "train_loss": 0.354225,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.41084,
+      "val_accuracy": 0.916585,
+      "val_precision": 0.989327,
+      "val_recall": 0.69931,
+      "val_f1": 0.819414,
+      "val_roc_auc": 0.934671,
+      "val_pr_auc": 0.896099,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.257266
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.366602
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.658733
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.54429
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.402931
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "train_loss": 0.349923,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.413276,
+      "val_accuracy": 0.917024,
+      "val_precision": 0.991709,
+      "val_recall": 0.699232,
+      "val_f1": 0.820176,
+      "val_roc_auc": 0.934912,
+      "val_pr_auc": 0.896644,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.256241
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.366496
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.613607
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.542815
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.401335
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "train_loss": 0.347246,
+      "participating_clients": 5,
+      "total_train_examples": 1548357,
+      "val_loss": 0.413868,
+      "val_accuracy": 0.916864,
+      "val_precision": 0.99083,
+      "val_recall": 0.699266,
+      "val_f1": 0.819899,
+      "val_roc_auc": 0.934301,
+      "val_pr_auc": 0.895475,
+      "clients": [
+        {
+          "cid": "client_1",
+          "client_id": "client_1",
+          "num_examples": 824662,
+          "aggregation_weight": 0.532605,
+          "local_train_loss": 0.255594
+        },
+        {
+          "cid": "client_2",
+          "client_id": "client_2",
+          "num_examples": 136072,
+          "aggregation_weight": 0.087882,
+          "local_train_loss": 0.365075
+        },
+        {
+          "cid": "client_3",
+          "client_id": "client_3",
+          "num_examples": 112138,
+          "aggregation_weight": 0.072424,
+          "local_train_loss": 0.598963
+        },
+        {
+          "cid": "client_4",
+          "client_id": "client_4",
+          "num_examples": 148330,
+          "aggregation_weight": 0.095798,
+          "local_train_loss": 0.53398
+        },
+        {
+          "cid": "client_5",
+          "client_id": "client_5",
+          "num_examples": 327155,
+          "aggregation_weight": 0.211292,
+          "local_train_loss": 0.399916
+        }
+      ]
+    }
+  ]
+}

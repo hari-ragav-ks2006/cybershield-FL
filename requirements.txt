@@ -1,0 +1,24 @@
+# ==============================================================================
+# CyberShield FL - Dependencies
+# Python >= 3.10, <= 3.12 (Validated on Python 3.12 Windows AMD64)
+# ==============================================================================
+
+# Core Machine Learning & Numerical Computing
+torch>=2.2.0
+numpy>=1.26.0,<2.0.0
+pandas>=2.2.0
+scikit-learn>=1.4.0
+scipy>=1.12.0
+pyarrow>=15.0.0
+
+# Federated Learning Framework
+flwr>=1.8.0
+
+# Experiment Tracking & Configuration
+pyyaml>=6.0.1
+python-dotenv>=1.0.1
+tqdm>=4.66.0
+pydantic>=2.6.0
+
+# Testing & Verification
+pytest>=8.0.0

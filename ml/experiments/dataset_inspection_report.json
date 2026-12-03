@@ -1,0 +1,956 @@
+{
+  "metadata": {
+    "dataset_name": "Edge-IIoTset (Selected dataset for ML and DL)",
+    "file_name": "DNN-EdgeIIoT-dataset.csv",
+    "file_path": "D:\\Cybershield FL PBL\\ml\\data\\raw\\DNN-EdgeIIoT-dataset.csv",
+    "file_size": "1.13 GB",
+    "file_size_bytes": 1217413981,
+    "total_rows": 2219201,
+    "total_columns": 63,
+    "execution_profile": {
+      "full_dataset_rows_analyzed": 2219201,
+      "representative_sample_rows_for_percentiles": 99999,
+      "processing_mode": "Chunked streaming (chunksize=250,000) for memory safety"
+    }
+  },
+  "target_analysis": {
+    "binary_target": {
+      "column_name": "Attack_label",
+      "data_type": "int64",
+      "class_mapping": {
+        "0": "Benign / Normal Network Traffic",
+        "1": "Malicious / Cyberattack Activity"
+      },
+      "counts": {
+        "0": 1615643,
+        "1": 603558
+      },
+      "percentages": {
+        "0": 72.8,
+        "1": 27.2
+      },
+      "imbalance_ratio": "2.68 : 1 (Benign : Malicious)",
+      "imbalance_assessment": "Moderate class imbalance (2.68:1). Benign traffic constitutes 72.8% and attacks constitute 27.2%. BCEWithLogitsLoss with pos_weight or PR-AUC/F1 monitoring is recommended."
+    },
+    "multiclass_target": {
+      "column_name": "Attack_type",
+      "data_type": "object (string)",
+      "num_classes": 15,
+      "counts": {
+        "Normal": 1615643,
+        "SQL_injection": 51203,
+        "Uploading": 37634,
+        "DDoS_HTTP": 49911,
+        "Ransomware": 10925,
+        "MITM": 1214,
+        "Password": 50153,
+        "Vulnerability_scanner": 50110,
+        "DDoS_TCP": 50062,
+        "Backdoor": 24862,
+        "Port_Scanning": 22564,
+        "DDoS_UDP": 121568,
+        "XSS": 15915,
+        "Fingerprinting": 1001,
+        "DDoS_ICMP": 116436
+      },
+      "percentages": {
+        "Normal": 72.8,
+        "SQL_injection": 2.31,
+        "Uploading": 1.7,
+        "DDoS_HTTP": 2.25,
+        "Ransomware": 0.49,
+        "MITM": 0.05,
+        "Password": 2.26,
+        "Vulnerability_scanner": 2.26,
+        "DDoS_TCP": 2.26,
+        "Backdoor": 1.12,
+        "Port_Scanning": 1.02,
+        "DDoS_UDP": 5.48,
+        "XSS": 0.72,
+        "Fingerprinting": 0.05,
+        "DDoS_ICMP": 5.25
+      }
+    }
+  },
+  "feature_taxonomy": {
+    "total_features": 61,
+    "numerical_features_count": 42,
+    "categorical_features_count": 20,
+    "numerical_features": [
+      "arp.opcode",
+      "arp.hw.size",
+      "icmp.checksum",
+      "icmp.seq_le",
+      "icmp.transmit_timestamp",
+      "icmp.unused",
+      "http.content_length",
+      "http.response",
+      "http.tls_port",
+      "tcp.ack",
+      "tcp.ack_raw",
+      "tcp.checksum",
+      "tcp.connection.fin",
+      "tcp.connection.rst",
+      "tcp.connection.syn",
+      "tcp.connection.synack",
+      "tcp.dstport",
+      "tcp.flags",
+      "tcp.flags.ack",
+      "tcp.len",
+      "tcp.seq",
+      "udp.port",
+      "udp.stream",
+      "udp.time_delta",
+      "dns.qry.name",
+      "dns.qry.qu",
+      "dns.qry.type",
+      "dns.retransmission",
+      "dns.retransmit_request",
+      "dns.retransmit_request_in",
+      "mqtt.conflag.cleansess",
+      "mqtt.conflags",
+      "mqtt.hdrflags",
+      "mqtt.len",
+      "mqtt.msg_decoded_as",
+      "mqtt.msgtype",
+      "mqtt.proto_len",
+      "mqtt.topic_len",
+      "mqtt.ver",
+      "mbtcp.len",
+      "mbtcp.trans_id",
+      "mbtcp.unit_id"
+    ],
+    "categorical_features": [
+      "Attack_type",
+      "arp.dst.proto_ipv4",
+      "arp.src.proto_ipv4",
+      "dns.qry.name.len",
+      "frame.time",
+      "http.file_data",
+      "http.referer",
+      "http.request.full_uri",
+      "http.request.method",
+      "http.request.uri.query",
+      "http.request.version",
+      "ip.dst_host",
+      "ip.src_host",
+      "mqtt.conack.flags",
+      "mqtt.msg",
+      "mqtt.protoname",
+      "mqtt.topic",
+      "tcp.options",
+      "tcp.payload",
+      "tcp.srcport"
+    ]
+  },
+  "data_quality_and_hygiene": {
+    "missing_values": {
+      "total_missing_cells": 0,
+      "columns_with_missing_values": {},
+      "observation": "Zero missing (NaN) values detected across all 2,219,201 rows and 63 columns. Non-applicable protocol fields were encoded as 0.0 or '0' during extraction."
+    },
+    "infinite_values": {
+      "columns_with_infinite_values": {},
+      "observation": "Zero infinite values (+inf / -inf) detected across all numerical columns."
+    },
+    "duplicate_records": {
+      "exact_full_row_duplicates": 815,
+      "exact_full_row_percentage": 0.0367,
+      "duplicates_excluding_frame_time": 187345,
+      "duplicates_excluding_frame_time_percentage": 8.44,
+      "observation": "Exact full-row duplicates: 815 (0.04%). When frame.time is excluded, 187,345 (8.44%) duplicate feature vectors exist. If random non-temporal splitting is used, identical packets will cross train/test splits, causing optimistic test bias."
+    },
+    "constant_features_zero_variance": {
+      "count": 4,
+      "columns": [
+        "icmp.unused",
+        "http.tls_port",
+        "dns.qry.type",
+        "mqtt.msg_decoded_as"
+      ],
+      "remediation": "Drop all 4 zero-variance columns prior to ML modeling as they contain zero discriminative signal."
+    },
+    "quasi_constant_features": {
+      "count": 8,
+      "columns": {
+        "icmp.transmit_timestamp": 100.0,
+        "dns.qry.qu": 99.91,
+        "dns.retransmission": 99.92,
+        "dns.retransmit_request": 100.0,
+        "dns.retransmit_request_in": 100.0,
+        "mbtcp.len": 99.99,
+        "mbtcp.trans_id": 99.99,
+        "mbtcp.unit_id": 99.99
+      }
+    },
+    "mixed_and_malformed_columns": [
+      {
+        "column": "tcp.srcport",
+        "issue": "Contains machine hostnames ('DESKTOP-UHF0SF2', 'DESKTOP-UHF0SF2.local') alongside integer port numbers.",
+        "risk": "Critical testbed machine identity leakage and type conversion failure."
+      },
+      {
+        "column": "dns.qry.name.len",
+        "issue": "Contains domain strings ('0.debian.pool.ntp.org') instead of integer lengths.",
+        "risk": "Feature extraction misalignment where domain string was shifted into length column."
+      },
+      {
+        "column": "dns.qry.qu",
+        "issue": "Contains domain string length integers (e.g., 21.0 for len('0.debian.pool.ntp.org')).",
+        "risk": "Column values shifted during Wireshark/TShark export."
+      }
+    ]
+  },
+  "numerical_feature_statistics": {
+    "scope_note": "count, min, max, mean, std computed on 100% full dataset (2,219,201 rows). q25, median, q75 computed on representative 100,000-row sample.",
+    "statistics": {
+      "arp.opcode": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 2.0,
+        "mean": 0.003323,
+        "std": 0.068432,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "arp.hw.size": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 6.0,
+        "mean": 0.015827,
+        "std": 0.307755,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "icmp.checksum": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 65533.0,
+        "mean": 1730.284786,
+        "std": 8526.580956,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "icmp.seq_le": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 65535.0,
+        "mean": 1893.064223,
+        "std": 8870.474206,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "icmp.transmit_timestamp": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 77289023.0,
+        "mean": 2877.55626,
+        "std": 470518.774323,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "icmp.unused": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "http.content_length": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 83655.0,
+        "mean": 4.808231,
+        "std": 96.422592,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "http.response": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 0.014691,
+        "std": 0.120314,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "http.tls_port": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "tcp.ack": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 3949528703.0,
+        "mean": 22783995.917882,
+        "std": 164903289.652712,
+        "q25": 0.0,
+        "median": 6.0,
+        "q75": 59.0
+      },
+      "tcp.ack_raw": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 4294947151.0,
+        "mean": 1573687323.129526,
+        "std": 1337361207.915905,
+        "q25": 0.0,
+        "median": 1404199181.0,
+        "q75": 2495358561.0
+      },
+      "tcp.checksum": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 65535.0,
+        "mean": 28979.274206,
+        "std": 20653.861319,
+        "q25": 9204.0,
+        "median": 27951.0,
+        "q75": 46782.5
+      },
+      "tcp.connection.fin": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 0.086869,
+        "std": 0.281643,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "tcp.connection.rst": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 0.092228,
+        "std": 0.289347,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "tcp.connection.syn": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 0.070602,
+        "std": 0.256159,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "tcp.connection.synack": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 0.04524,
+        "std": 0.20783,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "tcp.dstport": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 65535.0,
+        "mean": 26264.350877,
+        "std": 27503.518931,
+        "q25": 1883.0,
+        "median": 2890.0,
+        "q75": 56256.0
+      },
+      "tcp.flags": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 25.0,
+        "mean": 14.37637,
+        "std": 8.232028,
+        "q25": 4.0,
+        "median": 16.0,
+        "q75": 18.0
+      },
+      "tcp.flags.ack": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 0.738561,
+        "std": 0.439418,
+        "q25": 0.0,
+        "median": 1.0,
+        "q75": 1.0
+      },
+      "tcp.len": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 65228.0,
+        "mean": 121.443161,
+        "std": 499.681473,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 4.0
+      },
+      "tcp.seq": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 4294967019.0,
+        "mean": 8682861.629244,
+        "std": 34769280.759984,
+        "q25": 1.0,
+        "median": 5.0,
+        "q75": 59.0
+      },
+      "udp.port": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 60976.0,
+        "mean": 28.675228,
+        "std": 1185.792315,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "udp.stream": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 2898776.0,
+        "mean": 71988.898522,
+        "std": 365476.725339,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "udp.time_delta": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 529.0,
+        "mean": 0.354157,
+        "std": 11.531773,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "dns.qry.name": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 2898522.0,
+        "mean": 7374.416486,
+        "std": 119178.644159,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "dns.qry.qu": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1028.0,
+        "mean": 0.072471,
+        "std": 6.182116,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "dns.qry.type": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "dns.retransmission": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 28.0,
+        "mean": 0.011799,
+        "std": 0.564157,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "dns.retransmit_request": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 2.2e-05,
+        "std": 0.004699,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "dns.retransmit_request_in": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 1.8e-05,
+        "std": 0.004245,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.conflag.cleansess": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 0.037417,
+        "std": 0.18978,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.conflags": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 2.0,
+        "mean": 0.074833,
+        "std": 0.379561,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.hdrflags": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 224.0,
+        "mean": 11.970629,
+        "std": 43.217382,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.len": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 39.0,
+        "mean": 1.982731,
+        "std": 7.648797,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.msg_decoded_as": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.msgtype": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 14.0,
+        "mean": 0.748164,
+        "std": 2.701086,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.proto_len": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 4.0,
+        "mean": 0.149666,
+        "std": 0.759122,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.topic_len": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 24.0,
+        "mean": 0.897793,
+        "std": 4.554231,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mqtt.ver": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 4.0,
+        "mean": 0.149666,
+        "std": 0.759122,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mbtcp.len": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 27.0,
+        "mean": 0.001298,
+        "std": 0.171148,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mbtcp.trans_id": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 151.0,
+        "mean": 0.005171,
+        "std": 0.722681,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      },
+      "mbtcp.unit_id": {
+        "count": 2219201,
+        "min": 0.0,
+        "max": 6.0,
+        "mean": 9.4e-05,
+        "std": 0.013773,
+        "q25": 0.0,
+        "median": 0.0,
+        "q75": 0.0
+      }
+    }
+  },
+  "categorical_feature_statistics": {
+    "scope_note": "Unique values and top 5 most frequent values computed on representative 100,000-row sample.",
+    "statistics": {
+      "Attack_type": {
+        "unique_values_in_sample": 15,
+        "top_5_frequent_values": {
+          "Normal": 71781,
+          "DDoS_UDP": 5972,
+          "DDoS_ICMP": 5970,
+          "Password": 2261,
+          "SQL_injection": 2251
+        }
+      },
+      "arp.dst.proto_ipv4": {
+        "unique_values_in_sample": 8,
+        "top_5_frequent_values": {
+          "0": 99138,
+          "192.168.0.128": 644,
+          "192.168.0.147": 77,
+          "0.0": 52,
+          "192.168.0.170": 45
+        }
+      },
+      "arp.src.proto_ipv4": {
+        "unique_values_in_sample": 7,
+        "top_5_frequent_values": {
+          "0": 93732,
+          "0.0": 6024,
+          "192.168.0.1": 129,
+          "192.168.0.128": 61,
+          "192.168.0.170": 46
+        }
+      },
+      "dns.qry.name.len": {
+        "unique_values_in_sample": 9,
+        "top_5_frequent_values": {
+          "0": 71705,
+          "0.0": 28206,
+          "2.debian.pool.ntp.org": 22,
+          "3.debian.pool.ntp.org": 22,
+          "0.debian.pool.ntp.org": 18
+        }
+      },
+      "frame.time": {
+        "unique_values_in_sample": 99384,
+        "top_5_frequent_values": {
+          "192.168.0.128": 566,
+          "0.0": 37,
+          "6.0": 15,
+          " 2021 12:24:31.833368000 ": 1,
+          " 2021 12:51:56.871763000 ": 1
+        }
+      },
+      "http.file_data": {
+        "unique_values_in_sample": 143,
+        "top_5_frequent_values": {
+          "0.0": 92650,
+          "0": 5444,
+          "<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\\n<html><head>\\n<title>404 Not Found</title>\\n</head><body>\\n<h1>Not Found</h1>\\n<p>The requested URL was not found on this server.</p>\\n<hr>\\n<address>Apache/2.4.38 (Raspbian) Server at 192.168.0.128 Port 80</address>\\n</body></html>\\n": 878,
+          "method=open+service%3a3%2e0%2e2%2e1105&service%5fname=%2f": 377,
+          "<!--#include virtual=\"/index.jsp\"-->": 259
+        }
+      },
+      "http.referer": {
+        "unique_values_in_sample": 4,
+        "top_5_frequent_values": {
+          "0.0": 94911,
+          "0": 5071,
+          "127.0.0.1": 11,
+          "() { _; } >_[$($())] { echo 93e4r0-CVE-2014-6278: true; echo;echo; }": 6
+        }
+      },
+      "http.request.full_uri": {
+        "unique_values_in_sample": 1041,
+        "top_5_frequent_values": {
+          "0.0": 88632,
+          "0": 9963,
+          "http://192.168.0.128/DVWA/login.php": 165,
+          "http://192.168.0.128/DVWA/hackable/uploads/hack.php": 91,
+          "http://192.168.0.128/dvwa/vulnerabilities/": 60
+        }
+      },
+      "http.request.method": {
+        "unique_values_in_sample": 5,
+        "top_5_frequent_values": {
+          "0.0": 88632,
+          "0": 9961,
+          "GET": 1341,
+          "POST": 54,
+          "TRACE": 11
+        }
+      },
+      "http.request.uri.query": {
+        "unique_values_in_sample": 508,
+        "top_5_frequent_values": {
+          "0.0": 95633,
+          "0": 3735,
+          "path_prefix=http://cirt.net/rfiinc.txt?": 15,
+          "Command=GetFolders&Type=File&CurrentFolder=%2F": 11,
+          "Dirroot=http://cirt.net/rfiinc.txt?": 8
+        }
+      },
+      "http.request.version": {
+        "unique_values_in_sample": 4,
+        "top_5_frequent_values": {
+          "0.0": 88580,
+          "0": 10013,
+          "HTTP/1.1": 1239,
+          "HTTP/1.0": 167
+        }
+      },
+      "ip.dst_host": {
+        "unique_values_in_sample": 2556,
+        "top_5_frequent_values": {
+          "192.168.0.128": 43254,
+          "192.168.0.101": 29623,
+          "0": 18006,
+          "192.168.0.170": 6377,
+          "0.0": 52
+        }
+      },
+      "ip.src_host": {
+        "unique_values_in_sample": 6807,
+        "top_5_frequent_values": {
+          "192.168.0.128": 43476,
+          "192.168.0.101": 29641,
+          "0": 12637,
+          "192.168.0.170": 7353,
+          "0.0.0.0": 53
+        }
+      },
+      "mqtt.conack.flags": {
+        "unique_values_in_sample": 6,
+        "top_5_frequent_values": {
+          "0": 68040,
+          "0.0": 28218,
+          "0x00000000": 3738,
+          "1461384": 1,
+          "1471199": 1
+        }
+      },
+      "mqtt.msg": {
+        "unique_values_in_sample": 129,
+        "top_5_frequent_values": {
+          "0": 68030,
+          "0.0": 28218,
+          "32332e36332037342e35330d0a": 265,
+          "32332e30362037332e35300d0a": 201,
+          "32332e38322037342e38370d0a": 157
+        }
+      },
+      "mqtt.protoname": {
+        "unique_values_in_sample": 3,
+        "top_5_frequent_values": {
+          "0": 68066,
+          "0.0": 28218,
+          "MQTT": 3715
+        }
+      },
+      "mqtt.topic": {
+        "unique_values_in_sample": 3,
+        "top_5_frequent_values": {
+          "0": 68030,
+          "0.0": 28218,
+          "Temperature_and_Humidity": 3751
+        }
+      },
+      "tcp.options": {
+        "unique_values_in_sample": 12358,
+        "top_5_frequent_values": {
+          "0": 64526,
+          "0.0": 15243,
+          "020405b40101040201030307": 3932,
+          "020405b40103030801010402": 3747,
+          "5353.0": 13
+        }
+      },
+      "tcp.payload": {
+        "unique_values_in_sample": 12680,
+        "top_5_frequent_values": {
+          "0": 57770,
+          "0.0": 13014,
+          "20020000": 3744,
+          "100c00044d5154540402003c0000": 3715,
+          "e000": 3619
+        }
+      },
+      "tcp.srcport": {
+        "unique_values_in_sample": 21772,
+        "top_5_frequent_values": {
+          "1883.0": 29581,
+          "5900.0": 8405,
+          "0.0": 7285,
+          "80.0": 6194,
+          "60944.0": 3552
+        }
+      }
+    }
+  },
+  "collinearity_and_correlations": {
+    "high_pairwise_correlations_gt_0_95": [
+      {
+        "feature_1": "dns.retransmit_request",
+        "feature_2": "dns.retransmit_request_in",
+        "absolute_correlation": 1.0
+      },
+      {
+        "feature_1": "mqtt.conflag.cleansess",
+        "feature_2": "mqtt.conflags",
+        "absolute_correlation": 1.0
+      },
+      {
+        "feature_1": "mqtt.conflag.cleansess",
+        "feature_2": "mqtt.proto_len",
+        "absolute_correlation": 1.0
+      },
+      {
+        "feature_1": "mqtt.conflag.cleansess",
+        "feature_2": "mqtt.ver",
+        "absolute_correlation": 1.0
+      },
+      {
+        "feature_1": "mqtt.conflags",
+        "feature_2": "mqtt.proto_len",
+        "absolute_correlation": 1.0
+      },
+      {
+        "feature_1": "mqtt.conflags",
+        "feature_2": "mqtt.ver",
+        "absolute_correlation": 1.0
+      },
+      {
+        "feature_1": "mqtt.hdrflags",
+        "feature_2": "mqtt.msgtype",
+        "absolute_correlation": 1.0
+      },
+      {
+        "feature_1": "mqtt.len",
+        "feature_2": "mqtt.topic_len",
+        "absolute_correlation": 0.9545
+      },
+      {
+        "feature_1": "mqtt.proto_len",
+        "feature_2": "mqtt.ver",
+        "absolute_correlation": 1.0
+      }
+    ],
+    "target_correlations": {
+      "arp.opcode": 0.0293,
+      "arp.hw.size": 0.0241,
+      "icmp.checksum": 0.3457,
+      "icmp.seq_le": 0.3635,
+      "icmp.transmit_timestamp": 0.0087,
+      "http.content_length": 0.1325,
+      "http.response": 0.1916,
+      "tcp.ack": 0.1685,
+      "tcp.ack_raw": -0.2761,
+      "tcp.checksum": -0.3011,
+      "tcp.connection.fin": -0.0949,
+      "tcp.connection.rst": -0.0537,
+      "tcp.connection.syn": 0.1126,
+      "tcp.connection.synack": -0.0716,
+      "tcp.dstport": -0.3301,
+      "tcp.flags": -0.3976,
+      "tcp.flags.ack": -0.404,
+      "tcp.len": -0.0486,
+      "tcp.seq": -0.1588,
+      "udp.port": -0.0139,
+      "udp.stream": 0.3314,
+      "udp.time_delta": -0.0129,
+      "dns.qry.name": 0.1036,
+      "dns.qry.qu": 0.0137,
+      "dns.retransmission": -0.0125,
+      "dns.retransmit_request": -0.0034,
+      "dns.retransmit_request_in": -0.0034,
+      "mqtt.conflag.cleansess": -0.1232,
+      "mqtt.conflags": -0.1232,
+      "mqtt.hdrflags": -0.1722,
+      "mqtt.len": -0.1624,
+      "mqtt.msgtype": -0.1722,
+      "mqtt.proto_len": -0.1232,
+      "mqtt.topic_len": -0.1238,
+      "mqtt.ver": -0.1232,
+      "mbtcp.len": -0.0048,
+      "mbtcp.trans_id": -0.004,
+      "mbtcp.unit_id": -0.0045
+    }
+  },
+  "data_leakage_audit": {
+    "risk_columns_detected": [
+      "frame.time",
+      "ip.src_host",
+      "ip.dst_host",
+      "arp.dst.proto_ipv4",
+      "arp.src.proto_ipv4",
+      "http.request.full_uri",
+      "tcp.dstport",
+      "tcp.payload",
+      "tcp.srcport"
+    ],
+    "explanations": {
+      "frame.time": "Timestamp causes temporal memorization of experimental recording windows.",
+      "ip.src_host": "Source IP address memorizes fixed attacker/victim virtual machines in the testbed.",
+      "ip.dst_host": "Destination IP address memorizes internal testbed servers and network routing topology.",
+      "arp.dst.proto_ipv4": "Local Layer-2 ARP mappings bind classification to the private lab subnet.",
+      "arp.src.proto_ipv4": "Local Layer-2 ARP mappings bind classification to the private lab subnet.",
+      "http.request.full_uri": "Specific testbed URLs and local server hostnames leak experiment configuration.",
+      "tcp.dstport": "May artificially correlate with specific testbed service configurations during runs.",
+      "tcp.payload": "Unparsed raw payload string causes high-cardinality dimensionality explosion and leakage.",
+      "tcp.srcport": "Ephemeral client port numbers are transient and have zero generalization capability (also leaks testbed machine hostnames)."
+    },
+    "verdict": "CRITICAL DATA LEAKAGE: 9 columns must be strictly excluded from model training."
+  },
+  "train_test_overlap_analysis": {
+    "duplicate_feature_vectors_excluding_time": 187345,
+    "percentage_of_dataset": 8.44,
+    "remediation": "Do not fit scalers on test set. Ensure isolated central test split. Deduplication or stratified grouping recommended."
+  },
+  "preprocessing_recommendations_for_phase_1b": [
+    "1. Drop all 9 data leakage columns: frame.time, ip.src_host, ip.dst_host, tcp.srcport, tcp.dstport, arp.src.proto_ipv4, arp.dst.proto_ipv4, tcp.payload, http.request.full_uri.",
+    "2. Drop all 4 zero-variance constant columns: icmp.unused, http.tls_port, dns.qry.type, mqtt.msg_decoded_as.",
+    "3. Fix or drop misaligned DNS columns (dns.qry.name.len containing domain strings).",
+    "4. Encode remaining protocol categorical variables (http.request.method, http.request.version, mqtt.topic, etc.) via One-Hot Encoding.",
+    "5. Partition dataset into 70% Train, 15% Central Validation, and 15% Isolated Central Test.",
+    "6. Fit StandardScaler strictly on the 70% Train split; transform Validation and Test splits using stored parameters.",
+    "7. Partition the 70% Train split across 5 simulated federated clients (client_1.pt through client_5.pt)."
+  ]
+}

@@ -1,1 +1,204 @@
-# cybershield-FL
+# CyberShield FL
+
+> **Privacy-Preserving Collaborative Intrusion Detection Using Federated Learning**
+
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C.svg)](https://pytorch.org/)
+[![Flower FL](https://img.shields.io/badge/Flower-Federated%20Learning-gold.svg)](https://flower.ai/)
+[![License: Academic](https://img.shields.io/badge/License-Academic%20PBL-green.svg)]()
+
+---
+
+## 1. Project Overview & Problem Statement
+
+Modern enterprise networks, Industrial Internet of Things (IIoT), and cyber-physical systems are continuously targeted by sophisticated, distributed attacks (e.g., Distributed Denial-of-Service, SQL injection, MITM, ransomware). Traditional Intrusion Detection Systems (IDS) rely on centralized data collection, requiring distributed edge nodes to transmit raw packet captures (PCAP) to a single repository.
+
+This centralized paradigm creates severe challenges:
+1. **Data Privacy & Compliance**: Raw network traffic contains sensitive internal enterprise communications, proprietary sensor readings, and personally identifiable data (violating regulations such as GDPR).
+2. **Bandwidth Saturation**: Streaming massive gigabyte-scale packet dumps causes wide-area network congestion.
+3. **Single Point of Vulnerability**: Central repositories present high-value targets for data theft and adversarial model tampering.
+
+**CyberShield FL** solves these challenges by implementing a **decentralized, privacy-preserving collaborative intrusion detection system** using **Federated Learning (FL)**. Multiple simulated organizational clients (5 independent edge nodes) train localized neural network models using their own private network traffic data. Instead of transmitting raw packet logs, clients share only model weight updates with a central aggregation server. The central coordinator aggregates updates via **Federated Averaging (FedAvg)** to build an effective global intrusion detection model.
+
+---
+
+## 2. Project Objectives
+
+- **Privacy Preservation**: Zero raw network traffic exchange; only parameterized model gradients/weights are shared.
+- **Collaborative Intelligence**: Enable independent organizations to benefit from threat intelligence observed across other networks.
+- **Binary Classification (Phase 1 Baseline)**: Accurately distinguish between:
+  - `0`: **Benign** (Normal regular operational traffic)
+  - `1`: **Malicious** (Cyberattacks and malicious intrusion attempts)
+- **Extensible Multi-Class Capability**: Architecture prepared for 15-class threat categorization across 5 attack families.
+- **Robust Generalization**: Strict data leakage prevention (excluding testbed-specific IP addresses, timestamps, and transient port numbers).
+
+---
+
+## 3. Technology Stack
+
+| Layer | Technology | Approved Version / Specification | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Language** | Python | `3.12` | Core computing runtime across all ML & FL pipelines |
+| **Deep Learning** | PyTorch | `2.x` (CPU multi-threaded optimized) | Neural network definitions, training loops, tensor operations |
+| **Federated Learning**| Flower (`flwr`) | `>= 1.8.0` | Client/server federated orchestration, communication, FedAvg |
+| **Aggregation Strategy**| Federated Averaging | `FedAvg` | Weighted model parameter aggregation |
+| **Data Processing** | NumPy, Pandas, Scikit-learn | Latest stable | Tabular cleaning, feature scaling, evaluation metrics |
+| **Backend API** | FastAPI + Uvicorn | `fastapi >= 0.110.0` | Asynchronous REST service for metrics, status, inference (Future Phase) |
+| **Database & ORM** | PostgreSQL + SQLAlchemy | `SQLAlchemy >= 2.0` | Round metrics and client telemetry persistence (Future Phase) |
+| **Frontend UI** | React + Vite + Tailwind CSS| Node.js / React 18 | Interactive training dashboard and confusion matrix (Future Phase) |
+| **Dataset** | Edge-IIoTset | 2022 Release | Realistic IoT/IIoT cybersecurity dataset (~2.21M records) |
+
+---
+
+## 4. Project Directory Structure
+
+```text
+CyberShield-FL/
+│
+├── backend/                        # FastAPI REST API (Deferred to future phase)
+│   ├── app/
+│   │   ├── api/                    # Route endpoints
+│   │   ├── core/                   # Configuration & security
+│   │   ├── models/                 # SQLAlchemy ORM models
+│   │   ├── schemas/                # Pydantic schemas
+│   │   ├── services/               # Federated engine connectors
+│   │   └── main.py                 # FastAPI application entrypoint
+│   ├── tests/                      # Backend tests
+│   └── requirements.txt            # Backend dependencies
+│
+├── frontend/                       # React + Vite + Tailwind CSS (Deferred to future phase)
+│
+├── ml/                             # Machine Learning Core
+│   ├── data/
+│   │   ├── raw/                    # Raw, immutable Edge-IIoTset files (.gitignore protected)
+│   │   ├── processed/              # Cleaned, encoded, scaled datasets
+│   │   └── splits/                 # Train / Validation / Central Test splits
+│   ├── models/
+│   │   ├── architectures/          # PyTorch models (MLPClassifier, etc.)
+│   │   └── checkpoints/            # Serialized model weights (.pt / .pth)
+│   ├── preprocessing/              # Data cleaning, scaling, feature encoders
+│   ├── training/                   # Centralized trainer & early stopping
+│   ├── evaluation/                 # Metrics (Accuracy, Precision, Recall, F1, ROC-AUC)
+│   └── experiments/                # Experiment configs & evaluation logs
+│
+├── federated/                      # Flower Federated Learning System
+│   ├── clients/                    # Flower ClientApp & NumPyClient
+│   ├── server/                     # Flower ServerApp & aggregation loops
+│   ├── strategies/                 # FedAvg aggregation strategy
+│   └── config/                     # Federated hyperparameter configs
+│
+├── database/                       # PostgreSQL Migrations & Schemas
+│   ├── migrations/                 # Alembic migration revisions
+│   └── scripts/                    # Database init and seed scripts
+│
+├── docs/                           # Architecture & Technical Documentation
+│   ├── PROJECT_ARCHITECTURE.md     # High-level architecture and component interaction
+│   ├── DATASET_DOCUMENTATION.md    # Edge-IIoTset schema, leakage audit & preparation plan
+│   └── DEVELOPMENT_LOG.md          # Chronological engineering log
+│
+├── scripts/                        # Operational & Verification Scripts
+│   ├── inspect_dataset.py          # Non-destructive dataset inspector
+│   └── verify_environment.py       # Hardware and environment verification
+│
+├── .env.example                    # Environment variable template
+├── .gitignore                      # Git exclusion rules
+├── README.md                       # Project documentation
+└── requirements.txt                # Unified Python requirements
+```
+
+---
+
+## 5. Installation & Environment Setup
+
+### 5.1 Prerequisites
+- **Operating System**: Windows 11 (or Linux/macOS)
+- **Python**: Version `3.10` through `3.12` (Validated on Python 3.12.10 Windows AMD64)
+- **Git**: Installed and available in terminal
+
+### 5.2 Virtual Environment Setup (Windows PowerShell)
+
+```powershell
+# 1. Clone repository and navigate to project directory
+cd "d:\Cybershield FL PBL"
+
+# 2. Create an isolated virtual environment
+python -m venv .venv
+
+# 3. Activate the virtual environment
+.\.venv\Scripts\Activate.ps1
+
+# Note: If PowerShell reports script execution policy restrictions, run:
+# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+
+# 4. Upgrade pip and packaging tools
+python -m pip install --upgrade pip setuptools wheel
+
+# 5. Install dependencies
+pip install -r requirements.txt
+```
+
+### 5.3 Verify Installation & Hardware
+
+```powershell
+python scripts/verify_environment.py
+```
+
+Expected output confirms OS, 12-core CPU, memory profile, and PyTorch CPU multi-threaded execution.
+
+---
+
+## 6. Dataset Acquisition (Edge-IIoTset)
+
+Our primary experimental dataset is **Edge-IIoTset**:
+- **Reference**: [IEEE DataPort (ID: 8939)](https://ieee-dataport.org/8939)
+- **Target File**: `DNN-EdgeIIoT-dataset.csv` (~2.21M records, ~63 columns)
+
+### Download Options:
+
+1. **Option A – IEEE DataPort**:
+   - Access [https://ieee-dataport.org/8939](https://ieee-dataport.org/8939).
+   - Sign in with an IEEE account (or institutional university credentials).
+   - Download the curated `Selected dataset for ML and DL` archive.
+   - Extract `DNN-EdgeIIoT-dataset.csv` into `ml/data/raw/`.
+
+2. **Option B – Official Author Kaggle Mirror**:
+   - Access [Prof. Mohamed Amine Ferrag's Kaggle repository](https://www.kaggle.com/datasets/mohamedamineferrag/edgeiiotset-cyber-security-dataset-of-iot-iiot).
+   - Download `DNN-EdgeIIoT-dataset.csv`.
+   - Place into `ml/data/raw/DNN-EdgeIIoT-dataset.csv`.
+
+### Non-Destructive Inspection:
+
+```powershell
+python scripts/inspect_dataset.py
+```
+
+The script inspects row counts, null values, class distributions (`Attack_label`, `Attack_type`), and runs an automated **data leakage audit** to identify testbed-specific columns (`frame.time`, `ip.src_host`, `ip.dst_host`, `tcp.srcport`, `tcp.dstport`) that must be excluded from feature vectors.
+
+---
+
+## 7. Implementation Roadmap
+
+```text
+[X] Phase 0: Environment Audit, Project Scaffolding & ML Foundation (Current)
+[ ] Phase 1: Dataset Acquisition, Preprocessing & 5-Client Partitioning
+[ ] Phase 2: Centralized Baseline Training & Benchmark Metrics (F1, Accuracy, ROC-AUC)
+[ ] Phase 3: Federated Learning Implementation (Flower + FedAvg across 5 Clients)
+[ ] Phase 4: Backend API Development (FastAPI + PostgreSQL Telemetry)
+[ ] Phase 5: Interactive Web Dashboard (React + Vite + Tailwind CSS)
+```
+
+---
+
+## 8. Current Implementation Status
+
+| Component | Status | Details |
+| :--- | :--- | :--- |
+| **Directory Scaffolding** | **Complete** | Full modular directory structure with `.gitignore` and `.env.example` |
+| **Virtual Environment** | **Complete** | Python 3.12 `.venv` created and configured |
+| **ML Architecture** | **Complete** | Configurable PyTorch `MLPClassifier` with checkpointing and logits output |
+| **Trainer & Evaluation** | **Complete** | `CentralizedTrainer` with early stopping and multi-metric evaluation |
+| **Dataset Inspector** | **Complete** | `scripts/inspect_dataset.py` with automated data leakage detection |
+| **Documentation Suite** | **Complete** | `README.md`, `PROJECT_ARCHITECTURE.md`, `DATASET_DOCUMENTATION.md`, `DEVELOPMENT_LOG.md` |
+| **FastAPI Backend** | *Planned (Phase 4)* | Intentionally deferred to follow sequential engineering phases |
+| **Flower Federated Engine** | *Planned (Phase 3)* | Intentionally deferred until baseline dataset is prepared and benchmarked |
+| **React UI Dashboard** | *Planned (Phase 5)* | Intentionally deferred |
