@@ -1,0 +1,147 @@
+# ==============================================================================
+# CyberShield FL – Data Preprocessing Configuration (Phase 1B)
+# ==============================================================================
+
+metadata:
+  project: "CyberShield FL"
+  phase: "1B – Leakage-Aware Data Preprocessing"
+  config_version: "1.1.0"
+  created: "2026-12-01"
+  dataset_name: "Edge-IIoTset (DNN-EdgeIIoT-dataset.csv)"
+  author: "CyberShield FL Preprocessing Pipeline"
+
+# Target Definitions
+targets:
+  primary:
+    column_name: "Attack_label"
+    type: "binary"
+    mapping:
+      0: "Benign"
+      1: "Malicious"
+  secondary:
+    column_name: "Attack_type"
+    type: "multiclass"
+    num_classes: 15
+
+# Raw and Output Paths
+paths:
+  raw_csv: "ml/data/raw/DNN-EdgeIIoT-dataset.csv"
+  processed_dir: "ml/data/processed/"
+  artifacts_dir: "ml/preprocessing/artifacts/"
+  reports_dir: "ml/experiments/"
+  train_pt: "ml/data/processed/train.pt"
+  val_pt: "ml/data/processed/val.pt"
+  test_pt: "ml/data/processed/test.pt"
+  metadata_json: "ml/data/processed/processed_metadata.json"
+
+# Feature Exclusion Policies (Total 24 Features Excluded)
+exclusions:
+  # Confirmed Zero-Variance Constant Columns (4)
+  constant_features:
+    - "icmp.unused"
+    - "http.tls_port"
+    - "dns.qry.type"
+    - "mqtt.msg_decoded_as"
+
+  # Temporal & Host-Identity Leakage Columns (6)
+  temporal_and_identity_leakage:
+    - "frame.time"            # Recording timestamp causes temporal overfitting
+    - "ip.src_host"           # Private testbed attacker/client IP addresses
+    - "ip.dst_host"           # Private testbed server IP addresses (e.g., 192.168.0.128)
+    - "arp.src.proto_ipv4"    # Local Layer-2 ARP subnet IP binding
+    - "arp.dst.proto_ipv4"    # Local Layer-2 ARP subnet IP binding
+    - "http.request.full_uri" # Explicitly embeds lab IP & target app (http://192.168.0.128/DVWA/...)
+
+  # Individually Investigated Suspicious Features (3)
+  suspicious_investigated_exclusions:
+    - "tcp.srcport"           # Excluded: mixed hostnames (DESKTOP-UHF0SF2, _googlecast._tcp.local) + transient ephemeral ports
+    - "tcp.dstport"           # Excluded: severe experimental collection bias (port 80: 0 benign vs 169,702 attack; port 1883: 666,128 benign vs 2 attack)
+    - "tcp.payload"           # Excluded: unstructured raw hex bytes + testbed sensor ASCII leakage (high cardinality, not identity leakage)
+
+  # Extraction Misalignment & Quasi-Constant DNS Columns (6)
+  corrupted_dns_features:
+    - "dns.qry.name"          # Misaligned: contains float DNS timing deltas instead of query names
+    - "dns.qry.name.len"      # Misaligned: contains domain strings (e.g., 0.debian.pool.ntp.org) instead of integer lengths
+    - "dns.qry.qu"            # Misaligned: contains domain string lengths (e.g., 21.0) instead of query flags
+    - "dns.retransmission"    # Misaligned: contains DNS query type codes (1, 12, 28)
+    - "dns.retransmit_request" # Quasi-constant (>99.997% zero; only 49 non-zero rows)
+    - "dns.retransmit_request_in" # Quasi-constant (>99.997% zero; only 40 non-zero rows)
+
+  # High-Cardinality Unstructured / Quasi-Constant Payload Columns (5)
+  unstructured_and_quasi_constant_payloads:
+    - "http.file_data"        # Raw multi-KB HTML pages / HTTP response bodies
+    - "http.request.uri.query" # Unstructured SQL/RFI/XSS query payloads
+    - "http.referer"          # 99.97% zero; remaining rows are Shellshock/testing strings
+    - "tcp.options"           # 242K+ unique raw hex TCP option strings (mixed numeric/hex noise)
+    - "mqtt.msg"              # Raw hex sensor telemetry readings
+
+# Retained Features (Total 37 Features)
+retained_features:
+  numerical:
+    - "arp.opcode"
+    - "arp.hw.size"
+    - "icmp.checksum"
+    - "icmp.seq_le"
+    - "icmp.transmit_timestamp"
+    - "http.content_length"
+    - "http.response"
+    - "tcp.ack"
+    - "tcp.ack_raw"
+    - "tcp.checksum"
+    - "tcp.connection.fin"
+    - "tcp.connection.rst"
+    - "tcp.connection.syn"
+    - "tcp.connection.synack"
+    - "tcp.flags"
+    - "tcp.flags.ack"
+    - "tcp.len"
+    - "tcp.seq"
+    - "udp.port"
+    - "udp.stream"
+    - "udp.time_delta"
+    - "mqtt.conflag.cleansess"
+    - "mqtt.conflags"
+    - "mqtt.hdrflags"
+    - "mqtt.len"
+    - "mqtt.msgtype"
+    - "mqtt.proto_len"
+    - "mqtt.topic_len"
+    - "mqtt.ver"
+    - "mbtcp.len"
+    - "mbtcp.trans_id"
+    - "mbtcp.unit_id"
+
+  categorical:
+    - "http.request.method"
+    - "http.request.version"
+    - "mqtt.conack.flags"
+    - "mqtt.protoname"
+    - "mqtt.topic"
+
+# Preprocessing Transformations
+transformations:
+  numerical_scaling:
+    method: "StandardScaler"
+    fit_split: "train_only"
+    nan_inf_fill: 0.0
+    output_dtype: "float32"
+
+  categorical_encoding:
+    method: "OneHotEncoder"
+    fit_split: "train_only"
+    handle_unknown: "infrequent_if_exist"
+    min_frequency: 10
+    sparse_output: false
+    missing_value_token: "None"
+
+# Group-Aware Dataset Splitting Policy
+splitting:
+  strategy: "group_aware_stratified"
+  group_signature: "timestamp_independent_retained_features"
+  ratios:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  random_seed: 42
+  stratify_by: "Attack_label"
+  group_crossing_allowed: false

@@ -1,0 +1,337 @@
+{
+  "metadata": {
+    "phase": "Phase 2 \u2013 Centralized Baseline MLP Training",
+    "experiment_name": "baseline_mlp_binary_ids",
+    "execution_timestamp_utc": "2026-12-03T02:47:03Z",
+    "config_path": "ml/experiments/baseline_config.yaml"
+  },
+  "preflight_verification": {
+    "status": "PASSED",
+    "feature_dim": 48,
+    "cross_split_overlap": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "split_shapes": {
+      "train_pt": [
+        1548357,
+        48
+      ],
+      "val_pt": [
+        330613,
+        48
+      ],
+      "test_pt": [
+        340231,
+        48
+      ]
+    },
+    "phase_1c_verified": true
+  },
+  "model_architecture": {
+    "architecture": "MLPClassifier",
+    "input_dim": 48,
+    "hidden_dims": [
+      256,
+      128,
+      64
+    ],
+    "dropout_rate": 0.2,
+    "use_batch_norm": true,
+    "activation": "relu",
+    "total_parameters": 54657,
+    "trainable_parameters": 54657
+  },
+  "training_configuration": {
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0,
+    "batch_size": 2048,
+    "max_epochs": 30,
+    "early_stopping_patience": 5,
+    "early_stopping_min_delta": 0.0001,
+    "loss_function": "BCEWithLogitsLoss",
+    "pos_weight": 2.678935,
+    "train_benign_count": 1127486,
+    "train_malicious_count": 420871,
+    "random_seed": 42,
+    "device": "cpu",
+    "dtype": "float32"
+  },
+  "training_summary": {
+    "epochs_completed": 12,
+    "best_epoch": 7,
+    "best_val_loss": 0.391168,
+    "best_val_metrics": {
+      "accuracy": 0.920711,
+      "precision": 0.984691,
+      "recall": 0.718177,
+      "f1_score": 0.830578,
+      "roc_auc": 0.937178,
+      "pr_auc": 0.900681,
+      "true_positives": 64256.0,
+      "true_negatives": 240143.0,
+      "false_positives": 999.0,
+      "false_negatives": 25215.0
+    },
+    "training_duration_sec": 763.52,
+    "checkpoint_path": "ml\\models\\checkpoints\\baseline_best.pt",
+    "history_csv": "ml/experiments/baseline_training_history.csv",
+    "history_json": "ml/experiments/baseline_training_history.json"
+  },
+  "training_history": {
+    "epoch": [
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+    ],
+    "train_loss": [
+      0.428631,
+      0.408137,
+      0.405121,
+      0.403451,
+      0.402055,
+      0.400912,
+      0.399229,
+      0.398769,
+      0.397101,
+      0.395344,
+      0.394185,
+      0.39354
+    ],
+    "val_loss": [
+      0.404079,
+      0.40148,
+      0.399805,
+      0.396835,
+      0.396738,
+      0.397704,
+      0.391168,
+      0.393935,
+      0.391511,
+      0.554012,
+      0.398004,
+      0.471423
+    ],
+    "val_accuracy": [
+      0.916443,
+      0.916377,
+      0.917169,
+      0.908279,
+      0.920439,
+      0.894566,
+      0.920711,
+      0.914607,
+      0.916746,
+      0.816719,
+      0.876448,
+      0.857389
+    ],
+    "val_precision": [
+      0.988592,
+      0.988218,
+      0.992558,
+      0.917605,
+      0.99387,
+      0.837038,
+      0.984691,
+      0.95273,
+      0.962159,
+      0.624108,
+      0.76061,
+      0.708204
+    ],
+    "val_recall": [
+      0.69931,
+      0.699333,
+      0.699165,
+      0.726291,
+      0.710387,
+      0.757966,
+      0.718177,
+      0.720189,
+      0.720703,
+      0.811492,
+      0.79305,
+      0.804495
+    ],
+    "val_f1": [
+      0.819162,
+      0.819049,
+      0.82042,
+      0.810816,
+      0.828551,
+      0.795542,
+      0.830578,
+      0.820297,
+      0.824109,
+      0.705571,
+      0.776491,
+      0.753285
+    ],
+    "val_roc_auc": [
+      0.933973,
+      0.934939,
+      0.93491,
+      0.93554,
+      0.936322,
+      0.935627,
+      0.937178,
+      0.936338,
+      0.936526,
+      0.923076,
+      0.935278,
+      0.932407
+    ],
+    "val_pr_auc": [
+      0.894621,
+      0.895737,
+      0.895877,
+      0.897338,
+      0.899254,
+      0.897125,
+      0.900681,
+      0.898891,
+      0.899655,
+      0.879212,
+      0.896849,
+      0.892102
+    ],
+    "epoch_time_sec": [
+      158.29,
+      27.9,
+      44.69,
+      40.71,
+      46.0,
+      51.84,
+      51.05,
+      57.91,
+      115.82,
+      62.42,
+      54.29,
+      52.52
+    ]
+  },
+  "test_evaluation": {
+    "checkpoint_path": "ml\\models\\checkpoints\\baseline_best.pt",
+    "checkpoint_epoch": 7,
+    "test_dataset_path": "ml\\data\\processed\\test.pt",
+    "test_samples": 340231,
+    "decision_threshold": 0.5,
+    "test_loss": 0.647464,
+    "metrics": {
+      "accuracy": 0.905197,
+      "malicious_precision": 0.90664,
+      "malicious_recall": 0.729049,
+      "malicious_f1": 0.808203,
+      "roc_auc": 0.931198,
+      "pr_auc": 0.884441,
+      "benign_precision": 0.904789,
+      "benign_recall": 0.97167,
+      "benign_f1": 0.937037
+    },
+    "confusion_matrix": {
+      "true_negatives": 240017,
+      "false_positives": 6998,
+      "false_negatives": 25257,
+      "true_positives": 67959,
+      "matrix_2x2_actual_rows_pred_cols": [
+        [
+          240017,
+          6998
+        ],
+        [
+          25257,
+          67959
+        ]
+      ]
+    },
+    "per_attack_type_analysis": {
+      "Backdoor": {
+        "support": 4075,
+        "correctly_classified": 3782,
+        "detection_rate": 0.9281
+      },
+      "DDoS_HTTP": {
+        "support": 7494,
+        "correctly_classified": 2692,
+        "detection_rate": 0.3592
+      },
+      "DDoS_ICMP": {
+        "support": 17295,
+        "correctly_classified": 17295,
+        "detection_rate": 1.0
+      },
+      "DDoS_TCP": {
+        "support": 7630,
+        "correctly_classified": 7630,
+        "detection_rate": 1.0
+      },
+      "DDoS_UDP": {
+        "support": 18144,
+        "correctly_classified": 18144,
+        "detection_rate": 1.0
+      },
+      "Fingerprinting": {
+        "support": 180,
+        "correctly_classified": 160,
+        "detection_rate": 0.8889
+      },
+      "MITM": {
+        "support": 844,
+        "correctly_classified": 844,
+        "detection_rate": 1.0
+      },
+      "Normal": {
+        "support": 247015,
+        "correctly_classified": 240017,
+        "detection_rate": 0.9717
+      },
+      "Password": {
+        "support": 7629,
+        "correctly_classified": 1428,
+        "detection_rate": 0.1872
+      },
+      "Port_Scanning": {
+        "support": 3816,
+        "correctly_classified": 3815,
+        "detection_rate": 0.9997
+      },
+      "Ransomware": {
+        "support": 2172,
+        "correctly_classified": 1577,
+        "detection_rate": 0.7261
+      },
+      "SQL_injection": {
+        "support": 7736,
+        "correctly_classified": 1333,
+        "detection_rate": 0.1723
+      },
+      "Uploading": {
+        "support": 5676,
+        "correctly_classified": 1737,
+        "detection_rate": 0.306
+      },
+      "Vulnerability_scanner": {
+        "support": 7573,
+        "correctly_classified": 6449,
+        "detection_rate": 0.8516
+      },
+      "XSS": {
+        "support": 2952,
+        "correctly_classified": 1073,
+        "detection_rate": 0.3635
+      }
+    }
+  }
+}

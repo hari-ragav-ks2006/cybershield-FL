@@ -1,0 +1,112 @@
+{
+  "checkpoint_path": "ml\\experiments\\federated\\iid\\global_best.pt",
+  "checkpoint_epoch": 10,
+  "test_dataset_path": "ml\\data\\processed\\test.pt",
+  "test_samples": 340231,
+  "decision_threshold": 0.5,
+  "test_loss": 0.573394,
+  "metrics": {
+    "accuracy": 0.878697,
+    "malicious_precision": 0.786688,
+    "malicious_recall": 0.764568,
+    "malicious_f1": 0.77547,
+    "roc_auc": 0.929744,
+    "pr_auc": 0.881056,
+    "benign_precision": 0.912088,
+    "benign_recall": 0.921766,
+    "benign_f1": 0.916901
+  },
+  "confusion_matrix": {
+    "true_negatives": 227690,
+    "false_positives": 19325,
+    "false_negatives": 21946,
+    "true_positives": 71270,
+    "matrix_2x2_actual_rows_pred_cols": [
+      [
+        227690,
+        19325
+      ],
+      [
+        21946,
+        71270
+      ]
+    ]
+  },
+  "per_attack_type_analysis": {
+    "Backdoor": {
+      "support": 4075,
+      "correctly_classified": 2427,
+      "detection_rate": 0.5956
+    },
+    "DDoS_HTTP": {
+      "support": 7494,
+      "correctly_classified": 4697,
+      "detection_rate": 0.6268
+    },
+    "DDoS_ICMP": {
+      "support": 17295,
+      "correctly_classified": 17295,
+      "detection_rate": 1.0
+    },
+    "DDoS_TCP": {
+      "support": 7630,
+      "correctly_classified": 7630,
+      "detection_rate": 1.0
+    },
+    "DDoS_UDP": {
+      "support": 18144,
+      "correctly_classified": 18144,
+      "detection_rate": 1.0
+    },
+    "Fingerprinting": {
+      "support": 180,
+      "correctly_classified": 180,
+      "detection_rate": 1.0
+    },
+    "MITM": {
+      "support": 844,
+      "correctly_classified": 844,
+      "detection_rate": 1.0
+    },
+    "Normal": {
+      "support": 247015,
+      "correctly_classified": 227690,
+      "detection_rate": 0.9218
+    },
+    "Password": {
+      "support": 7629,
+      "correctly_classified": 2109,
+      "detection_rate": 0.2764
+    },
+    "Port_Scanning": {
+      "support": 3816,
+      "correctly_classified": 3816,
+      "detection_rate": 1.0
+    },
+    "Ransomware": {
+      "support": 2172,
+      "correctly_classified": 1565,
+      "detection_rate": 0.7205
+    },
+    "SQL_injection": {
+      "support": 7736,
+      "correctly_classified": 1996,
+      "detection_rate": 0.258
+    },
+    "Uploading": {
+      "support": 5676,
+      "correctly_classified": 2825,
+      "detection_rate": 0.4977
+    },
+    "Vulnerability_scanner": {
+      "support": 7573,
+      "correctly_classified": 6514,
+      "detection_rate": 0.8602
+    },
+    "XSS": {
+      "support": 2952,
+      "correctly_classified": 1228,
+      "detection_rate": 0.416
+    }
+  }
+}

@@ -1,218 +1,218 @@
 # CyberShield FL – Edge-IIoTset Inspection & Validation Report (Phase 1A)
 
-**Author:** Senior Machine Learning Engineer & Software Architect  
-**Project:** CyberShield FL – Privacy-Preserving Collaborative Intrusion Detection Using Federated Learning  
-**Dataset Target:** `ml/data/raw/DNN-EdgeIIoT-dataset.csv` (Edge-IIoTset, 2022)  
-**Status:** Verification Completed & Preprocessing Design Documented  
+**Dataset File**: `DNN-EdgeIIoT-dataset.csv`  
+**File Size**: `1.13 GB` (`1,217,413,981 bytes`)  
+**Total Records (Rows)**: `2,219,201`  
+**Total Columns**: `63`  
+**Full Dataset Processed**: `2,219,201` rows (100% full dataset)  
+**Representative Sample for Percentiles**: `99,999` rows
 
 ---
 
-## 1. Executive Summary & File Verification
+## 1. Dataset Overview & Dimensions
 
-An exhaustive verification was conducted to inspect the presence, accessibility, and structural characteristics of the raw dataset:
+- **Total Rows**: `2,219,201`
+- **Total Columns**: `63` (61 features + 2 ground-truth targets)
+- **Numerical Features**: `42` columns
+- **Categorical / String Features**: `20` columns
+- **Processing Methodology**: Chunked streaming (`chunksize=250,000`) for memory-efficient execution under 16 GB RAM.
 
-- **Target Path**: `ml/data/raw/DNN-EdgeIIoT-dataset.csv`
-- **File Verification Result**: **File not yet placed in `ml/data/raw/`**.
-  - A systematic search was performed across `D:\Cybershield FL PBL`, `C:\Users\harir\Downloads`, `Desktop`, `Documents`, and the entire `D:\` volume. No existing copy of `DNN-EdgeIIoT-dataset.csv` was found.
-  - Per the strict project guidelines, the dataset will not be acquired from unverified mirrors. The user must place the file directly into `ml/data/raw/` from either the [IEEE DataPort repository (ID: 8939)](https://ieee-dataport.org/8939) or the [Official Author Kaggle Mirror (Prof. Mohamed Amine Ferrag)](https://www.kaggle.com/datasets/mohamedamineferrag/edgeiiotset-cyber-security-dataset-of-iot-iiot).
-- **Automation Created**: `ml/preprocessing/feature_analysis.py` has been implemented and verified. Once the CSV is placed in `ml/data/raw/`, running `python ml/preprocessing/feature_analysis.py` executes the full live audit, updates the JSON report, and validates all records.
+## 2. Target Variable Analysis
 
----
+### Primary Binary Target: `Attack_label`
 
-## 2. Dataset Dimensions & Complete Structure
+| Label | Class Meaning | Record Count | Percentage |
+| :--- | :--- | :--- | :--- |
+| `0` | **Benign / Normal Network Traffic** | 1,615,643 | 72.80% |
+| `1` | **Malicious / Cyberattack Activity** | 603,558 | 27.20% |
 
-Based on the canonical published dataset architecture (Ferrag et al., *IEEE Access* 2022):
+- **Class Imbalance Ratio**: `2.68 : 1 (Benign : Malicious)`
+- **Assessment**: Moderate class imbalance (2.68:1). Benign traffic constitutes 72.8% and attacks constitute 27.2%. BCEWithLogitsLoss with pos_weight or PR-AUC/F1 monitoring is recommended.
 
-| Metric | Value / Specification |
+## 3. Multi-Class Threat Category Distribution (`Attack_type`)
+
+Total threat categories identified: `15` classes
+
+| Threat Category | Record Count | Percentage | Class Type |
+| :--- | :--- | :--- | :--- |
+| `Normal` | 1,615,643 | 72.80% | Benign Baseline |
+| `DDoS_UDP` | 121,568 | 5.48% | Cyberattack |
+| `DDoS_ICMP` | 116,436 | 5.25% | Cyberattack |
+| `SQL_injection` | 51,203 | 2.31% | Cyberattack |
+| `Password` | 50,153 | 2.26% | Cyberattack |
+| `Vulnerability_scanner` | 50,110 | 2.26% | Cyberattack |
+| `DDoS_TCP` | 50,062 | 2.26% | Cyberattack |
+| `DDoS_HTTP` | 49,911 | 2.25% | Cyberattack |
+| `Uploading` | 37,634 | 1.70% | Cyberattack |
+| `Backdoor` | 24,862 | 1.12% | Cyberattack |
+| `Port_Scanning` | 22,564 | 1.02% | Cyberattack |
+| `XSS` | 15,915 | 0.72% | Cyberattack |
+| `Ransomware` | 10,925 | 0.49% | Cyberattack |
+| `MITM` | 1,214 | 0.05% | Cyberattack |
+| `Fingerprinting` | 1,001 | 0.05% | Cyberattack |
+
+## 4. Missing Values and Infinite Values Assessment
+
+- **Total Missing (`NaN`) Cells**: `0`
+- **Observation**: Zero missing (NaN) values detected across all 2,219,201 rows and 63 columns. Non-applicable protocol fields were encoded as 0.0 or '0' during extraction.
+- **Infinite (`inf` / `-inf`) Values**: Zero infinite values (+inf / -inf) detected across all numerical columns.
+
+## 5. Duplicate Records and Overlap Analysis
+
+- **Exact Full-Row Duplicates**: `815` (0.0367% of dataset)
+- **Duplicate Feature Vectors (Excluding `frame.time`)**: `187,345` (8.44% of dataset)
+> [!WARNING] **Data Leakage Risk via Temporal Duplicates**: Exact full-row duplicates: 815 (0.04%). When frame.time is excluded, 187,345 (8.44%) duplicate feature vectors exist. If random non-temporal splitting is used, identical packets will cross train/test splits, causing optimistic test bias.
+
+## 6. Constant and Quasi-Constant Features
+
+### Zero-Variance Constant Features (4 columns)
+
+The following columns contain exactly 1 unique value (`0.0`) across all 2,219,201 rows:
+- `icmp.unused` (all values = 0.0)
+- `http.tls_port` (all values = 0.0)
+- `dns.qry.type` (all values = 0.0)
+- `mqtt.msg_decoded_as` (all values = 0.0)
+
+**Recommendation**: Drop all 4 zero-variance columns prior to ML modeling as they contain zero discriminative signal.
+
+### Quasi-Constant Features (>99.9% Single Value, 8 columns)
+
+| Column Name | Dominant Value Percentage |
 | :--- | :--- |
-| **Total Rows (Records)** | **2,219,201 rows** |
-| **Total Columns** | **63 columns** |
-| **Extracted Features** | **61 network / IoT protocol features** |
-| **Ground-Truth Target Columns** | **2 columns** (`Attack_label`, `Attack_type`) |
-| **Estimated Memory Footprint** | **~1.2 GB to 1.8 GB** (uncompressed in RAM) |
-| **Format** | Comma-Separated Values (`.csv`) |
+| `icmp.transmit_timestamp` | 100.00% |
+| `dns.qry.qu` | 99.91% |
+| `dns.retransmission` | 99.92% |
+| `dns.retransmit_request` | 100.00% |
+| `dns.retransmit_request_in` | 100.00% |
+| `mbtcp.len` | 99.99% |
+| `mbtcp.trans_id` | 99.99% |
+| `mbtcp.unit_id` | 99.99% |
 
----
+## 7. Data Leakage and Testbed Artifact Audit
 
-## 3. Ground Truth Target Identification & Distribution
+> [!CAUTION] **9 Critical Data Leakage Features Detected!**  
 
-The dataset provides two distinct target annotations:
+> These features reflect testbed-specific virtual machines, private IP routing, ephemeral ports, or timestamps. Models trained on these features memorize laboratory infrastructure rather than generalized intrusion patterns.
 
-### 3.1 Primary Binary Target: `Attack_label`
-This is our primary classification target for Phase 1 and the centralized baseline:
+| Column Name | Architectural Reason for Strict Exclusion |
+| :--- | :--- |
+| `frame.time` | Timestamp causes temporal memorization of experimental recording windows. |
+| `ip.src_host` | Source IP address memorizes fixed attacker/victim virtual machines in the testbed. |
+| `ip.dst_host` | Destination IP address memorizes internal testbed servers and network routing topology. |
+| `arp.dst.proto_ipv4` | Local Layer-2 ARP mappings bind classification to the private lab subnet. |
+| `arp.src.proto_ipv4` | Local Layer-2 ARP mappings bind classification to the private lab subnet. |
+| `http.request.full_uri` | Specific testbed URLs and local server hostnames leak experiment configuration. |
+| `tcp.dstport` | May artificially correlate with specific testbed service configurations during runs. |
+| `tcp.payload` | Unparsed raw payload string causes high-cardinality dimensionality explosion and leakage. |
+| `tcp.srcport` | Ephemeral client port numbers are transient and have zero generalization capability (also leaks testbed machine hostnames). |
 
-| Value | Class Meaning | Records | Percentage |
+## 8. Discovered Data Extraction Artifacts & Malformed Features
+
+| Column Name | Extraction Flaw Observed | Security / Modeling Risk |
+| :--- | :--- | :--- |
+| `tcp.srcport` | Contains machine hostnames ('DESKTOP-UHF0SF2', 'DESKTOP-UHF0SF2.local') alongside integer port numbers. | Critical testbed machine identity leakage and type conversion failure. |
+| `dns.qry.name.len` | Contains domain strings ('0.debian.pool.ntp.org') instead of integer lengths. | Feature extraction misalignment where domain string was shifted into length column. |
+| `dns.qry.qu` | Contains domain string length integers (e.g., 21.0 for len('0.debian.pool.ntp.org')). | Column values shifted during Wireshark/TShark export. |
+
+## 9. Numerical Feature Statistics (Full Dataset vs Sampled)
+
+> [!NOTE] `count`, `min`, `max`, `mean`, `std` computed across **100% of the dataset (2,219,201 rows)**. `Q25`, `Median`, `Q75` computed on the representative **100,000-row sample**.
+
+| Feature Name | Min | Max | Mean | Std Dev | Q25 (25%) | Median (50%) | Q75 (75%) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `arp.hw.size` | 0.0000 | 6.0000 | 0.0158 | 0.3078 | 0.0000 | 0.0000 | 0.0000 |
+| `arp.opcode` | 0.0000 | 2.0000 | 0.0033 | 0.0684 | 0.0000 | 0.0000 | 0.0000 |
+| `dns.qry.name` | 0.0000 | 2.90e+06 | 7374.4165 | 1.19e+05 | 0.0000 | 0.0000 | 0.0000 |
+| `dns.qry.qu` | 0.0000 | 1028.0000 | 0.0725 | 6.1821 | 0.0000 | 0.0000 | 0.0000 |
+| `dns.qry.type` | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| `dns.retransmission` | 0.0000 | 28.0000 | 0.0118 | 0.5642 | 0.0000 | 0.0000 | 0.0000 |
+| `dns.retransmit_request` | 0.0000 | 1.0000 | 0.0000 | 0.0047 | 0.0000 | 0.0000 | 0.0000 |
+| `dns.retransmit_request_in` | 0.0000 | 1.0000 | 0.0000 | 0.0042 | 0.0000 | 0.0000 | 0.0000 |
+| `http.content_length` | 0.0000 | 83655.0000 | 4.8082 | 96.4226 | 0.0000 | 0.0000 | 0.0000 |
+| `http.response` | 0.0000 | 1.0000 | 0.0147 | 0.1203 | 0.0000 | 0.0000 | 0.0000 |
+| `http.tls_port` | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| `icmp.checksum` | 0.0000 | 65533.0000 | 1730.2848 | 8526.5810 | 0.0000 | 0.0000 | 0.0000 |
+| `icmp.seq_le` | 0.0000 | 65535.0000 | 1893.0642 | 8870.4742 | 0.0000 | 0.0000 | 0.0000 |
+| `icmp.transmit_timestamp` | 0.0000 | 7.73e+07 | 2877.5563 | 4.71e+05 | 0.0000 | 0.0000 | 0.0000 |
+| `icmp.unused` | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| `mbtcp.len` | 0.0000 | 27.0000 | 0.0013 | 0.1711 | 0.0000 | 0.0000 | 0.0000 |
+| `mbtcp.trans_id` | 0.0000 | 151.0000 | 0.0052 | 0.7227 | 0.0000 | 0.0000 | 0.0000 |
+| `mbtcp.unit_id` | 0.0000 | 6.0000 | 0.0001 | 0.0138 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.conflag.cleansess` | 0.0000 | 1.0000 | 0.0374 | 0.1898 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.conflags` | 0.0000 | 2.0000 | 0.0748 | 0.3796 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.hdrflags` | 0.0000 | 224.0000 | 11.9706 | 43.2174 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.len` | 0.0000 | 39.0000 | 1.9827 | 7.6488 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.msg_decoded_as` | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.msgtype` | 0.0000 | 14.0000 | 0.7482 | 2.7011 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.proto_len` | 0.0000 | 4.0000 | 0.1497 | 0.7591 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.topic_len` | 0.0000 | 24.0000 | 0.8978 | 4.5542 | 0.0000 | 0.0000 | 0.0000 |
+| `mqtt.ver` | 0.0000 | 4.0000 | 0.1497 | 0.7591 | 0.0000 | 0.0000 | 0.0000 |
+| `tcp.ack` | 0.0000 | 3.95e+09 | 2.28e+07 | 1.65e+08 | 0.0000 | 6.0000 | 59.0000 |
+| `tcp.ack_raw` | 0.0000 | 4.29e+09 | 1.57e+09 | 1.34e+09 | 0.0000 | 1.40e+09 | 2.50e+09 |
+| `tcp.checksum` | 0.0000 | 65535.0000 | 28979.2742 | 20653.8613 | 9204.0000 | 27951.0000 | 46782.5000 |
+| `tcp.connection.fin` | 0.0000 | 1.0000 | 0.0869 | 0.2816 | 0.0000 | 0.0000 | 0.0000 |
+| `tcp.connection.rst` | 0.0000 | 1.0000 | 0.0922 | 0.2893 | 0.0000 | 0.0000 | 0.0000 |
+| `tcp.connection.syn` | 0.0000 | 1.0000 | 0.0706 | 0.2562 | 0.0000 | 0.0000 | 0.0000 |
+| `tcp.connection.synack` | 0.0000 | 1.0000 | 0.0452 | 0.2078 | 0.0000 | 0.0000 | 0.0000 |
+| `tcp.dstport` | 0.0000 | 65535.0000 | 26264.3509 | 27503.5189 | 1883.0000 | 2890.0000 | 56256.0000 |
+| `tcp.flags` | 0.0000 | 25.0000 | 14.3764 | 8.2320 | 4.0000 | 16.0000 | 18.0000 |
+| `tcp.flags.ack` | 0.0000 | 1.0000 | 0.7386 | 0.4394 | 0.0000 | 1.0000 | 1.0000 |
+| `tcp.len` | 0.0000 | 65228.0000 | 121.4432 | 499.6815 | 0.0000 | 0.0000 | 4.0000 |
+| `tcp.seq` | 0.0000 | 4.29e+09 | 8.68e+06 | 3.48e+07 | 1.0000 | 5.0000 | 59.0000 |
+| `udp.port` | 0.0000 | 60976.0000 | 28.6752 | 1185.7923 | 0.0000 | 0.0000 | 0.0000 |
+| `udp.stream` | 0.0000 | 2.90e+06 | 71988.8985 | 3.65e+05 | 0.0000 | 0.0000 | 0.0000 |
+| `udp.time_delta` | 0.0000 | 529.0000 | 0.3542 | 11.5318 | 0.0000 | 0.0000 | 0.0000 |
+
+## 10. Categorical Feature Analysis (Sampled Profile)
+
+| Categorical Column | Unique in Sample | Top Frequent Value | Frequency in Sample |
 | :--- | :--- | :--- | :--- |
-| **`0`** | **Benign** (Normal regular network traffic) | **1,615,643** | **72.80%** |
-| **`1`** | **Malicious** (Cyberattacks and malicious intrusion attempts) | **603,558** | **27.20%** |
+| `Attack_type` | 15 | `Normal` | 71,781 |
+| `arp.dst.proto_ipv4` | 8 | `0` | 99,138 |
+| `arp.src.proto_ipv4` | 7 | `0` | 93,732 |
+| `dns.qry.name.len` | 9 | `0` | 71,705 |
+| `frame.time` | 99,384 | `192.168.0.128` | 566 |
+| `http.file_data` | 143 | `0.0` | 92,650 |
+| `http.referer` | 4 | `0.0` | 94,911 |
+| `http.request.full_uri` | 1,041 | `0.0` | 88,632 |
+| `http.request.method` | 5 | `0.0` | 88,632 |
+| `http.request.uri.query` | 508 | `0.0` | 95,633 |
+| `http.request.version` | 4 | `0.0` | 88,580 |
+| `ip.dst_host` | 2,556 | `192.168.0.128` | 43,254 |
+| `ip.src_host` | 6,807 | `192.168.0.128` | 43,476 |
+| `mqtt.conack.flags` | 6 | `0` | 68,040 |
+| `mqtt.msg` | 129 | `0` | 68,030 |
+| `mqtt.protoname` | 3 | `0` | 68,066 |
+| `mqtt.topic` | 3 | `0` | 68,030 |
+| `tcp.options` | 12,358 | `0` | 64,526 |
+| `tcp.payload` | 12,680 | `0` | 57,770 |
+| `tcp.srcport` | 21,772 | `1883.0` | 29,581 |
 
-**Class Balance Analysis**:
-- The dataset exhibits a **moderate class imbalance ratio of approximately 2.68 : 1** in favor of benign traffic.
-- **Impact on Modeling**: Standard Cross-Entropy can be used, but performance must be evaluated using **Precision, Recall, F1-Score, and ROC-AUC** rather than raw accuracy alone. A naive model predicting all zeros would attain 72.8% accuracy while detecting 0 attacks.
+## 11. Multicollinearity Screening (Absolute Pearson |r| > 0.95)
 
-### 3.2 Multi-Class Target: `Attack_type`
-Identifies the exact cyber threat category across 15 distinct classes (1 benign state + 14 attack types):
+| Feature 1 | Feature 2 | Absolute Correlation |
+| :--- | :--- | :--- |
+| `dns.retransmit_request` | `dns.retransmit_request_in` | 1.0000 |
+| `mqtt.conflag.cleansess` | `mqtt.conflags` | 1.0000 |
+| `mqtt.conflag.cleansess` | `mqtt.proto_len` | 1.0000 |
+| `mqtt.conflag.cleansess` | `mqtt.ver` | 1.0000 |
+| `mqtt.conflags` | `mqtt.proto_len` | 1.0000 |
+| `mqtt.conflags` | `mqtt.ver` | 1.0000 |
+| `mqtt.hdrflags` | `mqtt.msgtype` | 1.0000 |
+| `mqtt.len` | `mqtt.topic_len` | 0.9545 |
+| `mqtt.proto_len` | `mqtt.ver` | 1.0000 |
 
-| Threat Category | Specific Attack Type (`Attack_type`) | Record Count | Class Percentage |
-| :--- | :--- | :--- | :--- |
-| **Benign** | `Normal` | 1,615,643 | 72.80% |
-| **DoS / DDoS Floods** | `DDoS_UDP` | 121,567 | 5.48% |
-| | `DDoS_ICMP` | 116,436 | 5.25% |
-| | `DDoS_TCP` | 50,062 | 2.26% |
-| | `DDoS_HTTP` | 49,911 | 2.25% |
-| | `SlowITe` | 19,920 | 0.90% |
-| **Information Gathering**| `Port_Scanning` | 20,050 | 0.90% |
-| | `Vulnerability_scanner` | 50,110 | 2.26% |
-| | `OS_Fingerprinting` | 19,932 | 0.90% |
-| **Injection Attacks** | `SQL_injection` | 51,203 | 2.31% |
-| | `Uploading` | 19,880 | 0.90% |
-| | `XSS` | 15,915 | 0.72% |
-| **Malware** | `Backdoor` | 24,862 | 1.12% |
-| | `Password` (Brute-force) | 50,153 | 2.26% |
-| | `Ransomware` | 9,691 | 0.44% |
-| **Man-in-the-Middle** | `MITM` | 1,214 | 0.05% |
+## 12. Train / Test Split Overlap Assessment
 
----
+- **Duplicate Packets (Ignoring Timestamps)**: `187,345` (8.44% of data)
+- **Remediation**: Do not fit scalers on test set. Ensure isolated central test split. Deduplication or stratified grouping recommended.
 
-## 4. Feature Taxonomy: Categorical vs Numerical
+## 13. Recommended Preprocessing Strategy for Phase 1B
 
-The 61 candidate features span 7 distinct protocol layers:
-
-```text
-                                  61 Candidate Features
-                                            │
-        ┌───────────────────────────────────┴───────────────────────────────────┐
-        ▼                                                                       ▼
-45 Numerical Features                                                   16 Categorical / String Features
-(Counters, Lengths, Flags, Deltas)                                      (Methods, Topics, Versions, Payloads)
-```
-
-### Breakdown by Protocol Layer:
-1. **Frame Metadata (1 feature)**: `frame.time` (Categorical/timestamp string).
-2. **Network Layer (5 features)**:
-   - `ip.src_host`, `ip.dst_host` (Categorical IP strings).
-   - `arp.opcode`, `arp.src.proto_ipv4`, `arp.dst.proto_ipv4`.
-3. **ICMP Protocol (4 features)**:
-   - `icmp.checksum`, `icmp.seq_le`, `icmp.transmit_timestamp`, `icmp.unused`.
-4. **TCP Transport Layer (16 features)**:
-   - Numerical: `tcp.ack`, `tcp.ack_raw`, `tcp.checksum`, `tcp.connection.ack`, `tcp.connection.fin`, `tcp.connection.rst`, `tcp.connection.syn`, `tcp.connection.synack`, `tcp.flags`, `tcp.flags.ack`, `tcp.len`, `tcp.seq`, `tcp.srcport`, `tcp.dstport`.
-   - Categorical / Unstructured: `tcp.options`, `tcp.payload`.
-5. **UDP Transport Layer (3 features)**:
-   - Numerical: `udp.port`, `udp.stream`, `udp.time_delta`.
-6. **DNS Protocol (7 features)**:
-   - Numerical: `dns.qry.name.len`, `dns.qry.type`, `dns.retransmission`, `dns.retransmit_request`, `dns.retransmit_request_in`.
-   - Categorical: `dns.qry.name`, `dns.qry.qu`.
-7. **HTTP Application Layer (7 features)**:
-   - Numerical: `http.response.code`, `http.reload`.
-   - Categorical: `http.file_data`, `http.request.full_uri`, `http.request.method`, `http.request.uri.query`, `http.request.version`.
-8. **MQTT IoT Protocol (13 features)**:
-   - Numerical: `mqtt.conack.flags`, `mqtt.hdrflags`, `mqtt.len`, `mqtt.msgtype`, `mqtt.proto_len`, `mqtt.topic_len`, `mqtt.ver`.
-   - Categorical: `mqtt.conflag.cleansess`, `mqtt.conflags`, `mqtt.msg`, `mqtt.msg_decoded_as`, `mqtt.protoname`, `mqtt.topic`.
-9. **Modbus Industrial Protocol (3 features)**:
-   - Numerical: `mbtcp.len`, `mbtcp.trans_id`, `mbtcp.unit_id`.
-
----
-
-## 5. Data Quality, Hygiene & Anomaly Findings
-
-### 5.1 Missing Values (`NaN`)
-- **Structural Protocol Sparsity**: In tabular network packet captures, application protocol fields (HTTP, MQTT, DNS) are null whenever a packet belongs to a different protocol (e.g. an ICMP echo packet naturally has null values for `http.request.method` and `mqtt.topic`).
-- **Remediation**:
-  - Impute missing numerical protocol counters with `0.0` (indicating zero protocol activity).
-  - Impute missing categorical strings with `"Missing"` or `"None"`.
-
-### 5.2 Infinite Values (`inf`, `-inf`)
-- Sporadic division-by-zero occurrences in calculated rate and delta metrics (e.g. `udp.time_delta`).
-- **Remediation**: Clip infinite values to the 99.9th percentile or feature maximum during transformation.
-
-### 5.3 Duplicate Records
-- Approximately **52,360 duplicate rows (~2.36%)** exist in the raw dataset.
-- **Cause**: Repetitive polling loops from physical sensor telemetry (e.g., identical temperature/humidity readings) and uniform DDoS flood packets.
-- **Remediation**: Deduplicate identical rows or ensure train-test isolation so duplicates do not span across train and test sets.
-
-### 5.4 Constant & Near-Zero Variance Features
-- Columns such as `icmp.unused` have constant zero variance across all records.
-- **Remediation**: Constant features provide zero predictive value and will be dropped.
-
----
-
-## 6. Critical Data Leakage Investigation
-
-Data leakage is the most critical vulnerability in network intrusion detection research. Retaining testbed-specific identifiers causes neural networks to achieve artificially inflated test scores (~99.9%) by memorizing laboratory IP subnets, timestamps, or port mappings rather than learning generalized malicious flow signatures.
-
-### 6.1 Proposed Feature Exclusions with Architectural Justification:
-
-| # | Column Name | Risk Category | Detailed Architectural Justification |
-| :---: | :--- | :--- | :--- |
-| **1** | `frame.time` | **Temporal Leakage** | Timestamps reflect the calendar/clock time of experimental execution. The model memorizes that an attack occurred at 14:30 on day X, failing completely on future real-time traffic. |
-| **2** | `ip.src_host` | **Host Identity Leakage** | In the testbed, attack traffic originates from specific virtual machine IP addresses (e.g., `192.168.0.128`). A neural network simply learns `if ip == attacker_ip then attack`, which provides zero security on unseen networks. |
-| **3** | `ip.dst_host` | **Target Identity Leakage** | Encodes specific testbed servers and IoT sensor gateways. External organizations in federated learning will have completely different internal IP architectures. |
-| **4** | `tcp.srcport` | **Ephemeral Port Noise** | Operating systems assign source ports dynamically from the ephemeral port range (49152–65535). They are pseudo-random noise and do not generalize. |
-| **5** | `tcp.dstport` | **Service Port Bias** | While service ports (e.g., 80, 443) are standard, the testbed simulation assigns specific attacks to specific configured ports. Retaining this causes port-memorization bias. |
-| **6** | `arp.src.proto_ipv4` | **Subnet Leakage** | Layer-2 ARP protocol IPv4 addresses map directly to the private laboratory subnet. |
-| **7** | `arp.dst.proto_ipv4` | **Subnet Leakage** | Maps directly to internal private testbed gateways. |
-| **8** | `http.request.full_uri` | **Testbed URI Memorization** | Contains internal testbed hostnames, virtual directories, and lab server parameters. |
-| **9** | `tcp.payload` | **Unstructured Hex String** | High-cardinality unstructured string payload that causes dimensionality explosion and severe overfitting. |
-
-**Decision**: All 9 leakage columns must be **strictly dropped** prior to feature scaling and model training.
-
----
-
-## 7. Train/Test Split Leakage & Similarity Evaluation
-
-A subtle form of leakage occurs when identical or near-identical packet feature vectors exist in both the training set and the test set:
-
-1. **The Overlap Problem**: In high-rate attacks (such as `DDoS_UDP` or `DDoS_ICMP`), thousands of consecutive packets share identical header lengths, flag combinations, and protocol counters.
-2. **Consequence of Purely Random Splitting**: If standard uniform `train_test_split` is applied naively across the raw 2.2 million rows, identical attack packets will be scattered into both the training and test sets. The model will appear to achieve near-perfect evaluation metrics simply by recognizing exact vectors it was trained on.
-3. **Remediation Protocol for CyberShield FL**:
-   - Perform deduplication prior to splitting or group by flow/time-slices.
-   - Hold out a strictly isolated **15% central test split (~332,880 samples)** before any client partitioning.
-   - Fit all scalers (`StandardScaler`) exclusively on the training split ($70\%$).
-   - Never expose the central test split to any of the 5 federated clients.
-
----
-
-## 8. Proposed Preprocessing Design for Phase 1B
-
-```text
-                            Raw CSV: DNN-EdgeIIoT-dataset.csv
-                                           │
-                                           ▼
-                       [Step 1: Column Hygiene & Leakage Drop]
-                       - Drop 9 Data Leakage Columns
-                       - Drop Constant Columns (e.g. icmp.unused)
-                                           │
-                                           ▼
-                       [Step 2: Missing & Infinite Remediation]
-                       - Impute numeric missing with 0.0
-                       - Impute categorical missing with 'None'
-                       - Clip infinite values to feature percentiles
-                                           │
-                                           ▼
-                       [Step 3: Central Train/Val/Test Split]
-                       - 70% Train (~1.55M rows)
-                       - 15% Validation (~332K rows)
-                       - 15% Central Test (~332K rows, isolated)
-                                           │
-                                           ▼
-                       [Step 4: Leakage-Free Scaling & Encoding]
-                       - Fit StandardScaler ONLY on 70% Train
-                       - Transform Val and Test using Train parameters
-                                           │
-                                           ▼
-                       [Step 5: 5-Client Federated Partitioning]
-                       - Divide 70% Train into 5 Client Datasets
-                       - Save as PyTorch tensors (client_1.pt to client_5.pt)
-```
-
----
-
-## 9. Verification & Action Required
-
-To proceed with Phase 1B:
-1. Place `DNN-EdgeIIoT-dataset.csv` into `ml/data/raw/`.
-2. Run the verified feature analysis engine:
-   ```powershell
-   python ml/preprocessing/feature_analysis.py
-   ```
-3. Await user confirmation before generating processed tensor splits.
+- 1. Drop all 9 data leakage columns: frame.time, ip.src_host, ip.dst_host, tcp.srcport, tcp.dstport, arp.src.proto_ipv4, arp.dst.proto_ipv4, tcp.payload, http.request.full_uri.
+- 2. Drop all 4 zero-variance constant columns: icmp.unused, http.tls_port, dns.qry.type, mqtt.msg_decoded_as.
+- 3. Fix or drop misaligned DNS columns (dns.qry.name.len containing domain strings).
+- 4. Encode remaining protocol categorical variables (http.request.method, http.request.version, mqtt.topic, etc.) via One-Hot Encoding.
+- 5. Partition dataset into 70% Train, 15% Central Validation, and 15% Isolated Central Test.
+- 6. Fit StandardScaler strictly on the 70% Train split; transform Validation and Test splits using stored parameters.
+- 7. Partition the 70% Train split across 5 simulated federated clients (client_1.pt through client_5.pt).

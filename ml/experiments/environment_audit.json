@@ -1,0 +1,256 @@
+{
+  "audit_metadata": {
+    "audit_phase": "Phase 0B",
+    "audit_date": "2026-11-23",
+    "audit_time_local": "11:22 IST (+05:30)",
+    "audited_by": "CyberShield FL Agent (Antigravity)",
+    "project": "CyberShield FL - Privacy-Preserving Collaborative Intrusion Detection"
+  },
+  "system": {
+    "os": "Windows 11",
+    "os_version": "10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel (Intel Core i5-13xxx / Iris Xe)",
+    "cpu_logical_cores": 12,
+    "ram_total_gb": 15.69,
+    "ram_available_gb": 4.80,
+    "disk_drive": "D:\\",
+    "disk_total_gb": 150.0,
+    "disk_free_gb": 139.9
+  },
+  "python_environment": {
+    "python_version": "3.12.10",
+    "python_build": "tags/v3.12.10:0cc8128, Apr 8 2025 [MSC v.1943 64 bit (AMD64)]",
+    "interpreter_path": "D:\\Cybershield FL PBL\\.venv\\Scripts\\python.exe",
+    "venv_root": "D:\\Cybershield FL PBL\\.venv",
+    "venv_type": "standard venv",
+    "pip_version": "26.3",
+    "is_venv_active": true,
+    "pythonpath_note": "Set PYTHONPATH=. before running scripts that import ml.* modules"
+  },
+  "installed_packages": {
+    "core_ml": {
+      "torch": { "version": "2.15.0+cpu", "import_ok": true, "note": "CPU-only build, no CUDA" },
+      "numpy": { "version": "2.5.5", "import_ok": true, "note": "OK" },
+      "pandas": { "version": "3.1.1", "import_ok": true, "note": "OK" },
+      "scikit-learn": { "version": "1.9.1", "import_ok": true, "note": "OK" },
+      "scipy": { "version": "1.18.1", "import_ok": true, "note": "OK" }
+    },
+    "federated_learning": {
+      "flwr": { "version": "1.44.0", "import_ok": true, "note": "Core modules import OK; simulation submodule fails due to SQLAlchemy DLL issue" }
+    },
+    "backend": {
+      "fastapi": { "version": "0.138.2", "import_ok": true, "note": "OK" },
+      "uvicorn": { "version": "0.49.0", "import_ok": true, "note": "OK" },
+      "sqlalchemy": { "version": "2.1.9", "import_ok": false, "note": "BLOCKED - Windows Application Control policy blocks _util_cy.cp312-win_amd64.pyd" },
+      "alembic": { "version": "1.20.1", "import_ok": false, "note": "BLOCKED - cascades from SQLAlchemy DLL block" },
+      "starlette": { "version": "1.3.1", "import_ok": true, "note": "OK" },
+      "pydantic": { "version": "2.14.4", "import_ok": true, "note": "OK" },
+      "pydantic-settings": { "version": "NOT_INSTALLED", "import_ok": false, "note": "Missing from venv; listed in backend/requirements.txt" },
+      "psycopg2-binary": { "version": "NOT_INSTALLED", "import_ok": false, "note": "Missing from venv; listed in backend/requirements.txt (PostgreSQL driver)" },
+      "asyncpg": { "version": "NOT_INSTALLED", "import_ok": false, "note": "Missing from venv; listed in backend/requirements.txt (async PostgreSQL driver)" },
+      "python-dotenv": { "version": "1.2.4", "import_ok": true, "note": "OK" }
+    },
+    "config_and_utilities": {
+      "pyyaml": { "version": "6.0.4", "import_ok": true, "note": "OK" },
+      "tqdm": { "version": "4.70.1", "import_ok": true, "note": "OK" },
+      "pytest": { "version": "9.2.0", "import_ok": true, "note": "OK" },
+      "anyio": { "version": "4.16.0", "import_ok": true, "note": "OK" },
+      "httpx": { "version": "0.28.1", "import_ok": true, "note": "OK" },
+      "grpcio": { "version": "1.85.3", "import_ok": true, "note": "Required by Flower for gRPC transport" },
+      "protobuf": { "version": "6.33.6", "import_ok": true, "note": "Required by Flower" },
+      "cryptography": { "version": "50.0.2", "import_ok": true, "note": "OK" },
+      "click": { "version": "8.5.1", "import_ok": true, "note": "OK" },
+      "typer": { "version": "0.20.1", "import_ok": true, "note": "OK" }
+    },
+    "absent_from_requirements_txt": {
+      "pyarrow": { "installed": false, "listed_in": "requirements.txt", "note": "Listed as >=15.0.0 in root requirements.txt but NOT installed in venv" },
+      "psycopg2-binary": { "installed": false, "listed_in": "backend/requirements.txt", "note": "Not installed" },
+      "asyncpg": { "installed": false, "listed_in": "backend/requirements.txt", "note": "Not installed" },
+      "pydantic-settings": { "installed": false, "listed_in": "backend/requirements.txt", "note": "Not installed" }
+    }
+  },
+  "pytorch_verification": {
+    "version": "2.15.0+cpu",
+    "cuda_available": false,
+    "cuda_device_count": 0,
+    "execution_target": "CPU",
+    "tensor_creation": "PASSED",
+    "matrix_multiplication": "PASSED",
+    "mlp_forward_pass": "PASSED (batch=8, input_dim=10, hidden=[64,32], output=1, time=0.78ms)",
+    "backward_pass": "PASSED (loss=0.778448, gradients for 6 parameter tensors)",
+    "max_gradient_norm": 0.540750,
+    "overall": "ALL PYTORCH CPU CHECKS PASSED"
+  },
+  "flower_verification": {
+    "version": "1.44.0",
+    "core_import_ok": true,
+    "simulation_import_ok": false,
+    "simulation_failure_reason": "flwr.simulation imports SQLAlchemy (via sql_object_store.py), which is blocked by WDAC policy",
+    "api_summary": {
+      "client_base_class": "flwr.client.NumPyClient",
+      "client_base_class_raw": "flwr.client.Client",
+      "fedavg_location": "flwr.server.strategy.FedAvg",
+      "fedavg_importable": true,
+      "fedavg_key_params": [
+        "fraction_fit",
+        "fraction_evaluate",
+        "min_fit_clients",
+        "min_evaluate_clients",
+        "min_available_clients",
+        "evaluate_fn",
+        "on_fit_config_fn",
+        "on_evaluate_config_fn",
+        "accept_failures",
+        "initial_parameters",
+        "fit_metrics_aggregation_fn",
+        "evaluate_metrics_aggregation_fn",
+        "inplace"
+      ],
+      "other_strategies_available": [
+        "FedAvgM", "FedProx", "FedOpt", "FedAdam", "FedAdagrad", "FedYogi",
+        "FedMedian", "FedTrimmedAvg", "QFedAvg", "FaultTolerantFedAvg",
+        "Krum", "Bulyan", "DPFedAvgFixed", "DPFedAvgAdaptive"
+      ],
+      "key_common_types": [
+        "flwr.common.NDArrays", "flwr.common.Parameters", "flwr.common.FitIns",
+        "flwr.common.FitRes", "flwr.common.EvaluateIns", "flwr.common.EvaluateRes",
+        "flwr.common.GetParametersIns", "flwr.common.GetParametersRes",
+        "flwr.common.Context", "flwr.common.Message", "flwr.common.ArrayRecord"
+      ],
+      "note_on_api_version": "Flower 1.44.0 uses the SuperLink/SuperNode architecture. The classic fl.server.start_server() and fl.client.start_client() APIs are deprecated. Use flwr.app / ClientApp / ServerApp pattern for new code. NumPyClient is still available as a convenience base class."
+    }
+  },
+  "requirements_audit": {
+    "root_requirements_txt": {
+      "path": "requirements.txt",
+      "issues": [
+        "numpy>=1.26.0,<2.0.0: OUTDATED UPPER BOUND. Installed numpy==2.5.5 exceeds the <2.0.0 ceiling. This pin will cause fresh pip install to install numpy<2 instead of the already-installed 2.5.5. Update to numpy>=2.0.0,<3.0.0.",
+        "pyarrow>=15.0.0: NOT INSTALLED. pyarrow is listed here but was never installed in the venv. Required if using Parquet-based data pipelines. Currently unused; keep or install only when needed.",
+        "flwr>=1.8.0: Installed 1.44.0 satisfies this. Consider pinning to >=1.44.0 to match installed version.",
+        "torch>=2.2.0: Installed 2.15.0 satisfies this. OK.",
+        "No backend packages here: Good separation - backend packages are in backend/requirements.txt."
+      ]
+    },
+    "backend_requirements_txt": {
+      "path": "backend/requirements.txt",
+      "issues": [
+        "sqlalchemy>=2.0.28: Installed 2.1.9. Package installed but BLOCKED by WDAC policy (Windows Application Control). Cannot import.",
+        "pydantic-settings>=2.2.0: NOT INSTALLED in venv. Required for FastAPI settings management.",
+        "asyncpg>=0.29.0: NOT INSTALLED in venv. Required for async PostgreSQL.",
+        "psycopg2-binary>=2.9.9: NOT INSTALLED in venv. Required for sync PostgreSQL.",
+        "pydantic>=2.6.0: DUPLICATED in both requirements.txt and backend/requirements.txt. Recommend keeping only in one or using a shared base requirements."
+      ]
+    },
+    "missing_dev_requirements": "No dev requirements file (requirements-dev.txt) exists. Recommend creating one for pytest, black, ruff, mypy, pre-commit.",
+    "recommendations": [
+      "Fix numpy version pin: change numpy>=1.26.0,<2.0.0 to numpy>=2.0.0,<3.0.0 to match installed 2.5.5",
+      "Add alembic to backend/requirements.txt (it is installed but not listed)",
+      "Create requirements-dev.txt for development tools (ruff, mypy, pre-commit, etc.)",
+      "Remove pyarrow from requirements.txt until it is actually needed (or install it)",
+      "Resolve SQLAlchemy WDAC issue before backend development phase"
+    ]
+  },
+  "project_tests": {
+    "pytest_suite": {
+      "file": "ml/experiments/test_mlp.py",
+      "tests_collected": 3,
+      "tests_passed": 3,
+      "tests_failed": 0,
+      "duration_seconds": 8.02,
+      "results": {
+        "test_mlp_forward_and_shapes": "PASSED",
+        "test_mlp_checkpoint_save_and_load": "PASSED",
+        "test_metrics_calculation": "PASSED"
+      }
+    },
+    "verify_environment_script": {
+      "file": "scripts/verify_environment.py",
+      "outcome": "PASSED",
+      "notes": "All core packages verified. Reports psutil not installed (minor; RAM reported via ctypes instead)."
+    },
+    "module_imports": {
+      "ml.models.architectures.mlp.MLPClassifier": "OK (correct class name is MLPClassifier, not MLP)",
+      "ml.evaluation.metrics.compute_binary_classification_metrics": "OK (correct function name)",
+      "ml.training.trainer.CentralizedTrainer": "OK",
+      "ml.experiments.baseline_config.yaml": "OK - keys: [experiment, data, model, training, evaluation, federated_simulation]"
+    }
+  },
+  "git_audit": {
+    "git_version": "2.55.0.windows.5",
+    "repo_initialized": true,
+    "current_branch": "master",
+    "commits": [
+      { "hash": "e566f75", "message": "feat(phase-1a): dataset inspection report, feature analysis engine, and validation blueprint" },
+      { "hash": "ca3fc63", "message": "feat(init): initialize Phase 0 of CyberShield FL project" }
+    ],
+    "working_tree_clean": true,
+    "untracked_files": "none",
+    "gitignore_coverage": {
+      "venv_excluded": true,
+      "dotenv_excluded": true,
+      "csv_data_excluded": true,
+      "model_checkpoints_excluded": true,
+      "raw_data_directory_excluded": true
+    }
+  },
+  "problems": [
+    {
+      "id": "P1",
+      "severity": "HIGH",
+      "component": "SQLAlchemy",
+      "description": "Windows Defender Application Control (WDAC) / AppLocker policy blocks _util_cy.cp312-win_amd64.pyd (compiled Cython extension). SQLAlchemy and Alembic cannot be imported. This also prevents flwr.simulation from loading.",
+      "impact": "Backend database ORM (SQLAlchemy) and migration (Alembic) are non-functional. Flower's simulation mode is unavailable. FastAPI routes that use SQLAlchemy will fail at startup.",
+      "recommended_fix": "Option A (Preferred): Add D:\\Cybershield FL PBL\\.venv to the WDAC/AppLocker trusted path using local policy or ask an administrator. Option B: Reinstall SQLAlchemy from a pure-Python wheel (no Cython). Option C: Move the project to a path trusted by the policy (e.g., under C:\\Users\\harir\\).",
+      "phase_impact": "No impact on Phase 0B, Phase 1A, or Phase 1B (ML/FL phases do not require SQLAlchemy). Impact begins at Phase 2: Backend API."
+    },
+    {
+      "id": "P2",
+      "severity": "MEDIUM",
+      "component": "requirements.txt",
+      "description": "numpy pin numpy>=1.26.0,<2.0.0 has an incorrect upper bound. Installed numpy is 2.5.5 (above the ceiling). A fresh pip install on a new machine would install numpy 1.x instead of 2.x, creating environment drift.",
+      "recommended_fix": "Change to: numpy>=2.0.0,<3.0.0",
+      "approval_required": true
+    },
+    {
+      "id": "P3",
+      "severity": "MEDIUM",
+      "component": "backend/requirements.txt",
+      "description": "Three backend packages listed but not installed: pydantic-settings, psycopg2-binary, asyncpg. These will be needed when backend development begins.",
+      "recommended_fix": "Install when backend development phase begins. No action needed now.",
+      "approval_required": false
+    },
+    {
+      "id": "P4",
+      "severity": "LOW",
+      "component": "requirements.txt",
+      "description": "pyarrow>=15.0.0 is listed but not installed. pyarrow is not currently used in any project script.",
+      "recommended_fix": "Remove from requirements.txt until actually needed, or install it.",
+      "approval_required": true
+    },
+    {
+      "id": "P5",
+      "severity": "LOW",
+      "component": "Missing dev requirements",
+      "description": "No requirements-dev.txt exists for development tools (linters, type checkers, formatters).",
+      "recommended_fix": "Create requirements-dev.txt with: ruff, mypy, pre-commit, black (optional). Wait for approval.",
+      "approval_required": true
+    },
+    {
+      "id": "P6",
+      "severity": "INFO",
+      "component": "Flower API version note",
+      "description": "Flower 1.44.0 uses the new SuperLink/SuperNode/ClientApp/ServerApp architecture. Many online tutorials use the deprecated fl.server.start_server() and fl.client.start_client() style from Flower 0.x/1.x. The CyberShield FL federated implementation must use the current API.",
+      "recommended_fix": "Document the correct Flower 1.44.0 API patterns before implementing federated clients."
+    }
+  ],
+  "overall_readiness": {
+    "ml_and_fl_development": "READY",
+    "pytorch_cpu_training": "READY",
+    "flower_federated_learning": "READY (core APIs; simulation mode blocked by WDAC via SQLAlchemy)",
+    "backend_fastapi": "PARTIAL (FastAPI/Uvicorn OK; SQLAlchemy blocked by WDAC)",
+    "database_postgresql": "NOT READY (psycopg2 and asyncpg not installed; SQLAlchemy blocked)",
+    "dataset_inspection": "PENDING (dataset file not yet present)",
+    "summary": "The environment is ready for Phase 1 ML and federated learning work. The critical issue is SQLAlchemy being blocked by Windows Application Control policy, which does not affect ML/FL phases but must be resolved before backend/database development."
+  }
+}

@@ -25,153 +25,178 @@ The dataset was generated using a custom multi-tier testbed comprising 7 archite
 
 ---
 
-## 3. Recommended File for CyberShield FL
+## 3. Verified Dataset Specifications (Live Inspection - Phase 1A)
 
-The master repository contains both raw `.pcap` files and parsed tabular `.csv` files. For our MLP and Federated Learning architecture, we utilize the official curated dataset:
+The official curated machine learning file was verified and inspected directly:
 
 - **Target File**: `DNN-EdgeIIoT-dataset.csv`
-- **Location**: Store in `ml/data/raw/DNN-EdgeIIoT-dataset.csv` (never modify original).
-- **Total Records (Rows)**: Approximately **2,219,201 rows**.
-- **Total Columns**: **63 columns** (61 extracted features + 2 target annotation columns).
-- **Format**: Comma-Separated Values (`.csv`).
+- **Location**: `ml/data/raw/DNN-EdgeIIoT-dataset.csv`
+- **File Size**: **1.13 GB** (`1,217,413,981 bytes`)
+- **Total Records (Rows)**: Exactly **2,219,201 rows** (excluding header line).
+- **Total Columns**: Exactly **63 columns** (61 extracted features + 2 target annotation columns).
+- **Format**: Comma-Separated Values (`.csv`), UTF-8 encoded.
+- **Verification Status**: Verified directly via `ml/preprocessing/feature_analysis.py` with memory-safe chunked streaming.
 
 ---
 
-## 4. Target Labels & Class Distributions
+## 4. Ground-Truth Target Distributions (Verified Live Data)
 
 The dataset provides dual-level ground truth annotations:
 
 ### 4.1 Binary Classification (`Attack_label`) – Primary Target
 - `0`: **Benign** (Normal regular network traffic) – **1,615,643 records (72.80%)**
 - `1`: **Attack** (Malicious cyberattack activity) – **603,558 records (27.20%)**
-- **Imbalance Ratio**: Approximately **2.68 : 1** in favor of benign traffic.
+- **Imbalance Ratio**: **2.68 : 1** in favor of benign traffic.
 
 ### 4.2 Multi-Class Classification (`Attack_type`)
-Contains 15 distinct classes categorized into 5 major cyber threat categories:
+Contains exactly **15 distinct classes** verified from the live file:
 
-| Threat Category | Specific Attack Type (`Attack_type`) | Record Count | Percentage |
-| :--- | :--- | :--- | :--- |
-| **Normal** | `Normal` | 1,615,643 | 72.80% |
-| **DoS / DDoS Floods** | `DDoS_UDP` | 121,567 | 5.48% |
-| | `DDoS_ICMP` | 116,436 | 5.25% |
-| | `DDoS_TCP` | 50,062 | 2.26% |
-| | `DDoS_HTTP` | 49,911 | 2.25% |
-| | `SlowITe` | 19,920 | 0.90% |
-| **Information Gathering**| `Port_Scanning` | 20,050 | 0.90% |
-| | `Vulnerability_scanner` | 50,110 | 2.26% |
-| | `OS_Fingerprinting` | 19,932 | 0.90% |
-| **Injection Attacks** | `SQL_injection` | 51,203 | 2.31% |
-| | `Uploading` | 19,880 | 0.90% |
-| | `XSS` | 15,915 | 0.72% |
-| **Malware** | `Backdoor` | 24,862 | 1.12% |
-| | `Password` (Brute-force) | 50,153 | 2.26% |
-| | `Ransomware` | 9,691 | 0.44% |
-| **Man-in-the-Middle** | `MITM` | 1,214 | 0.05% |
+| Threat Category | Specific Attack Type (`Attack_type`) | Record Count | Percentage | Class Type |
+| :--- | :--- | :--- | :--- | :--- |
+| **Normal** | `Normal` | 1,615,643 | 72.80% | Benign Baseline |
+| **DoS / DDoS Floods** | `DDoS_UDP` | 121,568 | 5.48% | Cyberattack |
+| | `DDoS_ICMP` | 116,436 | 5.25% | Cyberattack |
+| | `DDoS_TCP` | 50,062 | 2.26% | Cyberattack |
+| | `DDoS_HTTP` | 49,911 | 2.25% | Cyberattack |
+| **Information Gathering**| `Vulnerability_scanner` | 50,110 | 2.26% | Cyberattack |
+| | `Port_Scanning` | 22,564 | 1.02% | Cyberattack |
+| | `Fingerprinting` | 1,001 | 0.05% | Cyberattack |
+| **Injection Attacks** | `SQL_injection` | 51,203 | 2.31% | Cyberattack |
+| | `Uploading` | 37,634 | 1.70% | Cyberattack |
+| | `XSS` | 15,915 | 0.72% | Cyberattack |
+| **Malware** | `Password` (Brute-force) | 50,153 | 2.26% | Cyberattack |
+| | `Backdoor` | 24,862 | 1.12% | Cyberattack |
+| | `Ransomware` | 10,925 | 0.49% | Cyberattack |
+| **Man-in-the-Middle** | `MITM` | 1,214 | 0.05% | Cyberattack |
+
+> [!IMPORTANT]
+> **Key Differences from Published Literature Estimates**:
+> 1. `SlowITe` is **not present** in the curated `DNN-EdgeIIoT-dataset.csv`.
+> 2. The class name is `Fingerprinting` (1,001 records), not `OS_Fingerprinting`.
+> 3. `Uploading` has **37,634 records** (paper estimated 19,880).
+> 4. `Port_Scanning` has **22,564 records** (paper estimated 20,050).
+> 5. `Ransomware` has **10,925 records** (paper estimated 9,691).
 
 ---
 
-## 5. Comprehensive 61-Feature Taxonomy
+## 5. Feature Taxonomy & Data Quality Findings
 
-The 61 candidate features are extracted across 7 protocol layers:
+Of the 61 features:
+- **42 Features** are purely numerical (integer and floating-point).
+- **19 Features** contain string/object data or mixed data types.
 
-| Layer | Feature Names | Count | Data Type |
-| :--- | :--- | :---: | :--- |
-| **Frame Metadata** | `frame.time` | 1 | Categorical / String |
-| **Network (IP/ARP)**| `ip.src_host`, `ip.dst_host`, `arp.opcode`, `arp.src.proto_ipv4`, `arp.dst.proto_ipv4` | 5 | Categorical & Numeric |
-| **ICMP** | `icmp.checksum`, `icmp.seq_le`, `icmp.transmit_timestamp`, `icmp.unused` | 4 | Numeric |
-| **Transport (TCP)** | `tcp.ack`, `tcp.ack_raw`, `tcp.checksum`, `tcp.connection.ack`, `tcp.connection.fin`, `tcp.connection.rst`, `tcp.connection.syn`, `tcp.connection.synack`, `tcp.flags`, `tcp.flags.ack`, `tcp.len`, `tcp.options`, `tcp.payload`, `tcp.seq`, `tcp.srcport`, `tcp.dstport` | 16 | Numeric & String |
-| **Transport (UDP)** | `udp.port`, `udp.stream`, `udp.time_delta` | 3 | Numeric |
-| **DNS** | `dns.qry.name`, `dns.qry.name.len`, `dns.qry.qu`, `dns.qry.type`, `dns.retransmission`, `dns.retransmit_request`, `dns.retransmit_request_in` | 7 | Numeric & String |
-| **HTTP** | `http.file_data`, `http.request.full_uri`, `http.request.method`, `http.request.uri.query`, `http.request.version`, `http.response.code`, `http.reload` | 7 | Numeric & String |
-| **MQTT** | `mqtt.conack.flags`, `mqtt.conflag.cleansess`, `mqtt.conflags`, `mqtt.hdrflags`, `mqtt.len`, `mqtt.msg`, `mqtt.msg_decoded_as`, `mqtt.msgtype`, `mqtt.proto_len`, `mqtt.protoname`, `mqtt.topic`, `mqtt.topic_len`, `mqtt.ver` | 13 | Numeric & String |
-| **Modbus (IIoT)** | `mbtcp.len`, `mbtcp.trans_id`, `mbtcp.unit_id` | 3 | Numeric |
+### 5.1 Data Quality Highlights
+- **Missing (`NaN`) Values**: **0 missing cells** across all 2,219,201 rows. Non-matching protocol packets were encoded as `0.0` or `'0'` during feature extraction.
+- **Infinite (`inf` / `-inf`) Values**: **0 infinite values** detected.
+- **Exact Full-Row Duplicates**: **815 records** (0.04% of total dataset).
+- **Duplicates Excluding `frame.time`**: **187,345 records** (8.44% of total dataset).
+  - *Implication*: Multiple packets in the testbed have identical network flow vectors differing only by high-resolution timestamp.
+
+### 5.2 Zero-Variance Constant Features (4 Columns)
+The following columns contain exactly one value (`0.0`) across all 2,219,201 rows and must be dropped:
+1. `icmp.unused`
+2. `http.tls_port`
+3. `dns.qry.type`
+4. `mqtt.msg_decoded_as`
+
+### 5.3 Extraction Artifacts and Mixed Types Discovered
+1. **`tcp.srcport` Hostname Leakage**: Contains machine hostnames (`DESKTOP-UHF0SF2`, `DESKTOP-UHF0SF2.local`) alongside port numbers, leaking testbed workstation names.
+2. **`dns.qry.name.len` Column Misalignment**: Contains domain strings (e.g., `'0.debian.pool.ntp.org'`) instead of integer lengths.
+3. **`dns.qry.qu` Shift**: Contains domain name length integers (e.g., `21.0` for `len('0.debian.pool.ntp.org')`).
 
 ---
 
 ## 6. Critical Data Leakage & Feature Selection Analysis
 
-A widespread flaw in published network intrusion detection research is **feature data leakage**. In Edge-IIoTset, several columns represent testbed-specific identifiers rather than generalized traffic behaviors.
+A widespread flaw in published network intrusion detection research is **feature data leakage**. In Edge-IIoTset, 9 columns represent testbed-specific infrastructure, virtual machines, or temporal sequences:
 
-### Columns That MUST Be Excluded to Prevent Leakage:
-
-| Column Name | Leakage Risk & Architectural Reason for Removal |
+| Column Name | Leakage Risk & Architectural Reason for Strict Removal |
 | :--- | :--- |
 | `frame.time` | **Temporal Memorization**: Timestamps cause the model to memorize the chronological order of experimental test runs rather than learning structural traffic distributions. |
 | `ip.src_host` | **Host IP Memorization**: Source IPs map directly to fixed attacker virtual machines in the testbed. A model using this column simply memorizes IP addresses. |
 | `ip.dst_host` | **Target Server Memorization**: Destination IPs identify internal testbed servers and cloud gateways. In production, unseen networks have entirely different IP subnets. |
-| `tcp.srcport` | **Ephemeral Port Noise**: TCP source ports are dynamically allocated by operating systems from high-range ephemeral ports (e.g. 49152–65535) and have zero predictive value. |
+| `tcp.srcport` | **Ephemeral Port Noise & Hostname Leakage**: TCP source ports are dynamically allocated by operating systems (ephemeral range) and also leak testbed hostnames (`DESKTOP-UHF0SF2`). |
 | `tcp.dstport` | **Service Port Bias**: While certain well-known ports exist (80, 443), in the testbed they correlate artificially with specific scripted attack scenarios. |
-| `arp.src.proto_ipv4`, `arp.dst.proto_ipv4` | **Local ARP Subnet Mapping**: Binds predictions to the local private testbed subnet. |
+| `arp.src.proto_ipv4` | **Local ARP Subnet Mapping**: Binds predictions to the local private testbed subnet. |
+| `arp.dst.proto_ipv4` | **Local ARP Subnet Mapping**: Binds predictions to the local private testbed subnet. |
 | `http.request.full_uri` | **Testbed Hostname Memorization**: Contains internal testbed URLs and machine identifiers. |
 | `tcp.payload` | **High-Cardinality Unstructured Strings**: Prone to memory saturation and severe overfitting. |
 
-### Valid Generalizable Features to Retain:
-- Flow length statistics (`frame.len`, `tcp.len`, `mqtt.len`, `mbtcp.len`)
-- TCP flags and connection states (`tcp.flags`, `tcp.flags.ack`, `tcp.connection.syn`, `tcp.connection.rst`)
-- Protocol-specific behavioral features (`http.request.method`, `http.response.code`, `mqtt.topic`, `mqtt.msgtype`, `mqtt.conack.flags`)
-- DNS and ICMP behavioral counters (`dns.qry.name.len`, `icmp.checksum`, `icmp.seq_le`)
-
 ---
 
-## 7. Official Acquisition Procedures
-
-### Option A: IEEE DataPort (Primary Official Source)
-1. Navigate to: [https://ieee-dataport.org/8939](https://ieee-dataport.org/8939)
-2. Log in using your IEEE Account. (If accessing through a university network or library proxy, sign in via Institutional Login to bypass the subscription paywall).
-3. Under the **Files** section, locate the archive containing `Selected dataset for ML and DL`.
-4. Download and extract `DNN-EdgeIIoT-dataset.csv`.
-5. Place the file at: `ml/data/raw/DNN-EdgeIIoT-dataset.csv`.
-
-### Option B: Official Author Public Mirror (Kaggle)
-1. Navigate to: [https://www.kaggle.com/datasets/mohamedamineferrag/edgeiiotset-cyber-security-dataset-of-iot-iiot](https://www.kaggle.com/datasets/mohamedamineferrag/edgeiiotset-cyber-security-dataset-of-iot-iiot)
-2. Log in with a standard free Kaggle account.
-3. Download the dataset archive.
-4. Extract `DNN-EdgeIIoT-dataset.csv` into `ml/data/raw/`.
-
----
-
-## 8. Dataset Preparation & Partitioning Blueprint
+## 7. Dataset Preparation & Partitioning Blueprint (Executed in Phase 1B)
 
 ```text
                                   Raw Edge-IIoTset
-                                (ml/data/raw/*.csv)
+                        (ml/data/raw/DNN-EdgeIIoT-dataset.csv)
+                               (2,219,201 rows, 63 cols)
                                          │
                                          ▼
                          ┌───────────────────────────────┐
                          │   Data Cleaning & Filtering   │
-                         │ - Drop 9 leakage columns      │
-                         │ - Drop constant columns       │
-                         │ - Impute NaN & infinite vals  │
-                         │ - Deduplicate identical rows  │
+                         │ - Exclude 4 constant columns  │
+                         │ - Exclude 6 temporal/ID leaks │
+                         │ - Exclude 3 suspicious cols   │
+                         │ - Exclude 6 corrupted DNS     │
+                         │ - Exclude 5 raw text/hex cols │
+                         │ Retained: 37 features         │
+                         │ (32 numerical, 5 categorical) │
+                         │ Normalize '0'/'0.0' -> 'None' │
                          └───────────────────────────────┘
                                          │
                                          ▼
                          ┌───────────────────────────────┐
-                         │  Central Train / Test Split   │
-                         │  (70% Train, 15% Val, 15% Test│
+                         │ 3-Stratum Group-Aware Split + │
+                         │ Float32 Final Vector Reconcil.│
+                         │ Group by: 48-dim model tensor │
+                         │ Strata: pure_0, pure_1, mixed │
+                         │ 0 Transformed Overlap Splits  │
                          └───────────────────────────────┘
                                          │
-                       ┌─────────────────┴─────────────────┐
-                       │                                   │
-                       ▼                                   ▼
-             [Central Test Split]               [Total Training Set]
-            (ml/data/splits/test.pt)             (70% of dataset)
-            Held out permanently to                     │
-            evaluate the global model                   ▼
-            on unseen data.               ┌───────────────────────────┐
-                                          │ Fit Scalers on Train Only │
-                                          │ (StandardScaler / MinMax) │
-                                          └───────────────────────────┘
-                                                        │
-                                                        ▼
-                                          ┌───────────────────────────┐
-                                          │ Federated 5-Client Split  │
-                                          │ (ml/data/splits/client_*.pt)
-                                          │ Supports IID and Non-IID  │
-                                          └───────────────────────────┘
+                     ┌───────────────────┼───────────────────┐
+                     ▼                   ▼                   ▼
+            [Central Train Split]   [Validation Split]  [Central Test Split]
+            (ml/data/processed/     (ml/data/processed/ (ml/data/processed/
+                 train.pt)               val.pt)             test.pt)
+            1,548,357 rows (69.8%)  330,613 rows (14.9%) 340,231 rows (15.3%)
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │ Transformers Fitted   │
+         │ Strictly on Train:    │
+         │ - StandardScaler (32) │
+         │ - OneHotEncoder (16)  │
+         │   min_freq=10,        │
+         │   infrequent_if_exist │
+         │ Final Dim = 48        │
+         └───────────────────────┘
+                     │
+                     ▼
+         [Next Phase 1C: 5-Client Partitioning]
 ```
 
-### Partitioning Rules:
-1. **Fit Only on Train**: Numerical scalers and categorical encoders are fitted strictly on the central training split ($70\%$) to prevent any data snooping into validation or test data.
-2. **Central Test Isolation**: The test dataset ($15\%$) is never shown to any federated client; it is used exclusively by the central server to assess global model generalization across rounds.
-3. **Five Client Simulation**: The training split is partitioned into 5 independent client files (`client_1.pt` to `client_5.pt`).
+### Partitioning Rules Implemented:
+1. **Fit Only on Train**: `StandardScaler` (32 numericals) and `OneHotEncoder` (5 categoricals across 100% of training rows with `min_frequency=10`, `handle_unknown="infrequent_if_exist"`) were fitted strictly on the initial training split ($1,548,250$ samples) to prevent data snooping into validation or test data.
+2. **Format-Leakage Remediation**: Raw `'0'` (benign) vs `'0.0'` (malicious) discrepancies in `mqtt.conack.flags`, `mqtt.protoname`, and `mqtt.topic` were normalized to `'None'` so the model cannot cheat on CSV serialization formatting.
+3. **Central Test Isolation & Zero Float32 Overlap**: Any final `float32` model vector colliding due to `float32` scaling quantization or OHE bucketing was atomically reconciled into Train (`train∩val = 0`, `train∩test = 0`, `val∩test = 0`). The test dataset ($340,231$ samples, $15.33\%$) is held out permanently with **0 overlapping vectors** against train or val.
+4. **Class Balance Preserved**:
+   - Train: Benign = 72.82%, Malicious = 27.18% (Ratio 2.68:1)
+   - Val: Benign = 72.94%, Malicious = 27.06% (Ratio 2.70:1)
+   - Test: Benign = 72.60%, Malicious = 27.40% (Ratio 2.65:1)
+5. **Final Model Input Dimension**: **48 features** (32 standardized numerical + 16 one-hot encoded categorical).
+
+---
+
+## 8. Saved Preprocessing Artifacts Manifest
+
+| Artifact File | Path | Description |
+| :--- | :--- | :--- |
+| `train.pt` | `ml/data/processed/train.pt` | PyTorch dict: `X` (1548357, 48), `y` (1548357, 1), `attack_type` list |
+| `val.pt` | `ml/data/processed/val.pt` | PyTorch dict: `X` (330613, 48), `y` (330613, 1), `attack_type` list |
+| `test.pt` | `ml/data/processed/test.pt` | PyTorch dict: `X` (340231, 48), `y` (340231, 1), `attack_type` list |
+| `scaler.joblib` | `ml/preprocessing/artifacts/scaler.joblib` | Fitted `StandardScaler` (32 numerical features, `n_samples_seen_ = 1548250`) |
+| `encoder.joblib` | `ml/preprocessing/artifacts/encoder.joblib` | Fitted `OneHotEncoder` (5 categoricals -> 16 one-hot columns) |
+| `preprocessor.joblib`| `ml/preprocessing/artifacts/preprocessor.joblib` | Fitted `CyberShieldPreprocessor` pipeline with `.transform()` inference API |
+| `feature_names.json` | `ml/preprocessing/artifacts/feature_names.json` | Complete ordered list of 48 final feature names |
+| `processed_metadata.json` | `ml/data/processed/processed_metadata.json` | Machine-readable manifest of feature exclusions, duplicate audit & split sizes |
+
