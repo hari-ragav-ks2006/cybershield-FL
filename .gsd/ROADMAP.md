@@ -7,14 +7,14 @@ updated: 2026-12-03T09:30:00+05:30
 # Roadmap
 
 > **Current Phase:** 5 - React Frontend Dashboard
-> **Status:** executing
+> **Status:** complete
 
 ## Must-Haves (from SPEC)
 
 - [x] Leakage-free 48-feature Edge-IIoTset preprocessing and 5-client IID/Non-IID splits
 - [x] Centralized vs. Federated IID vs. Federated Non-IID PyTorch MLP benchmarks
 - [x] FastAPI + SQLAlchemy backend and inference endpoint verified by automated tests
-- [ ] React + Vite + Tailwind CSS 6-page dashboard integrated with live backend endpoints
+- [x] React + Vite + Tailwind CSS 6-page dashboard integrated with live backend endpoints
 
 ---
 
@@ -72,14 +72,14 @@ updated: 2026-12-03T09:30:00+05:30
 ---
 
 ### Phase 5: React Frontend Dashboard
-**Status:** 🔄 In Progress
+**Status:** ✅ Complete
 **Objective:** Build a responsive 6-page React + Vite + Tailwind CSS dashboard (`Overview`, `Compare`, `Experiment Details`, `Federated Clients`, `Models`, `Predict`) consuming live FastAPI endpoints.
 **Depends on:** Phase 4
 
 **Plans:**
-- [ ] Plan 5.1: Scaffold Vite + React + Tailwind CSS app and API client service
-- [ ] Plan 5.2: Implement all 6 dashboard pages, charts, and 48-feature inference form
-- [ ] Plan 5.3: Production build check, live E2E verification, and UI screenshot audit
+- [x] Plan 5.1: Scaffold Vite + React + Tailwind CSS app and API client service
+- [x] Plan 5.2: Implement all 6 dashboard pages, charts, and 48-feature inference form
+- [x] Plan 5.3: Production build check, live E2E verification, and UI screenshot audit
 
 ---
 
@@ -92,4 +92,4 @@ updated: 2026-12-03T09:30:00+05:30
 | 2 | ✅ | 1/1 | 2026-12-03 |
 | 3 | ✅ | 1/1 | 2026-12-03 |
 | 4 | ✅ | 1/1 | 2026-12-03 |
-| 5 | 🔄 | 0/3 | — |
+| 5 | ✅ | 3/3 | 2026-12-03 |

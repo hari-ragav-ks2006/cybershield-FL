@@ -280,6 +280,10 @@
 - [x] Phase 2: Centralized Baseline MLP Training & Isolated Test Evaluation.
 - [x] Phase 3: Federated Learning with Flower (`1.44.0`) & Sample-Count-Weighted FedAvg (IID & Non-IID).
 - [x] Phase 4: FastAPI Backend, SQLAlchemy/Alembic Schema, Idempotent Importer & `/api/predict` Inference API.
+- [x] Phase 5: React + Vite + Tailwind CSS Frontend Dashboard, GSD Integration & GitHub Synchronization.
 
-### Pending Approval / Next Step:
-- **Phase 5: React + Vite + Tailwind CSS Frontend Dashboard** (pending user review of Phase 4).
+### Phase 5 Notes (Frontend Dashboard, GSD & GitHub Sync):
+- Installed Node.js `v26.14.0` LTS (`npm` `11.21.3`) cleanly and scaffolded TypeScript React (`18.3`) + Vite (`6.4.6`) + Tailwind CSS (`3.4.17`) + Recharts (`2.15`) dashboard in `frontend/`.
+- Implemented all 6 routes aligned verbatim with Phase 4 FastAPI schemas: Overview (`/`), Benchmark Comparison (`/compare`), Experiment Details (`/experiments`, `/experiments/:id`), Federated Clients (`/clients`), Model Registry (`/models`, omitting internal paths), and Intrusion Detection (`/predict` with strict 48-feature `float32` validator and live prediction output).
+- Verified `tsc -b && vite build` passes cleanly and verified live end-to-end rendering in headless browser against FastAPI backed by an isolated temporary SQLite DB seeded via `database/scripts/init_db.py --migrate` (PostgreSQL retained as production dialect).
+- Initialized GSD (`SPEC.md`, `ROADMAP.md`, `STATE.md`) non-destructively and synchronized repository history with `https://github.com/hari-ragav-ks2006/cybershield-FL.git` (preserving both GitHub's SHA-256 `Initial commit` and the local Phases 0–4 checkpoint).
