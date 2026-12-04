@@ -77,9 +77,9 @@ updated: 2026-12-03T09:30:00+05:30
 **Depends on:** Phase 4
 
 **Plans:**
-- [x] Plan 5.1: Scaffold Vite + React + Tailwind CSS app and API client service
-- [x] Plan 5.2: Implement all 6 dashboard pages, charts, and 48-feature inference form
-- [x] Plan 5.3: Production build check, live E2E verification, and UI screenshot audit
+- [x] Plan 5.1: Install frontend-design skill, Swiss design system, ESLint, and API service
+- [x] Plan 5.2: Implement all 6 Swiss dashboard pages and Federated Contribution Timeline
+- [x] Plan 5.3: CORS test, lint/typecheck/build, live E2E browser verification, Vercel compatibility config, and GitHub push
 
 ---
 

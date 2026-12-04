@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, Info, Radar, RotateCcw, ShieldAlert } from 'lucide-react'
 import { extractErrorMessage, getModels, runPrediction } from '../services/api'
@@ -11,52 +11,24 @@ import {
   formatPct,
   formatTypeLabel,
 } from '../constants/features'
-import { Badge, Card, ErrorBanner, LoadingState, PageHeader } from '../components/ui'
+import {
+  ErrorPanel,
+  LoadingPanel,
+  PageHeader,
+  RegimeTag,
+  SwissPanel,
+} from '../components/common/SwissUI'
 
-function parseFeatureVectorText(raw: string): { values: number[] | null; error: string | null } {
+function parseNumberStrict(raw: string): number | null {
   const trimmed = raw.trim()
-  if (!trimmed) {
-    return { values: null, error: 'Feature vector cannot be empty; provide exactly 48 finite numbers.' }
+  if (!trimmed) return null
+  const lower = trimmed.toLowerCase()
+  if (lower === 'nan' || lower === 'infinity' || lower === '-infinity' || lower === 'inf') {
+    return null
   }
-
-  let parsedItems: unknown[]
-  try {
-    if (trimmed.startsWith('[')) {
-      const jsonVal = JSON.parse(trimmed)
-      if (!Array.isArray(jsonVal)) {
-        return { values: null, error: 'JSON input must be an array of 48 numbers.' }
-      }
-      parsedItems = jsonVal
-    } else {
-      parsedItems = trimmed
-        .split(/[\s,;]+/)
-        .filter((part) => part.length > 0)
-        .map((part) => Number(part))
-    }
-  } catch {
-    return { values: null, error: 'Invalid syntax. Paste a JSON array or comma-separated numbers.' }
-  }
-
-  if (parsedItems.length !== 48) {
-    return {
-      values: null,
-      error: `Expected exactly 48 features, received ${parsedItems.length}.`,
-    }
-  }
-
-  const nums: number[] = []
-  for (let i = 0; i < parsedItems.length; i += 1) {
-    const val = parsedItems[i]
-    if (typeof val !== 'number' || !Number.isFinite(val)) {
-      return {
-        values: null,
-        error: `Feature #${i} (${FEATURE_NAMES[i]}) is not a finite number.`,
-      }
-    }
-    nums.push(val)
-  }
-
-  return { values: nums, error: null }
+  const num = Number(trimmed)
+  if (!Number.isFinite(num)) return null
+  return num
 }
 
 export function PredictPage() {
@@ -66,8 +38,11 @@ export function PredictPage() {
   const [models, setModels] = useState<ModelRegistryItem[]>([])
   const [selectedModel, setSelectedModel] = useState<string>('')
   const [threshold, setThreshold] = useState<number>(0.5)
-  const [vectorText, setVectorText] = useState<string>(ZERO_VECTOR_48.join(', '))
-  const [gridExpanded, setGridExpanded] = useState<boolean>(false)
+  const [fieldStrings, setFieldStrings] = useState<string[]>(() =>
+    ZERO_VECTOR_48.map((v) => String(v))
+  )
+  const [bulkInput, setBulkInput] = useState<string>('')
+  const [bulkError, setBulkError] = useState<string | null>(null)
 
   const [loadingModels, setLoadingModels] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -99,20 +74,68 @@ export function PredictPage() {
     loadModels()
   }, [loadModels])
 
-  const parsed = useMemo(() => parseFeatureVectorText(vectorText), [vectorText])
+  const applyVectorPreset = (values: number[]) => {
+    setFieldStrings(values.map((v) => String(v)))
+    setValidationError(null)
+    setBulkError(null)
+    setApiError(null)
+  }
 
-  const handleGridCellChange = (index: number, rawVal: string) => {
-    const base = parsed.values ? [...parsed.values] : [...ZERO_VECTOR_48]
-    const num = Number(rawVal)
-    base[index] = Number.isFinite(num) ? num : 0
-    setVectorText(base.join(', '))
+  const applyBulkPaste = () => {
+    setBulkError(null)
+    const trimmed = bulkInput.trim()
+    if (!trimmed) {
+      setBulkError('Paste 48 comma-separated numbers or a JSON array before applying.')
+      return
+    }
+    let items: unknown[]
+    try {
+      if (trimmed.startsWith('[')) {
+        const parsed = JSON.parse(trimmed)
+        if (!Array.isArray(parsed)) {
+          setBulkError('JSON payload must be an array of exactly 48 finite numbers.')
+          return
+        }
+        items = parsed
+      } else {
+        items = trimmed.split(/[\s,;]+/).filter((s) => s.length > 0)
+      }
+    } catch {
+      setBulkError('Invalid syntax. Provide a JSON array or comma-separated numeric values.')
+      return
+    }
+
+    if (items.length !== 48) {
+      setBulkError(`Expected exactly 48 values; received ${items.length}.`)
+      return
+    }
+
+    const nextStrings: string[] = []
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i]
+      if (typeof item === 'boolean' || item === null) {
+        setBulkError(`Feature #${i} (${FEATURE_NAMES[i]}) is invalid.`)
+        return
+      }
+      const parsedNum = parseNumberStrict(String(item))
+      if (parsedNum === null) {
+        setBulkError(`Feature #${i} (${FEATURE_NAMES[i]}) must be a finite number.`)
+        return
+      }
+      nextStrings.push(String(parsedNum))
+    }
+
+    setFieldStrings(nextStrings)
     setValidationError(null)
   }
 
-  const applyPreset = (preset: number[]) => {
-    setVectorText(preset.join(', '))
+  const handleFieldChange = (idx: number, nextValue: string) => {
+    setFieldStrings((prev) => {
+      const copy = [...prev]
+      copy[idx] = nextValue
+      return copy
+    })
     setValidationError(null)
-    setApiError(null)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -120,303 +143,379 @@ export function PredictPage() {
     setApiError(null)
     setValidationError(null)
 
-    if (parsed.error || !parsed.values) {
-      setValidationError(parsed.error ?? 'Invalid 48-feature vector.')
+    if (!selectedModel) {
+      setValidationError('No available trained model is selected.')
       return
     }
-    if (threshold < 0 || threshold > 1 || !Number.isFinite(threshold)) {
-      setValidationError('Threshold must be a finite number between 0.0 and 1.0.')
+
+    if (fieldStrings.length !== 48) {
+      setValidationError(`Expected exactly 48 feature fields, found ${fieldStrings.length}.`)
+      return
+    }
+
+    const numericFeatures: number[] = []
+    for (let i = 0; i < 48; i += 1) {
+      const parsed = parseNumberStrict(fieldStrings[i] ?? '')
+      if (parsed === null) {
+        setValidationError(
+          `Field [${i}] (${FEATURE_NAMES[i]}) must contain a valid finite number (NaN, Infinity, and empty values are rejected).`
+        )
+        return
+      }
+      numericFeatures.push(parsed)
+    }
+
+    if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
+      setValidationError('Threshold must be a finite number between 0.00 and 1.00.')
       return
     }
 
     setSubmitting(true)
     try {
       const res = await runPrediction({
-        features: parsed.values,
-        model_name: selectedModel || null,
+        features: numericFeatures,
+        model_name: selectedModel,
         threshold,
       })
       setResult(res)
     } catch (err) {
+      setResult(null)
       setApiError(extractErrorMessage(err))
     } finally {
       setSubmitting(false)
     }
   }
 
+  const availableModels = models.filter((m) => m.is_available)
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Intrusion Detection Inference"
-        subtitle="Score 48-dimensional preprocessed Edge-IIoTset traffic vectors with trained Centralized or Federated models."
+        folio="05 / INTRUSION PREDICTION"
+        title="Live 48-Feature Inference Console"
+        subtitle="Score preprocessed Edge-IIoTset numerical feature vectors via POST /api/predict using any available registered MLP model."
       />
 
-      {/* Explicit Preprocessed Input Requirement Banner */}
-      <div className="flex items-start gap-3 rounded-xl border border-cyan-500/40 bg-cyan-500/10 p-4 text-xs text-cyan-100">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-cyan-400" />
-        <div className="space-y-1">
-          <p className="font-semibold">Preprocessed 48-Feature Contract Required</p>
-          <p className="text-cyan-100/80">
-            <code>POST /api/predict</code> strictly expects{' '}
-            <strong>48 preprocessed float32 values</strong> (32 standardized numerical features + 16
-            one-hot protocol/categorical flags). Raw unscaled CSV rows or PCAP files are not accepted.
-          </p>
+      {/* Explicit Preprocessed Input Notice */}
+      <SwissPanel className="border-l-4 border-l-[#FF4F00] p-4">
+        <div className="flex items-start gap-3 text-xs">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4F00]" />
+          <div className="space-y-1">
+            <div className="font-bold text-[#171717]">Preprocessed 48-Feature Model Input Only</div>
+            <p className="text-[#737373]">
+              These 48 fields correspond directly to the standardized numerical features (slots 0–31) and
+              one-hot encoded protocol flags (slots 32–47) produced by the training pipeline. Raw CSV
+              files and packet captures are not accepted, and the frontend does not perform dataset
+              preprocessing.
+            </p>
+          </div>
         </div>
-      </div>
+      </SwissPanel>
 
-      {apiError && <ErrorBanner message={apiError} onRetry={loadModels} />}
+      {apiError && (
+        <ErrorPanel title="Inference request failed" message={apiError} onRetry={loadModels} />
+      )}
 
       {loadingModels ? (
-        <LoadingState label="Loading registered models..." />
+        <LoadingPanel label="Fetching registered models..." />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="p-5 lg:col-span-2">
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Structured 48-Field Form */}
+          <SwissPanel className="p-5 lg:col-span-8">
+            <form onSubmit={handleSubmit} noValidate className="space-y-6">
+              {/* Model & Threshold Controls */}
+              <div className="grid gap-4 border-b border-[#E5E5E5] pb-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="model-select" className="block text-xs font-semibold text-slate-300">
-                    Trained Model
+                  <label htmlFor="model-select" className="block text-xs font-bold text-[#171717]">
+                    Model Checkpoint
                   </label>
                   <select
                     id="model-select"
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-edge bg-obsidian px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                    disabled={availableModels.length === 0}
+                    className="mt-1.5 w-full border border-[#171717] bg-white px-3 py-2 text-xs font-semibold text-[#171717] focus:outline-none disabled:bg-[#EFEFF1]"
                   >
-                    {models
-                      .filter((m) => m.is_available)
-                      .map((m) => (
+                    {availableModels.length === 0 ? (
+                      <option value="">No available models in registry</option>
+                    ) : (
+                      availableModels.map((m) => (
                         <option key={m.id} value={m.model_name}>
-                          {m.model_name} ({formatTypeLabel(m.model_type)}
-                          {m.is_best ? ' ★' : ''})
+                          {m.model_name} — {formatTypeLabel(m.model_type)}
+                          {m.is_best ? ' (Best)' : ''}
                         </option>
-                      ))}
+                      ))
+                    )}
                   </select>
                 </div>
 
                 <div>
-                  <label htmlFor="threshold-input" className="block text-xs font-semibold text-slate-300">
-                    Decision Threshold: <span className="font-mono text-cyan-300">{threshold.toFixed(2)}</span>
+                  <label htmlFor="threshold-range" className="block text-xs font-bold text-[#171717]">
+                    Decision Threshold:{' '}
+                    <span className="tabular text-[#FF4F00]">{threshold.toFixed(2)}</span>
                   </label>
                   <input
-                    id="threshold-input"
+                    id="threshold-range"
                     type="range"
                     min={0.05}
                     max={0.95}
                     step={0.05}
                     value={threshold}
                     onChange={(e) => setThreshold(Number(e.target.value))}
-                    className="mt-3 w-full accent-cyan-400"
+                    className="mt-3 w-full accent-[#FF4F00]"
                   />
                 </div>
               </div>
 
-              {/* Presets */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-400">Presets:</span>
-                <button
-                  type="button"
-                  onClick={() => applyPreset(ZERO_VECTOR_48)}
-                  className="rounded-lg border border-edge bg-surface px-2.5 py-1 text-xs text-slate-200 hover:border-cyan-500/50"
-                >
-                  Zero Vector (48)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyPreset(SAMPLE_HTTP_GET_SCALED_48)}
-                  className="rounded-lg border border-edge bg-surface px-2.5 py-1 text-xs text-slate-200 hover:border-cyan-500/50"
-                >
-                  Scaled HTTP GET Sample
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyPreset(SAMPLE_SYN_BURST_SCALED_48)}
-                  className="rounded-lg border border-edge bg-surface px-2.5 py-1 text-xs text-slate-200 hover:border-cyan-500/50"
-                >
-                  Scaled TCP SYN Burst
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVectorText('0, 0, 0')
-                    setValidationError(null)
-                  }}
-                  className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-200 hover:bg-amber-500/20"
-                >
-                  Test Invalid (3 features)
-                </button>
+              {/* Sample Vector Presets */}
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-[#171717]">Sample Preprocessed Vectors</div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyVectorPreset(ZERO_VECTOR_48)}
+                    className="border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-medium text-[#171717] hover:border-[#171717]"
+                  >
+                    Zero Vector (48)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyVectorPreset(SAMPLE_HTTP_GET_SCALED_48)}
+                    className="border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-medium text-[#171717] hover:border-[#171717]"
+                  >
+                    Sample: Scaled HTTP GET
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyVectorPreset(SAMPLE_SYN_BURST_SCALED_48)}
+                    className="border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-medium text-[#171717] hover:border-[#171717]"
+                  >
+                    Sample: Scaled TCP SYN Burst
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const copy = [...fieldStrings]
+                      copy[0] = ''
+                      setFieldStrings(copy)
+                      setValidationError(null)
+                    }}
+                    className="border border-[#E5E5E5] bg-[#F7F7F8] px-3 py-1.5 text-xs font-medium text-[#737373] hover:border-[#E4002B] hover:text-[#E4002B]"
+                  >
+                    Simulate Missing Field [0]
+                  </button>
+                </div>
               </div>
 
-              {/* Feature Textarea */}
-              <div>
-                <div className="flex items-center justify-between">
-                  <label htmlFor="feature-vector" className="text-xs font-semibold text-slate-300">
-                    48 Preprocessed Float32 Features (Comma / JSON Array)
+              {/* Bulk Paste Helper (populates the 48 structured inputs) */}
+              <div className="border border-[#E5E5E5] bg-[#F7F7F8] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="bulk-vector" className="text-xs font-semibold text-[#171717]">
+                    Populate 48 Fields from Numeric List or JSON Array
                   </label>
                   <button
                     type="button"
-                    onClick={() => setGridExpanded((g) => !g)}
-                    className="text-xs font-semibold text-cyan-400 hover:text-cyan-300"
+                    onClick={applyBulkPaste}
+                    className="border border-[#171717] bg-white px-2.5 py-1 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-white"
                   >
-                    {gridExpanded ? 'Hide 48-Slot Editor' : 'Open 48-Slot Named Editor'}
+                    Apply Values to Fields
                   </button>
                 </div>
-                <textarea
-                  id="feature-vector"
-                  rows={4}
-                  value={vectorText}
-                  onChange={(e) => {
-                    setVectorText(e.target.value)
-                    setValidationError(null)
-                  }}
-                  placeholder="Enter 48 comma-separated numbers or a JSON array of 48 floats..."
-                  className="mt-1.5 w-full rounded-lg border border-edge bg-obsidian p-3 font-mono text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
+                <input
+                  id="bulk-vector"
+                  type="text"
+                  value={bulkInput}
+                  onChange={(e) => setBulkInput(e.target.value)}
+                  placeholder="Optional: paste 48 comma-separated floats or [0, 0, ...] to populate the 48 inputs below"
+                  className="mt-2 w-full border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs text-[#171717] focus:border-[#171717] focus:outline-none"
                 />
-                <div className="mt-1.5 flex items-center justify-between text-xs">
-                  <span className={parsed.error ? 'text-amber-300' : 'text-emerald-300'}>
-                    {parsed.error ? parsed.error : 'Valid vector: 48/48 finite float values'}
-                  </span>
-                </div>
+                {bulkError && <p className="mt-1.5 text-xs text-[#E4002B]">{bulkError}</p>}
               </div>
 
-              {gridExpanded && (
-                <div className="max-h-72 overflow-y-auto rounded-lg border border-edge bg-obsidian/70 p-3">
-                  <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-                    {FEATURE_NAMES.map((fname, idx) => (
-                      <div key={fname} className="space-y-1">
+              {/* Structured 48 Feature Inputs */}
+              <div className="space-y-4">
+                <div>
+                  <h3 className="border-b border-[#E5E5E5] pb-1.5 text-xs font-bold uppercase tracking-wider text-[#737373]">
+                    00–31 • Standardized Numerical Protocol Features (32)
+                  </h3>
+                  <div className="mt-3 grid gap-2.5 sm:grid-cols-2 md:grid-cols-4">
+                    {FEATURE_NAMES.slice(0, 32).map((fname, idx) => (
+                      <div key={fname}>
                         <label
-                          htmlFor={`feat-${idx}`}
-                          className="block truncate font-mono text-[10px] text-slate-400"
+                          htmlFor={`feature-${idx}`}
+                          className="tabular block truncate text-[11px] font-medium text-[#737373]"
                           title={fname}
                         >
-                          [{idx}] {fname}
+                          [{String(idx).padStart(2, '0')}] {fname}
                         </label>
                         <input
-                          id={`feat-${idx}`}
-                          type="number"
-                          step="any"
-                          value={parsed.values ? parsed.values[idx] : 0}
-                          onChange={(e) => handleGridCellChange(idx, e.target.value)}
-                          className="w-full rounded border border-edge bg-panel px-2 py-1 font-mono text-xs text-white focus:border-cyan-500 focus:outline-none"
+                          id={`feature-${idx}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={fieldStrings[idx] ?? ''}
+                          onChange={(e) => handleFieldChange(idx, e.target.value)}
+                          className="tabular mt-1 w-full border border-[#E5E5E5] bg-white px-2 py-1 text-xs text-[#171717] focus:border-[#FF4F00] focus:outline-none"
                         />
                       </div>
                     ))}
                   </div>
                 </div>
-              )}
 
-              {validationError && validationError !== parsed.error && (
-                <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                <div>
+                  <h3 className="border-b border-[#E5E5E5] pb-1.5 text-xs font-bold uppercase tracking-wider text-[#737373]">
+                    32–47 • One-Hot Categorical Indicators (16)
+                  </h3>
+                  <div className="mt-3 grid gap-2.5 sm:grid-cols-2 md:grid-cols-4">
+                    {FEATURE_NAMES.slice(32, 48).map((fname, offset) => {
+                      const idx = 32 + offset
+                      return (
+                        <div key={fname}>
+                          <label
+                            htmlFor={`feature-${idx}`}
+                            className="tabular block truncate text-[11px] font-medium text-[#737373]"
+                            title={fname}
+                          >
+                            [{idx}] {fname}
+                          </label>
+                          <input
+                            id={`feature-${idx}`}
+                            type="text"
+                            inputMode="decimal"
+                            value={fieldStrings[idx] ?? ''}
+                            onChange={(e) => handleFieldChange(idx, e.target.value)}
+                            className="tabular mt-1 w-full border border-[#E5E5E5] bg-white px-2 py-1 text-xs text-[#171717] focus:border-[#FF4F00] focus:outline-none"
+                          />
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {validationError && (
+                <div className="flex items-start gap-2 border border-[#E4002B] bg-[#FEF2F2] px-3 py-2.5 text-xs text-[#171717]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E4002B]" />
                   <span>{validationError}</span>
                 </div>
               )}
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 border-t border-[#E5E5E5] pt-4">
                 <button
                   type="submit"
-                  disabled={submitting || !selectedModel}
-                  className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={submitting || availableModels.length === 0}
+                  className="inline-flex items-center gap-2 bg-[#FF4F00] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#e04500] disabled:bg-[#E5E5E5] disabled:text-[#737373]"
                 >
                   <Radar className="h-4 w-4" />
-                  {submitting ? 'Scoring Vector...' : 'Run Intrusion Prediction'}
+                  {submitting ? 'Submitting...' : 'Submit Prediction'}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    applyPreset(ZERO_VECTOR_48)
+                    applyVectorPreset(ZERO_VECTOR_48)
+                    setBulkInput('')
                     setResult(null)
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+                  className="inline-flex items-center gap-1.5 border border-[#E5E5E5] bg-white px-4 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#171717]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset
+                  Reset Fields
                 </button>
               </div>
             </form>
-          </Card>
+          </SwissPanel>
 
-          {/* Prediction Result Card */}
-          <Card className="flex flex-col justify-between p-5">
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-white">Classification Result</h3>
-              {result ? (
-                <div className="space-y-4">
+          {/* Classification Result Panel */}
+          <SwissPanel className="h-fit p-5 lg:col-span-4">
+            <div className="border-b border-[#E5E5E5] pb-3">
+              <h2 className="text-sm font-bold text-[#171717]">Prediction Output</h2>
+              <p className="text-xs text-[#737373]">Returned directly by POST /api/predict</p>
+            </div>
+
+            {result ? (
+              <div className="mt-4 space-y-5">
+                <div
+                  className={`border p-5 ${
+                    result.predicted_class === 1
+                      ? 'border-[#E4002B] bg-[#FEF2F2]'
+                      : 'border-[#15803D] bg-[#F0FDF4]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {result.predicted_class === 1 ? (
+                      <ShieldAlert className="h-5 w-5 text-[#E4002B]" />
+                    ) : (
+                      <CheckCircle2 className="h-5 w-5 text-[#15803D]" />
+                    )}
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#737373]">
+                      Classification Result
+                    </span>
+                  </div>
                   <div
-                    className={`rounded-xl border p-4 text-center ${
-                      result.predicted_class === 1
-                        ? 'border-rose-500/50 bg-rose-500/10'
-                        : 'border-emerald-500/50 bg-emerald-500/10'
+                    className={`mt-2 text-3xl font-bold ${
+                      result.predicted_class === 1 ? 'text-[#E4002B]' : 'text-[#15803D]'
                     }`}
                   >
-                    <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-obsidian/80">
-                      {result.predicted_class === 1 ? (
-                        <ShieldAlert className="h-5 w-5 text-rose-400" />
-                      ) : (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                      )}
-                    </div>
+                    {result.classification_label}
+                  </div>
+                  <div className="tabular mt-1 text-xs text-[#171717]">
+                    Predicted Class: <strong>{result.predicted_class}</strong> (
+                    {result.predicted_class === 1 ? 'Malicious Activity' : 'Benign Traffic'})
+                  </div>
+                </div>
+
+                {/* Probability Meter */}
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-[#737373]">Malicious Probability</span>
+                    <span className="tabular text-base font-bold text-[#171717]">
+                      {formatPct(result.malicious_probability)}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full border border-[#E5E5E5] bg-[#F7F7F8]">
                     <div
-                      className={`text-2xl font-bold ${
-                        result.predicted_class === 1 ? 'text-rose-300' : 'text-emerald-300'
+                      className={`h-full ${
+                        result.predicted_class === 1 ? 'bg-[#E4002B]' : 'bg-[#15803D]'
                       }`}
-                    >
-                      {result.classification_label}
-                    </div>
-                    <div className="mt-1 font-mono text-xs text-slate-300">
-                      Malicious Probability: {formatPct(result.malicious_probability)}
-                    </div>
+                      style={{
+                        width: `${Math.min(100, Math.max(0, result.malicious_probability * 100))}%`,
+                      }}
+                    />
                   </div>
-
-                  {/* Probability bar */}
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between text-slate-400">
-                      <span>Threat Score</span>
-                      <span className="font-mono text-white">
-                        {result.malicious_probability.toFixed(6)}
-                      </span>
-                    </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-obsidian">
-                      <div
-                        className={`h-full transition-all ${
-                          result.predicted_class === 1 ? 'bg-rose-500' : 'bg-emerald-500'
-                        }`}
-                        style={{
-                          width: `${Math.min(100, Math.max(0, result.malicious_probability * 100))}%`,
-                        }}
-                      />
-                    </div>
+                  <div className="tabular flex justify-between text-[11px] text-[#737373]">
+                    <span>0.00 (Benign)</span>
+                    <span>Threshold {result.threshold_used.toFixed(2)}</span>
+                    <span>1.00 (Malicious)</span>
                   </div>
+                </div>
 
-                  <dl className="space-y-2 rounded-lg border border-edge bg-obsidian/70 p-3 text-xs">
-                    <div className="flex justify-between">
-                      <dt className="text-slate-400">Model</dt>
-                      <dd className="font-mono text-cyan-300">{result.model_name}</dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-slate-400">Regime</dt>
-                      <dd>
-                        <Badge variant="neutral">{formatTypeLabel(result.model_type)}</Badge>
-                      </dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-slate-400">Threshold Used</dt>
-                      <dd className="font-mono text-white">{result.threshold_used.toFixed(2)}</dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-slate-400">Features Scored</dt>
-                      <dd className="font-mono text-white">{result.feature_count}</dd>
-                    </div>
-                  </dl>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-edge bg-obsidian/40 p-6 text-center text-xs text-slate-400">
-                  Submit a valid 48-feature vector to inspect the model&apos;s classification output and
-                  probability score.
-                </div>
-              )}
-            </div>
-          </Card>
+                <dl className="divide-y divide-[#E5E5E5] border-t border-[#E5E5E5] text-xs">
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt className="text-[#737373]">Selected Model</dt>
+                    <dd className="font-bold text-[#171717]">{result.model_name}</dd>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt className="text-[#737373]">Training Regime</dt>
+                    <dd>
+                      <RegimeTag experimentType={result.model_type} />
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt className="text-[#737373]">Features Scored</dt>
+                    <dd className="tabular font-semibold text-[#171717]">{result.feature_count}</dd>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt className="text-[#737373]">Prediction Status</dt>
+                    <dd className="font-semibold text-[#15803D]">Completed (HTTP 200)</dd>
+                  </div>
+                </dl>
+              </div>
+            ) : (
+              <div className="mt-4 border border-dashed border-[#E5E5E5] bg-[#F7F7F8] p-6 text-center text-xs text-[#737373]">
+                Submit 48 valid finite features to inspect live classification results. No prediction is
+                simulated when the backend is unavailable.
+              </div>
+            )}
+          </SwissPanel>
         </div>
       )}
     </div>

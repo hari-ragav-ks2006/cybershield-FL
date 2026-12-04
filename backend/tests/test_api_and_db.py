@@ -224,3 +224,27 @@ def test_model_registry_and_prediction_endpoints(api_client) -> None:
     )
     assert r_miss.status_code == 503
     assert "does_not_exist.pt" not in r_miss.text
+
+
+def test_cors_configured_for_frontend_dev_origins(api_client: Any) -> None:
+    client, _ = api_client
+
+    for origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
+        resp = client.options(
+            "/api/health",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert resp.status_code == 200
+        assert resp.headers.get("access-control-allow-origin") == origin
+
+    disallowed = client.options(
+        "/api/health",
+        headers={
+            "Origin": "https://unapproved.example.com",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert disallowed.headers.get("access-control-allow-origin") is None

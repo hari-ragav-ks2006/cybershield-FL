@@ -34,5 +34,5 @@ CyberShield FL is a privacy-preserving collaborative network intrusion detection
 
 - [x] Phase 0–1C: Dataset inspection, leakage-aware 48-feature preprocessing, and 5-client IID/Non-IID partitioning verified.
 - [x] Phase 2–3: Centralized baseline and Flower FedAvg (IID & Non-IID) training & evaluation verified.
-- [x] Phase 4: FastAPI backend, Alembic migrations, importer, and inference API passing `31/31` automated tests.
-- [x] Phase 5: Responsive React + Vite + Tailwind CSS dashboard builds cleanly (`tsc -b && vite build`) and renders live backend API data across all 6 pages.
+- [x] Phase 4: FastAPI backend, Alembic migrations, importer, and inference API passing automated tests.
+- [x] Phase 5: Responsive Swiss-anchored React + Vite + Tailwind CSS + ESLint dashboard builds cleanly and renders live backend API data across all 6 pages (Vercel compatibility configured locally; zero deployments performed).

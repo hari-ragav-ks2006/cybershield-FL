@@ -7,23 +7,12 @@
   body,
   #root {
     min-height: 100%;
+    background-color: #f7f7f8;
+    color: #171717;
+    font-family: 'Helvetica Neue', Helvetica, Inter, Arial, sans-serif;
   }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: #060a13;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: #1e2d4a;
-    border-radius: 4px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: #2e4470;
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }

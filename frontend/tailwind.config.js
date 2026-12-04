@@ -4,14 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: '#060a13',
-        panel: '#0d1424',
-        surface: '#111b2e',
-        edge: '#1e2d4a',
+        swiss: {
+          bg: '#F7F7F8',
+          surface: '#FFFFFF',
+          subtle: '#EFEFF1',
+          ink: '#171717',
+          muted: '#737373',
+          rule: '#E5E5E5',
+          accent: '#FF4F00',
+          danger: '#E4002B',
+          ok: '#15803D',
+        },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        sans: ['"Helvetica Neue"', 'Helvetica', 'Inter', 'Arial', 'sans-serif'],
       },
     },
   },

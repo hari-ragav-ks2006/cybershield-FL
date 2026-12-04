@@ -282,8 +282,9 @@
 - [x] Phase 4: FastAPI Backend, SQLAlchemy/Alembic Schema, Idempotent Importer & `/api/predict` Inference API.
 - [x] Phase 5: React + Vite + Tailwind CSS Frontend Dashboard, GSD Integration & GitHub Synchronization.
 
-### Phase 5 Notes (Frontend Dashboard, GSD & GitHub Sync):
-- Installed Node.js `v26.14.0` LTS (`npm` `11.21.3`) cleanly and scaffolded TypeScript React (`18.3`) + Vite (`6.4.6`) + Tailwind CSS (`3.4.17`) + Recharts (`2.15`) dashboard in `frontend/`.
-- Implemented all 6 routes aligned verbatim with Phase 4 FastAPI schemas: Overview (`/`), Benchmark Comparison (`/compare`), Experiment Details (`/experiments`, `/experiments/:id`), Federated Clients (`/clients`), Model Registry (`/models`, omitting internal paths), and Intrusion Detection (`/predict` with strict 48-feature `float32` validator and live prediction output).
-- Verified `tsc -b && vite build` passes cleanly and verified live end-to-end rendering in headless browser against FastAPI backed by an isolated temporary SQLite DB seeded via `database/scripts/init_db.py --migrate` (PostgreSQL retained as production dialect).
-- Initialized GSD (`SPEC.md`, `ROADMAP.md`, `STATE.md`) non-destructively and synchronized repository history with `https://github.com/hari-ragav-ks2006/cybershield-FL.git` (preserving both GitHub's SHA-256 `Initial commit` and the local Phases 0–4 checkpoint).
+### Phase 5 Notes (Swiss Frontend Dashboard, Skill Installation, CORS & Vercel Compatibility):
+- Installed `Ilm-Alan/frontend-design` (`MIT License`, `SKILL.md`) into `.agents/skills/frontend-design/` and `.gsd/skills/frontend-design/` (verified files locally without running external installers).
+- Configured **Swiss** design system (`#F7F7F8` canvas, `#FFFFFF` panels, `#171717` primary ink, `#737373` secondary text, `#E5E5E5` 1px hairline borders, `#FF4F00` accent, Helvetica Neue sans, tabular numerals) with a **Federated Contribution Timeline** component backed strictly by `round_metrics` & `clients` endpoints.
+- Implemented all 6 pages (`/` Overview, `/experiments` Comparison, `/experiments/:id` Details with Round 0 vs training rounds separation, `/clients` Client Analysis + timeline, `/models` Model Registry without exposing checkpoint paths, and `/predict` structured 48-field float32 inference form).
+- Added `"http://127.0.0.1:5173"` to default `CORS_ORIGINS` (`backend/app/core/config.py`, `.env.example`) and added CORS preflight unit test in `backend/tests/test_api_and_db.py`.
+- Added ESLint (`eslint.config.js`), `frontend/vercel.json` (SPA fallback rewrite), and `docs/FRONTEND_DEPLOYMENT_GUIDE.md`; verified Vercel authentication (`hari051006-6673`) without creating any Vercel project or initiating any deployment.

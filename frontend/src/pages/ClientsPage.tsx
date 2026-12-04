@@ -9,74 +9,109 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Network } from 'lucide-react'
-import { extractErrorMessage, getExperimentClients, getExperiments } from '../services/api'
-import type { ExperimentClientsResponse, ExperimentSummary } from '../types/api'
-import { formatInt, formatNum, formatPct, formatTypeLabel } from '../constants/features'
-import { Badge, Card, ErrorBanner, LoadingState, PageHeader, typeBadgeVariant } from '../components/ui'
+import {
+  extractErrorMessage,
+  getExperimentClients,
+  getExperimentRounds,
+  getExperiments,
+} from '../services/api'
+import type { ExperimentClientsResponse, ExperimentSummary, RoundMetric } from '../types/api'
+import { formatDuration, formatInt, formatNum, formatPct, formatTypeLabel } from '../constants/features'
+import { FederatedContributionTimeline } from '../components/clients/FederatedContributionTimeline'
+import {
+  ErrorPanel,
+  LoadingPanel,
+  PageHeader,
+  RegimeTag,
+  SplitTag,
+  SwissPanel,
+} from '../components/common/SwissUI'
 
 export function ClientsPage() {
   const [federatedExperiments, setFederatedExperiments] = useState<ExperimentSummary[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [clientData, setClientData] = useState<ExperimentClientsResponse | null>(null)
-  const [allClientsByExp, setAllClientsByExp] = useState<ExperimentClientsResponse[]>([])
+  const [clientsMap, setClientsMap] = useState<Record<number, ExperimentClientsResponse>>({})
+  const [roundsMap, setRoundsMap] = useState<Record<number, RoundMetric[]>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const loadData = useCallback(async () => {
+  const loadClients = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
       const expRes = await getExperiments({ limit: 50 })
       const fed = expRes.items.filter((e) => e.total_clients > 1)
       setFederatedExperiments(fed)
+
       if (fed.length > 0) {
-        const allClientResponses = await Promise.all(
-          fed.map((e) => getExperimentClients(e.id, { limit: 200 }))
+        const pairs = await Promise.all(
+          fed.map(async (e) => {
+            const [cli, rnd] = await Promise.all([
+              getExperimentClients(e.id, { limit: 200 }),
+              getExperimentRounds(e.id, { limit: 200 }),
+            ])
+            return { id: e.id, cli, rounds: rnd.items }
+          })
         )
-        setAllClientsByExp(allClientResponses)
-        const activeId = selectedId && fed.some((e) => e.id === selectedId) ? selectedId : fed[0].id
-        setSelectedId(activeId)
-        setClientData(
-          allClientResponses.find((c) => c.experiment_id === activeId) ?? allClientResponses[0]
-        )
+        const cMap: Record<number, ExperimentClientsResponse> = {}
+        const rMap: Record<number, RoundMetric[]> = {}
+        for (const p of pairs) {
+          cMap[p.id] = p.cli
+          rMap[p.id] = p.rounds
+        }
+        setClientsMap(cMap)
+        setRoundsMap(rMap)
+        setSelectedId((prev) => (prev && fed.some((e) => e.id === prev) ? prev : fed[0].id))
       }
     } catch (err) {
       setError(extractErrorMessage(err))
     } finally {
       setLoading(false)
     }
-  }, [selectedId])
+  }, [])
 
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    loadClients()
+  }, [loadClients])
 
-  const handleSelect = (id: number) => {
-    setSelectedId(id)
-    const found = allClientsByExp.find((c) => c.experiment_id === id)
-    if (found) setClientData(found)
-  }
+  const activeData = selectedId !== null ? clientsMap[selectedId] : undefined
+  const activeRounds = selectedId !== null ? (roundsMap[selectedId] ?? []) : []
 
-  const distributionChartData = (clientData?.clients ?? []).map((c) => ({
+  const iidExp = federatedExperiments.find(
+    (e) => e.experiment_type === 'iid' || e.experiment_type === 'federated_iid'
+  )
+  const nonIidExp = federatedExperiments.find(
+    (e) => e.experiment_type === 'non_iid' || e.experiment_type === 'federated_non_iid'
+  )
+  const iidClients = iidExp ? clientsMap[iidExp.id]?.clients ?? [] : []
+  const nonIidClients = nonIidExp ? clientsMap[nonIidExp.id]?.clients ?? [] : []
+
+  const volumeAndLabelData = (activeData?.clients ?? []).map((c) => ({
     client: c.client_id,
+    TotalSamples: c.training_samples,
     Benign: c.benign_count,
     Malicious: c.malicious_count,
-    total: c.training_samples,
-    weightPct: Number(((c.latest_aggregation_weight ?? 0) * 100).toFixed(2)),
+    WeightPct: Number(((c.latest_aggregation_weight ?? 0) * 100).toFixed(2)),
   }))
 
-  const lossChartData = (clientData?.clients ?? []).map((c) => ({
-    client: c.client_id,
-    meanLoss: Number((c.mean_training_loss ?? 0).toFixed(4)),
-    latestLoss: Number((c.latest_training_loss ?? 0).toFixed(4)),
-  }))
+  const iidVsNonIidComparison = ['client_1', 'client_2', 'client_3', 'client_4', 'client_5'].map(
+    (cid) => {
+      const iidC = iidClients.find((c) => c.client_id === cid)
+      const nonIidC = nonIidClients.find((c) => c.client_id === cid)
+      return {
+        client: cid,
+        IID_Samples: iidC?.training_samples ?? 0,
+        NonIID_Samples: nonIidC?.training_samples ?? 0,
+      }
+    }
+  )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Federated Clients &amp; Data Heterogeneity"
-        subtitle="Inspect per-organization dataset volume, Benign vs. Malicious skew, FedAvg aggregation weights, and client training loss."
+        folio="03 / FEDERATED CLIENT ANALYSIS"
+        title="Five-Organization Partitioning &amp; Contributions"
+        subtitle="Inspect client training volume, benign/malicious class balance, sample-count FedAvg weighting, and round participation."
         action={
           federatedExperiments.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -84,11 +119,11 @@ export function ClientsPage() {
                 <button
                   key={exp.id}
                   type="button"
-                  onClick={() => handleSelect(exp.id)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                  onClick={() => setSelectedId(exp.id)}
+                  className={`border px-3 py-2 text-xs font-semibold transition-colors ${
                     selectedId === exp.id
-                      ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-200'
-                      : 'border-edge bg-surface text-slate-300 hover:border-cyan-500/40'
+                      ? 'border-[#171717] bg-[#171717] text-white'
+                      : 'border-[#E5E5E5] bg-white text-[#171717] hover:border-[#171717]'
                   }`}
                 >
                   {formatTypeLabel(exp.experiment_type)}
@@ -99,182 +134,206 @@ export function ClientsPage() {
         }
       />
 
-      {error && <ErrorBanner message={error} onRetry={loadData} />}
+      {error && <ErrorPanel message={error} onRetry={loadClients} />}
 
       {loading ? (
-        <LoadingState />
-      ) : clientData ? (
+        <LoadingPanel />
+      ) : activeData ? (
         <>
-          <Card className="p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Explanation of IID vs Non-IID */}
+          <SwissPanel className="p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-3">
               <div className="flex items-center gap-2">
-                <Network className="h-5 w-5 text-cyan-400" />
-                <h2 className="text-base font-bold text-white">{clientData.experiment_name}</h2>
-                <Badge variant={typeBadgeVariant(clientData.experiment_type)}>
-                  {formatTypeLabel(clientData.experiment_type)}
-                </Badge>
+                <h2 className="text-sm font-bold text-[#171717]">{activeData.experiment_name}</h2>
+                <RegimeTag experimentType={activeData.experiment_type} />
               </div>
-              <span className="text-xs text-slate-400">
-                {clientData.total_clients} Federated Clients • {clientData.round_metrics_total} client-round
-                records
-              </span>
+              <SplitTag split="Train Client Split" />
             </div>
-          </Card>
+            <p className="mt-3 text-xs leading-relaxed text-[#737373]">
+              <strong className="text-[#171717]">IID Partitioning:</strong> Each organization receives an
+              approximately equal slice (~309,671 samples, ~27.18% malicious) drawn uniformly across attack
+              categories.{' '}
+              <strong className="text-[#171717]">Non-IID Partitioning:</strong> Partitions are
+              deliberately imbalanced in both sample volume (ranging from 112,138 to 824,662 records) and
+              malicious label density (from 10.98% to 77.21%). Standard{' '}
+              <strong className="text-[#171717]">FedAvg</strong> assigns each client an aggregation weight
+              proportional to its training sample count.
+            </p>
+          </SwissPanel>
 
-          {/* Charts */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="p-5">
-              <h3 className="mb-1 text-sm font-semibold text-white">
-                Benign vs. Malicious Sample Distribution
-              </h3>
-              <p className="mb-4 text-xs text-slate-400">
-                Shows class imbalance across the five organizations for the selected regime.
-              </p>
-              <div className="h-72 w-full">
+          {/* Visual Differentiator: Federated Contribution Timeline */}
+          <FederatedContributionTimeline
+            experimentName={activeData.experiment_name}
+            clients={activeData.clients.map((c) => c.client_id)}
+            roundMetrics={activeData.round_metrics}
+            rounds={activeRounds}
+          />
+
+          {/* Required Visualizations Grid */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* 1. Client Dataset Distribution */}
+            <SwissPanel className="p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#171717]">Client Dataset Volume</h3>
+                <SplitTag split="Train Client Split" />
+              </div>
+              <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={distributionChartData}>
-                    <CartesianGrid stroke="#1e2d4a" strokeDasharray="3 3" />
-                    <XAxis dataKey="client" stroke="#94a3b8" fontSize={12} />
-                    <YAxis stroke="#94a3b8" fontSize={12} />
+                  <BarChart data={volumeAndLabelData}>
+                    <CartesianGrid stroke="#E5E5E5" strokeDasharray="2 2" />
+                    <XAxis dataKey="client" stroke="#737373" fontSize={11} />
+                    <YAxis stroke="#737373" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0d1424',
-                        borderColor: '#1e2d4a',
-                        borderRadius: '0.5rem',
-                        color: '#f8fafc',
-                      }}
+                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #171717', fontSize: 12 }}
+                      formatter={(val: number) => val.toLocaleString()}
                     />
-                    <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <Bar dataKey="Benign" stackId="a" fill="#34d399" />
-                    <Bar dataKey="Malicious" stackId="a" fill="#fbbf24" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="TotalSamples" name="Training Samples" fill="#171717" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </Card>
+            </SwissPanel>
 
-            <Card className="p-5">
-              <h3 className="mb-1 text-sm font-semibold text-white">
-                Local Client Training Loss (Latest vs. Mean)
-              </h3>
-              <p className="mb-4 text-xs text-slate-400">
-                Mean local BCE loss across rounds compared with the final round.
-              </p>
-              <div className="h-72 w-full">
+            {/* 2. Benign vs Malicious Distribution */}
+            <SwissPanel className="p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#171717]">Benign vs. Malicious Split</h3>
+                <SplitTag split="Train Client Split" />
+              </div>
+              <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={lossChartData}>
-                    <CartesianGrid stroke="#1e2d4a" strokeDasharray="3 3" />
-                    <XAxis dataKey="client" stroke="#94a3b8" fontSize={12} />
-                    <YAxis stroke="#94a3b8" fontSize={12} />
+                  <BarChart data={volumeAndLabelData}>
+                    <CartesianGrid stroke="#E5E5E5" strokeDasharray="2 2" />
+                    <XAxis dataKey="client" stroke="#737373" fontSize={11} />
+                    <YAxis stroke="#737373" fontSize={11} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0d1424',
-                        borderColor: '#1e2d4a',
-                        borderRadius: '0.5rem',
-                        color: '#f8fafc',
-                      }}
+                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #171717', fontSize: 12 }}
+                      formatter={(val: number) => val.toLocaleString()}
                     />
-                    <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <Bar dataKey="meanLoss" name="Mean Loss" fill="#818cf8" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="latestLoss" name="Latest Round Loss" fill="#22d3ee" radius={[4, 4, 0, 0]} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="Benign" stackId="lbl" fill="#737373" />
+                    <Bar dataKey="Malicious" stackId="lbl" fill="#FF4F00" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </Card>
+            </SwissPanel>
+
+            {/* 3. Aggregation-Weight Comparison */}
+            <SwissPanel className="p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#171717]">FedAvg Aggregation Weights (%)</h3>
+                <span className="text-xs text-[#737373]">Proportional to sample count</span>
+              </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={volumeAndLabelData}>
+                    <CartesianGrid stroke="#E5E5E5" strokeDasharray="2 2" />
+                    <XAxis dataKey="client" stroke="#737373" fontSize={11} />
+                    <YAxis stroke="#737373" fontSize={11} unit="%" />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #171717', fontSize: 12 }}
+                      formatter={(val: number) => `${val.toFixed(2)}%`}
+                    />
+                    <Bar dataKey="WeightPct" name="Aggregation Weight %" fill="#FF4F00" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </SwissPanel>
+
+            {/* 5. IID vs Non-IID Sample Count Comparison */}
+            <SwissPanel className="p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#171717]">
+                  IID vs. Non-IID Dataset Size Comparison
+                </h3>
+                <SplitTag split="Train Client Split" />
+              </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={iidVsNonIidComparison}>
+                    <CartesianGrid stroke="#E5E5E5" strokeDasharray="2 2" />
+                    <XAxis dataKey="client" stroke="#737373" fontSize={11} />
+                    <YAxis stroke="#737373" fontSize={11} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #171717', fontSize: 12 }}
+                      formatter={(val: number) => val.toLocaleString()}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="IID_Samples" name="IID Samples" fill="#171717" />
+                    <Bar dataKey="NonIID_Samples" name="Non-IID Samples" fill="#FF4F00" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </SwissPanel>
           </div>
 
-          {/* Client Aggregate Table */}
-          <Card className="overflow-hidden">
-            <div className="border-b border-edge px-5 py-4">
-              <h3 className="text-sm font-semibold text-white">Client Partition Summary</h3>
+          {/* Comparative Five-Client Table */}
+          <SwissPanel className="overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
+              <h3 className="text-sm font-bold text-[#171717]">
+                Client Partition &amp; Participation Summary
+              </h3>
+              <span className="text-xs text-[#737373]">
+                Local training duration shown as recorded per client round if available
+              </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-edge text-left text-sm">
-                <thead className="bg-obsidian/70 text-xs uppercase tracking-wider text-slate-400">
+              <table className="min-w-full divide-y divide-[#E5E5E5] text-left text-xs">
+                <thead className="bg-[#EFEFF1] font-semibold uppercase tracking-wider text-[#737373]">
                   <tr>
                     <th className="px-4 py-3">Client ID</th>
-                    <th className="px-4 py-3 text-right">Samples</th>
-                    <th className="px-4 py-3 text-right">Benign</th>
-                    <th className="px-4 py-3 text-right">Malicious</th>
-                    <th className="px-4 py-3 text-right">Malicious Ratio</th>
-                    <th className="px-4 py-3 text-right">FedAvg Weight</th>
-                    <th className="px-4 py-3 text-right">Rounds</th>
-                    <th className="px-4 py-3 text-right">Mean Loss</th>
-                    <th className="px-4 py-3 text-right">Latest Loss</th>
+                    <th className="px-3 py-3 text-right">Samples</th>
+                    <th className="px-3 py-3 text-right">Benign</th>
+                    <th className="px-3 py-3 text-right">Malicious</th>
+                    <th className="px-3 py-3 text-right">Malicious %</th>
+                    <th className="px-3 py-3 text-right">FedAvg Weight</th>
+                    <th className="px-3 py-3 text-right">Rounds</th>
+                    <th className="px-3 py-3 text-right">Mean Local Loss</th>
+                    <th className="px-4 py-3 text-right">Latest Local Duration</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-edge/60 font-mono text-xs">
-                  {clientData.clients.map((c) => {
+                <tbody className="tabular divide-y divide-[#E5E5E5] bg-white">
+                  {activeData.clients.map((c) => {
                     const malRatio =
                       c.training_samples > 0 ? c.malicious_count / c.training_samples : 0
+                    const latestRoundRec = [...activeData.round_metrics]
+                      .reverse()
+                      .find((rm) => rm.client_id === c.client_id)
                     return (
-                      <tr key={c.client_id} className="hover:bg-surface/40">
-                        <td className="px-4 py-3 font-semibold text-cyan-300">{c.client_id}</td>
-                        <td className="px-4 py-3 text-right">{formatInt(c.training_samples)}</td>
-                        <td className="px-4 py-3 text-right text-emerald-300">
+                      <tr key={c.client_id} className="hover:bg-[#F7F7F8]">
+                        <td className="px-4 py-3 font-bold text-[#171717]">{c.client_id}</td>
+                        <td className="px-3 py-3 text-right font-semibold">
+                          {formatInt(c.training_samples)}
+                        </td>
+                        <td className="px-3 py-3 text-right text-[#737373]">
                           {formatInt(c.benign_count)}
                         </td>
-                        <td className="px-4 py-3 text-right text-amber-300">
+                        <td className="px-3 py-3 text-right font-semibold text-[#FF4F00]">
                           {formatInt(c.malicious_count)}
                         </td>
-                        <td className="px-4 py-3 text-right">{formatPct(malRatio)}</td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-3 py-3 text-right">{formatPct(malRatio)}</td>
+                        <td className="px-3 py-3 text-right font-bold">
                           {formatPct(c.latest_aggregation_weight)}
                         </td>
-                        <td className="px-4 py-3 text-right">{c.rounds_participated}</td>
-                        <td className="px-4 py-3 text-right">{formatNum(c.mean_training_loss)}</td>
-                        <td className="px-4 py-3 text-right">{formatNum(c.latest_training_loss)}</td>
+                        <td className="px-3 py-3 text-right">{c.rounds_participated}</td>
+                        <td className="px-3 py-3 text-right">{formatNum(c.mean_training_loss)}</td>
+                        <td className="px-4 py-3 text-right text-[#737373]">
+                          {latestRoundRec?.training_duration_seconds !== null &&
+                          latestRoundRec?.training_duration_seconds !== undefined
+                            ? formatDuration(latestRoundRec.training_duration_seconds)
+                            : 'Not recorded'}
+                        </td>
                       </tr>
                     )
                   })}
                 </tbody>
               </table>
             </div>
-          </Card>
-
-          {/* IID vs Non-IID Comparison Strip */}
-          {allClientsByExp.length > 1 && (
-            <div className="grid gap-4 md:grid-cols-2">
-              {allClientsByExp.map((expClients) => (
-                <Card key={expClients.experiment_id} className="p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-white">
-                      {formatTypeLabel(expClients.experiment_type)}
-                    </span>
-                    <Badge variant={typeBadgeVariant(expClients.experiment_type)}>
-                      {expClients.total_clients} Clients
-                    </Badge>
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    {expClients.clients.map((c) => {
-                      const malPct =
-                        c.training_samples > 0 ? (c.malicious_count / c.training_samples) * 100 : 0
-                      return (
-                        <div key={c.client_id} className="space-y-1">
-                          <div className="flex justify-between font-mono">
-                            <span className="text-slate-300">{c.client_id}</span>
-                            <span className="text-slate-400">
-                              {formatInt(c.training_samples)} rows ({malPct.toFixed(1)}% malicious)
-                            </span>
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-obsidian">
-                            <div
-                              className="h-full bg-amber-400"
-                              style={{ width: `${Math.min(100, Math.max(0, malPct))}%` }}
-                            />
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </Card>
-              ))}
-            </div>
-          )}
+          </SwissPanel>
         </>
       ) : (
-        <Card className="p-8 text-center text-sm text-slate-400">
+        <SwissPanel className="p-8 text-center text-xs text-[#737373]">
           No multi-client federated experiments found.
-        </Card>
+        </SwissPanel>
       )}
     </div>
   )
