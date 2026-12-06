@@ -77,9 +77,9 @@ updated: 2026-12-03T09:30:00+05:30
 **Depends on:** Phase 4
 
 **Plans:**
-- [x] Plan 5.1: Install frontend-design skill, Swiss design system, ESLint, and API service
-- [x] Plan 5.2: Implement all 6 Swiss dashboard pages and Federated Contribution Timeline
-- [x] Plan 5.3: CORS test, lint/typecheck/build, live E2E browser verification, Vercel compatibility config, and GitHub push
+- [x] Plan 5.1: Install specialized UX, 3D, motion & taste skills, Observatory tokens, fonts (`Space Grotesk`, `Manrope`, `IBM Plex Mono`), and ESLint
+- [x] Plan 5.2: Implement 3D Federated Security Observatory (`@react-three/fiber`, `three`, GLSL + instanced flow, 2D fallback) & redesign all 6 pages
+- [x] Plan 5.3: Multi-viewport QA (1440/1280/768/390), accessibility/lint/typecheck/build/pytest verification, and GitHub push on `phase-5-visual-redesign`
 
 ---
 

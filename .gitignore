@@ -99,6 +99,7 @@ frontend/build/
 # Operating System & IDE
 .DS_Store
 Thumbs.db
+.agents/skills/design-taste-frontend/assets/
 desktop.ini
 .idea/
 .vscode/

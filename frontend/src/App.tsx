@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Layout } from './components/layout/Layout'
+import { ObservatoryShell } from './components/layout/ObservatoryShell'
 import { ClientsPage } from './pages/ClientsPage'
 import { ExperimentDetailPage } from './pages/ExperimentDetailPage'
 import { ExperimentsComparePage } from './pages/ExperimentsComparePage'
@@ -11,7 +11,7 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<Layout />}>
+        <Route element={<ObservatoryShell />}>
           <Route path="/" element={<OverviewPage />} />
           <Route path="/experiments" element={<ExperimentsComparePage />} />
           <Route path="/experiments/:id" element={<ExperimentDetailPage />} />

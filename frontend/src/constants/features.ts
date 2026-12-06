@@ -49,6 +49,66 @@ export const FEATURE_NAMES: readonly string[] = [
   'mqtt.topic_Temperature_and_Humidity',
 ]
 
+export interface FeatureGroup {
+  id: string
+  title: string
+  description: string
+  startIndex: number
+  endIndex: number
+}
+
+export const FEATURE_GROUPS: readonly FeatureGroup[] = [
+  {
+    id: 'arp_icmp',
+    title: 'ARP & ICMP Telemetry',
+    description: 'Link-layer ARP address resolution and ICMP echo diagnostic signals (standardized).',
+    startIndex: 0,
+    endIndex: 4,
+  },
+  {
+    id: 'http_numeric',
+    title: 'HTTP Numeric Payload',
+    description: 'Standardized content length and HTTP response status telemetry.',
+    startIndex: 5,
+    endIndex: 6,
+  },
+  {
+    id: 'tcp_transport',
+    title: 'TCP Header & Handshake Flags',
+    description: 'Sequence numbers, acknowledgments, checksums, and SYN/FIN/RST connection state signals.',
+    startIndex: 7,
+    endIndex: 17,
+  },
+  {
+    id: 'udp_transport',
+    title: 'UDP Transport Stream',
+    description: 'Port, stream index, and inter-packet delta timing (standardized).',
+    startIndex: 18,
+    endIndex: 20,
+  },
+  {
+    id: 'mqtt_iiot',
+    title: 'MQTT Telemetry Protocol',
+    description: 'Broker connection flags, topic/payload lengths, and protocol metadata.',
+    startIndex: 21,
+    endIndex: 28,
+  },
+  {
+    id: 'modbus_ics',
+    title: 'Modbus TCP (Industrial)',
+    description: 'Industrial Modbus frame length, transaction ID, and unit identifier.',
+    startIndex: 29,
+    endIndex: 31,
+  },
+  {
+    id: 'onehot_flags',
+    title: 'One-Hot Protocol Flags',
+    description: 'Binary indicators for HTTP method, HTTP version, MQTT CONACK, protocol name, and topic.',
+    startIndex: 32,
+    endIndex: 47,
+  },
+]
+
 export const ZERO_VECTOR_48 = Array.from({ length: 48 }, () => 0)
 
 export const SAMPLE_HTTP_GET_SCALED_48 = [

@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Radar, X } from 'lucide-react'
+import { Award, Layers, Radar, X } from 'lucide-react'
 import { extractErrorMessage, getExperiments, getModelById, getModels } from '../services/api'
 import type { ExperimentSummary, ModelRegistryItem } from '../types/api'
 import { formatPct } from '../constants/features'
 import {
-  ErrorPanel,
-  LoadingPanel,
-  PageHeader,
-  RegimeTag,
-  SplitTag,
-  StatusTag,
-  SwissPanel,
-} from '../components/common/SwissUI'
+  ErrorNotice,
+  LoadingSkeleton,
+  PageHeroHeader,
+  RegimeBadge,
+  SplitBadge,
+  StatusPill,
+  SurfacePanel,
+} from '../components/common/ObservatoryUI'
 
 export function ModelsPage() {
   const [models, setModels] = useState<ModelRegistryItem[]>([])
@@ -58,185 +58,190 @@ export function ModelsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        folio="04 / MODEL REGISTRY"
-        title="Trained Model Artifacts &amp; Availability"
-        subtitle="Inspect registered PyTorch MLP checkpoints, training regime metadata, and test evaluation metrics. Internal server paths are withheld."
+      <PageHeroHeader
+        eyebrow="04 · Model Registry"
+        title="Trained Intrusion Detection Checkpoints"
+        subtitle="Inspect registered Centralized and Federated PyTorch MLP checkpoints, training regime metadata, and test evaluation metrics. Internal server paths are never exposed."
       />
 
-      {error && <ErrorPanel message={error} onRetry={loadRegistry} />}
+      {error && <ErrorNotice message={error} onRetry={loadRegistry} />}
 
       {loading ? (
-        <LoadingPanel />
+        <LoadingSkeleton />
       ) : models.length === 0 ? (
-        <SwissPanel className="p-8 text-center text-xs text-[#737373]">
+        <SurfacePanel className="p-8 text-center text-xs text-obs-muted">
           No trained models registered in the database.
-        </SwissPanel>
+        </SurfacePanel>
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {models.map((model) => {
               const exp = expMap[model.experiment_id]
               return (
-                <SwissPanel key={model.id} className="flex flex-col justify-between p-5">
+                <SurfacePanel key={model.id} className="flex flex-col justify-between p-5">
                   <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-2 border-b border-[#E5E5E5] pb-3">
+                    <div className="flex items-start justify-between gap-2 border-b border-obs-border pb-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <RegimeTag experimentType={model.model_type} />
+                          <RegimeBadge experimentType={model.model_type} />
                           {model.is_best && (
-                            <span className="border border-[#FF4F00] bg-[#FFF4EE] px-2 py-0.5 text-[11px] font-semibold text-[#FF4F00]">
+                            <span className="inline-flex items-center gap-1 rounded border border-obs-cyan/40 bg-obs-cyan/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-obs-cyan">
+                              <Award className="h-3 w-3" />
                               Best Checkpoint
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-2 text-base font-bold text-[#171717]">
+                        <h2 className="mt-2 font-mono text-base font-bold text-white">
                           {model.model_name}
-                        </h3>
+                        </h2>
                       </div>
-                      <StatusTag state={model.is_available ? 'Connected' : 'Unavailable'} />
+                      <StatusPill state={model.is_available ? 'Connected' : 'Unavailable'} />
                     </div>
 
                     <dl className="space-y-2 text-xs">
                       <div className="flex items-start justify-between gap-3">
-                        <dt className="shrink-0 text-[#737373]">Architecture</dt>
-                        <dd className="text-right font-semibold text-[#171717]">
+                        <dt className="shrink-0 text-obs-muted">Architecture</dt>
+                        <dd className="break-all text-right font-mono text-white">
                           {model.architecture}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-[#737373]">Input Dimension</dt>
-                        <dd className="tabular font-semibold text-[#171717]">
-                          {model.feature_count} float32 features
+                        <dt className="text-obs-muted">Input Features</dt>
+                        <dd className="tabular font-mono text-obs-cyan">
+                          {model.feature_count} float32
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-[#737373]">Associated Experiment</dt>
+                        <dt className="text-obs-muted">Experiment</dt>
                         <dd>
                           <Link
                             to={`/experiments/${model.experiment_id}`}
-                            className="font-semibold text-[#171717] underline hover:text-[#FF4F00]"
+                            className="font-mono text-white underline hover:text-obs-cyan"
                           >
                             {exp ? exp.experiment_name : `#${model.experiment_id}`}
                           </Link>
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-[#737373]">Training Status</dt>
-                        <dd className="font-semibold text-[#171717]">
+                        <dt className="text-obs-muted">Training Status</dt>
+                        <dd className="font-mono text-white">
                           {exp ? exp.status : 'Unavailable'}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-[#737373]">Registered</dt>
-                        <dd className="tabular text-[#737373]">
+                        <dt className="text-obs-muted">Registered</dt>
+                        <dd className="tabular font-mono text-obs-dim">
                           {new Date(model.created_at).toLocaleString()}
                         </dd>
                       </div>
                     </dl>
 
                     {exp && (
-                      <div className="border-t border-[#E5E5E5] pt-3">
+                      <div className="border-t border-obs-border pt-3">
                         <div className="mb-2 flex items-center justify-between">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
-                            Experiment Metrics
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-obs-muted">
+                            Associated Run Performance
                           </span>
-                          <SplitTag split="Test Split" />
+                          <SplitBadge split="Test Split" />
                         </div>
-                        <div className="tabular grid grid-cols-3 gap-2 text-xs">
-                          <div className="bg-[#F7F7F8] p-2">
-                            <div className="text-[10px] text-[#737373]">Acc</div>
-                            <div className="font-bold">{formatPct(exp.test_accuracy)}</div>
+                        <div className="tabular grid grid-cols-3 gap-2 font-mono text-xs">
+                          <div className="rounded border border-obs-border bg-obs-base p-2">
+                            <div className="text-[10px] text-obs-muted">Acc</div>
+                            <div className="font-semibold text-white">
+                              {formatPct(exp.test_accuracy)}
+                            </div>
                           </div>
-                          <div className="bg-[#F7F7F8] p-2">
-                            <div className="text-[10px] text-[#737373]">F1</div>
-                            <div className="font-bold text-[#FF4F00]">{formatPct(exp.test_f1)}</div>
+                          <div className="rounded border border-obs-border bg-obs-base p-2">
+                            <div className="text-[10px] text-obs-muted">F1</div>
+                            <div className="font-semibold text-obs-cyan">
+                              {formatPct(exp.test_f1)}
+                            </div>
                           </div>
-                          <div className="bg-[#F7F7F8] p-2">
-                            <div className="text-[10px] text-[#737373]">ROC-AUC</div>
-                            <div className="font-bold">{formatPct(exp.test_roc_auc)}</div>
+                          <div className="rounded border border-obs-border bg-obs-base p-2">
+                            <div className="text-[10px] text-obs-muted">ROC-AUC</div>
+                            <div className="font-semibold text-white">
+                              {formatPct(exp.test_roc_auc)}
+                            </div>
                           </div>
                         </div>
                       </div>
                     )}
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#E5E5E5] pt-3">
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-obs-border pt-3">
                     <button
                       type="button"
                       onClick={() => handleInspect(model.id)}
-                      className="border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold text-[#171717] hover:border-[#171717]"
+                      className="rounded border border-obs-border bg-obs-base px-3 py-1.5 text-xs font-semibold text-white hover:border-obs-cyan/60"
                     >
                       Inspect Metadata
                     </button>
                     <Link
                       to={`/predict?model=${encodeURIComponent(model.model_name)}`}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold ${
                         model.is_available
-                          ? 'bg-[#FF4F00] text-white hover:bg-[#e04500]'
-                          : 'pointer-events-none bg-[#E5E5E5] text-[#737373]'
+                          ? 'bg-obs-cyan text-obs-void hover:bg-obs-ice'
+                          : 'pointer-events-none bg-obs-elevated text-obs-dim'
                       }`}
                     >
                       <Radar className="h-3.5 w-3.5" />
-                      Test Model
+                      Run Prediction
                     </Link>
                   </div>
-                </SwissPanel>
+                </SurfacePanel>
               )
             })}
           </div>
 
-          {/* Individual Model Inspection Panel */}
           {inspectedModel && (
-            <SwissPanel className="border-[#171717] p-5">
-              <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
-                <div>
-                  <h3 className="text-sm font-bold text-[#171717]">
-                    Model Registry Record #{inspectedModel.id} — {inspectedModel.model_name}
-                  </h3>
-                  <p className="text-xs text-[#737373]">
-                    Live response from GET /api/models/{inspectedModel.id} (filesystem path omitted)
-                  </p>
+            <SurfacePanel className="border-obs-cyan/50 p-5">
+              <div className="flex items-center justify-between border-b border-obs-border pb-3">
+                <div className="flex items-center gap-2">
+                  <Layers className="h-4 w-4 text-obs-cyan" />
+                  <div>
+                    <h3 className="font-display text-sm font-bold text-white">
+                      Registry Record #{inspectedModel.id} — {inspectedModel.model_name}
+                    </h3>
+                    <p className="font-mono text-[11px] text-obs-muted">
+                      GET /api/models/{inspectedModel.id} · checkpoint_path intentionally omitted
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setInspectedModel(null)}
-                  className="border border-[#E5E5E5] p-1 text-[#737373] hover:text-[#171717]"
-                  aria-label="Close model inspection"
+                  className="rounded border border-obs-border p-1.5 text-obs-muted hover:text-white"
+                  aria-label="Close model metadata drawer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               {inspectLoading ? (
-                <p className="mt-3 text-xs text-[#737373]">Refreshing model metadata...</p>
+                <p className="mt-3 text-xs text-obs-muted">Refreshing metadata...</p>
               ) : (
-                <div className="mt-4 grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-4 grid gap-4 font-mono text-xs sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <div className="text-[#737373]">Model Name</div>
-                    <div className="mt-0.5 font-bold text-[#171717]">{inspectedModel.model_name}</div>
+                    <div className="font-sans text-obs-muted">Model Identifier</div>
+                    <div className="mt-1 font-semibold text-white">{inspectedModel.model_name}</div>
                   </div>
                   <div>
-                    <div className="text-[#737373]">Model Type</div>
-                    <div className="mt-0.5 font-semibold text-[#171717]">
-                      {inspectedModel.model_type}
-                    </div>
+                    <div className="font-sans text-obs-muted">Experiment Type</div>
+                    <div className="mt-1 text-white">{inspectedModel.model_type}</div>
                   </div>
                   <div>
-                    <div className="text-[#737373]">Architecture</div>
-                    <div className="mt-0.5 font-semibold text-[#171717]">
-                      {inspectedModel.architecture}
-                    </div>
+                    <div className="font-sans text-obs-muted">Architecture</div>
+                    <div className="mt-1 text-white">{inspectedModel.architecture}</div>
                   </div>
                   <div>
-                    <div className="text-[#737373]">Checkpoint Available</div>
-                    <div className="mt-0.5 font-semibold text-[#171717]">
-                      {inspectedModel.is_available ? 'Yes' : 'No'} (Best:{' '}
-                      {inspectedModel.is_best ? 'Yes' : 'No'})
+                    <div className="font-sans text-obs-muted">Availability / Best</div>
+                    <div className="mt-1 text-obs-cyan">
+                      {inspectedModel.is_available ? 'Ready' : 'Missing'} · Best:{' '}
+                      {inspectedModel.is_best ? 'Yes' : 'No'}
                     </div>
                   </div>
                 </div>
               )}
-            </SwissPanel>
+            </SurfacePanel>
           )}
         </div>
       )}

@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { Server } from 'lucide-react'
 import {
   extractErrorMessage,
   getExperimentClients,
@@ -17,15 +18,16 @@ import {
 } from '../services/api'
 import type { ExperimentClientsResponse, ExperimentSummary, RoundMetric } from '../types/api'
 import { formatDuration, formatInt, formatNum, formatPct, formatTypeLabel } from '../constants/features'
-import { FederatedContributionTimeline } from '../components/clients/FederatedContributionTimeline'
 import {
-  ErrorPanel,
-  LoadingPanel,
-  PageHeader,
-  RegimeTag,
-  SplitTag,
-  SwissPanel,
-} from '../components/common/SwissUI'
+  ErrorNotice,
+  LoadingSkeleton,
+  PageHeroHeader,
+  RegimeBadge,
+  SplitBadge,
+  SurfacePanel,
+} from '../components/common/ObservatoryUI'
+import { FederatedContributionTimeline } from '../components/clients/FederatedContributionTimeline'
+import { FederatedObservatory } from '../components/three/FederatedObservatory'
 
 export function ClientsPage() {
   const [federatedExperiments, setFederatedExperiments] = useState<ExperimentSummary[]>([])
@@ -74,6 +76,7 @@ export function ClientsPage() {
     loadClients()
   }, [loadClients])
 
+  const activeExp = federatedExperiments.find((e) => e.id === selectedId)
   const activeData = selectedId !== null ? clientsMap[selectedId] : undefined
   const activeRounds = selectedId !== null ? (roundsMap[selectedId] ?? []) : []
 
@@ -86,6 +89,16 @@ export function ClientsPage() {
   const iidClients = iidExp ? clientsMap[iidExp.id]?.clients ?? [] : []
   const nonIidClients = nonIidExp ? clientsMap[nonIidExp.id]?.clients ?? [] : []
 
+  const currentRegime: 'iid' | 'non_iid' =
+    activeExp?.experiment_type === 'non_iid' || activeExp?.experiment_type === 'federated_non_iid'
+      ? 'non_iid'
+      : 'iid'
+
+  const handleRegimeToggle = (next: 'iid' | 'non_iid') => {
+    const target = next === 'iid' ? iidExp : nonIidExp
+    if (target) setSelectedId(target.id)
+  }
+
   const volumeAndLabelData = (activeData?.clients ?? []).map((c) => ({
     client: c.client_id,
     TotalSamples: c.training_samples,
@@ -94,36 +107,34 @@ export function ClientsPage() {
     WeightPct: Number(((c.latest_aggregation_weight ?? 0) * 100).toFixed(2)),
   }))
 
-  const iidVsNonIidComparison = ['client_1', 'client_2', 'client_3', 'client_4', 'client_5'].map(
-    (cid) => {
-      const iidC = iidClients.find((c) => c.client_id === cid)
-      const nonIidC = nonIidClients.find((c) => c.client_id === cid)
-      return {
-        client: cid,
-        IID_Samples: iidC?.training_samples ?? 0,
-        NonIID_Samples: nonIidC?.training_samples ?? 0,
-      }
+  const iidVsNonIidData = ['client_1', 'client_2', 'client_3', 'client_4', 'client_5'].map((cid) => {
+    const iidC = iidClients.find((c) => c.client_id === cid)
+    const nonIidC = nonIidClients.find((c) => c.client_id === cid)
+    return {
+      client: cid,
+      IID_Samples: iidC?.training_samples ?? 0,
+      NonIID_Samples: nonIidC?.training_samples ?? 0,
     }
-  )
+  })
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        folio="03 / FEDERATED CLIENT ANALYSIS"
-        title="Five-Organization Partitioning &amp; Contributions"
-        subtitle="Inspect client training volume, benign/malicious class balance, sample-count FedAvg weighting, and round participation."
+      <PageHeroHeader
+        eyebrow="03 · Federated Client Analysis"
+        title="Five-Organization Data Heterogeneity &amp; Weighting"
+        subtitle="Explore how sample volumes, attack imbalances, and sample-count FedAvg weights differ between IID and Non-IID partitions."
         action={
           federatedExperiments.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="inline-flex rounded border border-obs-border bg-obs-panel p-1">
               {federatedExperiments.map((exp) => (
                 <button
                   key={exp.id}
                   type="button"
                   onClick={() => setSelectedId(exp.id)}
-                  className={`border px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
                     selectedId === exp.id
-                      ? 'border-[#171717] bg-[#171717] text-white'
-                      : 'border-[#E5E5E5] bg-white text-[#171717] hover:border-[#171717]'
+                      ? 'bg-obs-cyan text-obs-void'
+                      : 'text-obs-muted hover:text-white'
                   }`}
                 >
                   {formatTypeLabel(exp.experiment_type)}
@@ -134,34 +145,108 @@ export function ClientsPage() {
         }
       />
 
-      {error && <ErrorPanel message={error} onRetry={loadClients} />}
+      {error && <ErrorNotice message={error} onRetry={loadClients} />}
 
       {loading ? (
-        <LoadingPanel />
+        <LoadingSkeleton />
       ) : activeData ? (
         <>
-          {/* Explanation of IID vs Non-IID */}
-          <SwissPanel className="p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-3">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-[#171717]">{activeData.experiment_name}</h2>
-                <RegimeTag experimentType={activeData.experiment_type} />
-              </div>
-              <SplitTag split="Train Client Split" />
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-[#737373]">
-              <strong className="text-[#171717]">IID Partitioning:</strong> Each organization receives an
-              approximately equal slice (~309,671 samples, ~27.18% malicious) drawn uniformly across attack
-              categories.{' '}
-              <strong className="text-[#171717]">Non-IID Partitioning:</strong> Partitions are
-              deliberately imbalanced in both sample volume (ranging from 112,138 to 824,662 records) and
-              malicious label density (from 10.98% to 77.21%). Standard{' '}
-              <strong className="text-[#171717]">FedAvg</strong> assigns each client an aggregation weight
-              proportional to its training sample count.
-            </p>
-          </SwissPanel>
+          {/* Interactive 3D / 2D Client Topology */}
+          <FederatedObservatory
+            regime={currentRegime}
+            onRegimeChange={handleRegimeToggle}
+            experimentName={activeData.experiment_name}
+            clients={activeData.clients}
+            roundMetrics={activeData.round_metrics}
+            rounds={activeRounds}
+          />
 
-          {/* Visual Differentiator: Federated Contribution Timeline */}
+          {/* IID vs Non-IID Explanation Banner */}
+          <SurfacePanel className="p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-obs-border pb-3">
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-sm font-bold text-white">
+                  {activeData.experiment_name}
+                </h2>
+                <RegimeBadge experimentType={activeData.experiment_type} />
+              </div>
+              <SplitBadge split="Train Client Split" />
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-obs-muted">
+              <strong className="text-white">IID Partitioning:</strong> Balanced slices (~309,671 rows
+              each, 27.18% malicious), yielding uniform 20.00% FedAvg weights.{' '}
+              <strong className="text-white">Non-IID Partitioning:</strong> Intentionally skewed across
+              organizations (112,138 to 824,662 rows; 10.98% to 77.21% malicious) to test realistic
+              attack heterogeneity. Because FedAvg weights clients by sample count,{' '}
+              <span className="font-mono text-white">client_1</span> carries 53.26% aggregation
+              influence in the Non-IID run. Note: per-client attack-category breakdowns remain local to
+              preprocessing metadata and are not exposed by backend client metrics endpoints.
+            </p>
+          </SurfacePanel>
+
+          {/* Visual Cards for All 5 Clients */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {activeData.clients.map((c) => {
+              const malRatio = c.training_samples > 0 ? c.malicious_count / c.training_samples : 0
+              const latestRec = [...activeData.round_metrics]
+                .reverse()
+                .find((m) => m.client_id === c.client_id)
+              return (
+                <SurfacePanel key={c.client_id} className="p-4">
+                  <div className="flex items-center justify-between border-b border-obs-border pb-2">
+                    <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-white">
+                      <Server className="h-3.5 w-3.5 text-obs-cyan" />
+                      {c.client_id}
+                    </span>
+                    <span className="tabular font-mono text-xs font-semibold text-obs-cyan">
+                      {formatPct(c.latest_aggregation_weight)}
+                    </span>
+                  </div>
+                  <dl className="tabular mt-3 space-y-1.5 font-mono text-xs">
+                    <div className="flex justify-between">
+                      <dt className="font-sans text-obs-muted">Samples</dt>
+                      <dd className="font-semibold text-white">{formatInt(c.training_samples)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="font-sans text-obs-muted">Benign</dt>
+                      <dd className="text-obs-benign">{formatInt(c.benign_count)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="font-sans text-obs-muted">Malicious</dt>
+                      <dd className="text-obs-warning">{formatInt(c.malicious_count)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="font-sans text-obs-muted">Mean Loss</dt>
+                      <dd className="text-white">{formatNum(c.mean_training_loss)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="font-sans text-obs-muted">Duration</dt>
+                      <dd className="text-obs-dim">
+                        {latestRec?.training_duration_seconds !== null &&
+                        latestRec?.training_duration_seconds !== undefined
+                          ? formatDuration(latestRec.training_duration_seconds)
+                          : 'Not recorded'}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3">
+                    <div className="mb-1 flex justify-between font-mono text-[10px] text-obs-muted">
+                      <span>Malicious Share</span>
+                      <span>{(malRatio * 100).toFixed(1)}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded bg-obs-base">
+                      <div
+                        className="h-full bg-obs-warning"
+                        style={{ width: `${Math.min(100, Math.max(0, malRatio * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                </SurfacePanel>
+              )
+            })}
+          </div>
+
+          {/* Interactive Federated Contribution Timeline */}
           <FederatedContributionTimeline
             experimentName={activeData.experiment_name}
             clients={activeData.clients.map((c) => c.client_id)}
@@ -169,171 +254,116 @@ export function ClientsPage() {
             rounds={activeRounds}
           />
 
-          {/* Required Visualizations Grid */}
+          {/* Interactive Distribution Charts */}
           <div className="grid gap-6 lg:grid-cols-2">
-            {/* 1. Client Dataset Distribution */}
-            <SwissPanel className="p-5">
+            <SurfacePanel className="p-5">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#171717]">Client Dataset Volume</h3>
-                <SplitTag split="Train Client Split" />
+                <h3 className="font-display text-sm font-bold text-white">
+                  Benign vs. Malicious Distribution
+                </h3>
+                <SplitBadge split="Train Client Split" />
               </div>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={volumeAndLabelData}>
-                    <CartesianGrid stroke="#E5E5E5" strokeDasharray="2 2" />
-                    <XAxis dataKey="client" stroke="#737373" fontSize={11} />
-                    <YAxis stroke="#737373" fontSize={11} />
+                    <CartesianGrid stroke="#1E2D47" strokeDasharray="3 3" />
+                    <XAxis dataKey="client" stroke="#94A3B8" fontSize={11} />
+                    <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #171717', fontSize: 12 }}
-                      formatter={(val: number) => val.toLocaleString()}
-                    />
-                    <Bar dataKey="TotalSamples" name="Training Samples" fill="#171717" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </SwissPanel>
-
-            {/* 2. Benign vs Malicious Distribution */}
-            <SwissPanel className="p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#171717]">Benign vs. Malicious Split</h3>
-                <SplitTag split="Train Client Split" />
-              </div>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={volumeAndLabelData}>
-                    <CartesianGrid stroke="#E5E5E5" strokeDasharray="2 2" />
-                    <XAxis dataKey="client" stroke="#737373" fontSize={11} />
-                    <YAxis stroke="#737373" fontSize={11} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #171717', fontSize: 12 }}
+                      contentStyle={{
+                        backgroundColor: '#080E1A',
+                        border: '1px solid #1E2D47',
+                        color: '#F1F5F9',
+                        fontSize: 12,
+                      }}
                       formatter={(val: number) => val.toLocaleString()}
                     />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="Benign" stackId="lbl" fill="#737373" />
-                    <Bar dataKey="Malicious" stackId="lbl" fill="#FF4F00" />
+                    <Bar dataKey="Benign" stackId="s" fill="#10B981" />
+                    <Bar dataKey="Malicious" stackId="s" fill="#F59E0B" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </SwissPanel>
+            </SurfacePanel>
 
-            {/* 3. Aggregation-Weight Comparison */}
-            <SwissPanel className="p-5">
+            <SurfacePanel className="p-5">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#171717]">FedAvg Aggregation Weights (%)</h3>
-                <span className="text-xs text-[#737373]">Proportional to sample count</span>
+                <h3 className="font-display text-sm font-bold text-white">
+                  FedAvg Aggregation Weights (%)
+                </h3>
+                <span className="font-mono text-[11px] text-obs-muted">Sample-count weighted</span>
               </div>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={volumeAndLabelData}>
-                    <CartesianGrid stroke="#E5E5E5" strokeDasharray="2 2" />
-                    <XAxis dataKey="client" stroke="#737373" fontSize={11} />
-                    <YAxis stroke="#737373" fontSize={11} unit="%" />
+                    <CartesianGrid stroke="#1E2D47" strokeDasharray="3 3" />
+                    <XAxis dataKey="client" stroke="#94A3B8" fontSize={11} />
+                    <YAxis stroke="#94A3B8" fontSize={11} unit="%" />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #171717', fontSize: 12 }}
+                      contentStyle={{
+                        backgroundColor: '#080E1A',
+                        border: '1px solid #1E2D47',
+                        color: '#F1F5F9',
+                        fontSize: 12,
+                      }}
                       formatter={(val: number) => `${val.toFixed(2)}%`}
                     />
-                    <Bar dataKey="WeightPct" name="Aggregation Weight %" fill="#FF4F00" />
+                    <Bar
+                      dataKey="WeightPct"
+                      name="Aggregation Weight %"
+                      fill="#22D3EE"
+                      radius={[3, 3, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </SwissPanel>
+            </SurfacePanel>
 
-            {/* 5. IID vs Non-IID Sample Count Comparison */}
-            <SwissPanel className="p-5">
+            <SurfacePanel className="p-5 lg:col-span-2">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#171717]">
-                  IID vs. Non-IID Dataset Size Comparison
+                <h3 className="font-display text-sm font-bold text-white">
+                  IID vs. Non-IID Client Dataset Volume Comparison
                 </h3>
-                <SplitTag split="Train Client Split" />
+                <SplitBadge split="Train Client Split" />
               </div>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={iidVsNonIidComparison}>
-                    <CartesianGrid stroke="#E5E5E5" strokeDasharray="2 2" />
-                    <XAxis dataKey="client" stroke="#737373" fontSize={11} />
-                    <YAxis stroke="#737373" fontSize={11} />
+                  <BarChart data={iidVsNonIidData}>
+                    <CartesianGrid stroke="#1E2D47" strokeDasharray="3 3" />
+                    <XAxis dataKey="client" stroke="#94A3B8" fontSize={11} />
+                    <YAxis stroke="#94A3B8" fontSize={11} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #171717', fontSize: 12 }}
+                      contentStyle={{
+                        backgroundColor: '#080E1A',
+                        border: '1px solid #1E2D47',
+                        color: '#F1F5F9',
+                        fontSize: 12,
+                      }}
                       formatter={(val: number) => val.toLocaleString()}
                     />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="IID_Samples" name="IID Samples" fill="#171717" />
-                    <Bar dataKey="NonIID_Samples" name="Non-IID Samples" fill="#FF4F00" />
+                    <Bar
+                      dataKey="IID_Samples"
+                      name="IID Samples"
+                      fill="#22D3EE"
+                      radius={[3, 3, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="NonIID_Samples"
+                      name="Non-IID Samples"
+                      fill="#F59E0B"
+                      radius={[3, 3, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </SwissPanel>
+            </SurfacePanel>
           </div>
-
-          {/* Comparative Five-Client Table */}
-          <SwissPanel className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
-              <h3 className="text-sm font-bold text-[#171717]">
-                Client Partition &amp; Participation Summary
-              </h3>
-              <span className="text-xs text-[#737373]">
-                Local training duration shown as recorded per client round if available
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-[#E5E5E5] text-left text-xs">
-                <thead className="bg-[#EFEFF1] font-semibold uppercase tracking-wider text-[#737373]">
-                  <tr>
-                    <th className="px-4 py-3">Client ID</th>
-                    <th className="px-3 py-3 text-right">Samples</th>
-                    <th className="px-3 py-3 text-right">Benign</th>
-                    <th className="px-3 py-3 text-right">Malicious</th>
-                    <th className="px-3 py-3 text-right">Malicious %</th>
-                    <th className="px-3 py-3 text-right">FedAvg Weight</th>
-                    <th className="px-3 py-3 text-right">Rounds</th>
-                    <th className="px-3 py-3 text-right">Mean Local Loss</th>
-                    <th className="px-4 py-3 text-right">Latest Local Duration</th>
-                  </tr>
-                </thead>
-                <tbody className="tabular divide-y divide-[#E5E5E5] bg-white">
-                  {activeData.clients.map((c) => {
-                    const malRatio =
-                      c.training_samples > 0 ? c.malicious_count / c.training_samples : 0
-                    const latestRoundRec = [...activeData.round_metrics]
-                      .reverse()
-                      .find((rm) => rm.client_id === c.client_id)
-                    return (
-                      <tr key={c.client_id} className="hover:bg-[#F7F7F8]">
-                        <td className="px-4 py-3 font-bold text-[#171717]">{c.client_id}</td>
-                        <td className="px-3 py-3 text-right font-semibold">
-                          {formatInt(c.training_samples)}
-                        </td>
-                        <td className="px-3 py-3 text-right text-[#737373]">
-                          {formatInt(c.benign_count)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-semibold text-[#FF4F00]">
-                          {formatInt(c.malicious_count)}
-                        </td>
-                        <td className="px-3 py-3 text-right">{formatPct(malRatio)}</td>
-                        <td className="px-3 py-3 text-right font-bold">
-                          {formatPct(c.latest_aggregation_weight)}
-                        </td>
-                        <td className="px-3 py-3 text-right">{c.rounds_participated}</td>
-                        <td className="px-3 py-3 text-right">{formatNum(c.mean_training_loss)}</td>
-                        <td className="px-4 py-3 text-right text-[#737373]">
-                          {latestRoundRec?.training_duration_seconds !== null &&
-                          latestRoundRec?.training_duration_seconds !== undefined
-                            ? formatDuration(latestRoundRec.training_duration_seconds)
-                            : 'Not recorded'}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </SwissPanel>
         </>
       ) : (
-        <SwissPanel className="p-8 text-center text-xs text-[#737373]">
+        <SurfacePanel className="p-8 text-center text-xs text-obs-muted">
           No multi-client federated experiments found.
-        </SwissPanel>
+        </SurfacePanel>
       )}
     </div>
   )
