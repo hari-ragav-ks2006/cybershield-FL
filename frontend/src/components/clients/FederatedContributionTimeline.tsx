@@ -51,12 +51,12 @@ export function FederatedContributionTimeline({
     return (
       <SurfacePanel className="p-6">
         <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-cs-forest" />
-          <h3 className="font-display text-base font-bold text-cs-charcoal">
+          <Layers className="h-4 w-4 text-ed-burgundy" />
+          <h3 className="font-display text-base font-bold text-ed-charcoal">
             Federated Contribution Timeline
           </h3>
         </div>
-        <p className="mt-2 text-xs text-cs-graphite">
+        <p className="mt-2 text-xs text-ed-ash">
           Per-round client contribution records are unavailable for {experimentName}.
         </p>
       </SurfacePanel>
@@ -71,36 +71,36 @@ export function FederatedContributionTimeline({
 
   return (
     <SurfacePanel className="p-6">
-      <div className="flex flex-col gap-3 border-b border-cs-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-ed-hairline pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Layers className="h-4 w-4 text-cs-forest" />
-            <h3 className="font-display text-lg font-bold text-cs-charcoal">
+            <Layers className="h-4 w-4 text-ed-burgundy" />
+            <h3 className="font-display text-lg font-bold text-ed-charcoal">
               Federated Contribution Timeline
             </h3>
             <SplitBadge split="Train Client Split" />
           </div>
-          <p className="text-xs text-cs-graphite">
+          <p className="text-xs text-ed-ash">
             Actual FedAvg weight share (<span className="font-mono">n_k / N</span>) and local
             training sample counts across rounds for{' '}
-            <span className="font-mono font-medium text-cs-charcoal">{experimentName}</span>. Select
-            any round column to inspect its per-client breakdown.
+            <span className="font-mono font-bold text-ed-charcoal">{experimentName}</span>. Select any
+            round column to inspect its per-client breakdown.
           </p>
         </div>
-        <div className="tabular font-mono text-xs font-medium text-cs-forest">
+        <div className="tabular font-mono text-xs font-bold text-ed-burgundy">
           {clients.length} clients × {trainingRounds.length} rounds
         </div>
       </div>
 
       {roundZero && (
-        <div className="mt-4 rounded-2xl border border-cs-border bg-cs-ivory px-4 py-2.5 text-xs text-cs-graphite">
-          <span className="font-semibold text-cs-charcoal">
+        <div className="mt-4 rounded-xl border border-ed-hairline bg-ed-alabaster px-4 py-2.5 text-xs text-ed-ash">
+          <span className="font-bold text-ed-charcoal">
             Round 0 (Pre-Training Initial Weights):
           </span>{' '}
           Global validation check prior to client updates (Val Loss{' '}
-          <span className="font-mono text-cs-charcoal">{formatNum(roundZero.validation_loss)}</span>
+          <span className="font-mono text-ed-charcoal">{formatNum(roundZero.validation_loss)}</span>
           , Val Accuracy{' '}
-          <span className="font-mono text-cs-charcoal">{formatPct(roundZero.accuracy)}</span>).
+          <span className="font-mono text-ed-charcoal">{formatPct(roundZero.accuracy)}</span>).
           Timeline below begins at active training Round 1.
         </div>
       )}
@@ -108,12 +108,12 @@ export function FederatedContributionTimeline({
       {/* Horizontal Scrollable Client x Round Matrix */}
       <div className="mt-4 overflow-x-auto">
         <div
-          className="grid min-w-[660px] gap-px overflow-hidden rounded-2xl border border-cs-border bg-cs-border"
+          className="grid min-w-[660px] gap-px overflow-hidden rounded-xl border border-ed-hairline bg-ed-hairline"
           style={{
             gridTemplateColumns: `120px repeat(${trainingRounds.length}, minmax(58px, 1fr))`,
           }}
         >
-          <div className="bg-cs-stone px-3 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-cs-graphite">
+          <div className="bg-ed-parchment px-3 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-ed-ash">
             Client
           </div>
           {trainingRounds.map((rNum) => {
@@ -123,10 +123,10 @@ export function FederatedContributionTimeline({
                 key={rNum}
                 type="button"
                 onClick={() => setSelectedRound(rNum)}
-                className={`tabular px-2 py-2.5 text-center font-mono text-[11px] font-semibold transition-colors ${
+                className={`tabular px-2 py-2.5 text-center font-mono text-[11px] font-bold transition-colors ${
                   isSelected
-                    ? 'bg-cs-lime text-cs-charcoal'
-                    : 'bg-cs-stone text-cs-graphite hover:bg-cs-ivory hover:text-cs-charcoal'
+                    ? 'bg-ed-burgundy text-ed-paper'
+                    : 'bg-ed-parchment text-ed-ash hover:bg-ed-alabaster hover:text-ed-charcoal'
                 }`}
               >
                 R{rNum}
@@ -136,7 +136,7 @@ export function FederatedContributionTimeline({
 
           {clients.map((clientId) => (
             <div key={clientId} className="contents">
-              <div className="bg-cs-paper px-3 py-3 font-mono text-xs font-semibold text-cs-charcoal">
+              <div className="bg-ed-paper px-3 py-3 font-mono text-xs font-bold text-ed-charcoal">
                 {clientId}
               </div>
               {trainingRounds.map((rNum) => {
@@ -157,26 +157,26 @@ export function FederatedContributionTimeline({
                         : `${clientId} · Round ${rNum}: no entry`
                     }
                     className={`group flex flex-col items-center justify-center px-1.5 py-2.5 transition-colors ${
-                      isSelected ? 'bg-cs-ivory ring-1 ring-inset ring-cs-forest/35' : 'bg-cs-paper'
+                      isSelected ? 'bg-ed-rosewash/60 ring-1 ring-inset ring-ed-burgundy/40' : 'bg-ed-paper'
                     }`}
                   >
                     {cell ? (
                       <>
-                        <span className="tabular font-mono text-[11px] font-medium text-cs-charcoal">
+                        <span className="tabular font-mono text-[11px] font-bold text-ed-charcoal">
                           {(cell.aggregation_weight * 100).toFixed(1)}%
                         </span>
-                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-cs-stone">
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-ed-parchment">
                           <div
                             className="h-full rounded-full transition-all"
                             style={{
                               width: `${Math.max(18, Math.round(intensity * 100))}%`,
-                              backgroundColor: isSelected ? '#C5ED70' : '#294B3A',
+                              backgroundColor: isSelected ? '#D96B38' : '#6B1D2F',
                             }}
                           />
                         </div>
                       </>
                     ) : (
-                      <span className="font-mono text-[10px] text-cs-graphite">—</span>
+                      <span className="font-mono text-[10px] text-ed-ash">—</span>
                     )}
                   </button>
                 )
@@ -188,37 +188,37 @@ export function FederatedContributionTimeline({
 
       {/* Selected Round Inspector Drawer */}
       {activeRound !== null && (
-        <div className="mt-5 rounded-2xl border border-cs-border bg-cs-ivory p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cs-border pb-3">
+        <div className="mt-5 rounded-xl border border-ed-hairline bg-ed-alabaster p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ed-hairline pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="rounded-full bg-cs-charcoal px-3 py-0.5 font-mono text-xs font-semibold text-cs-paper">
+              <span className="rounded-full bg-ed-burgundy px-3 py-0.5 font-mono text-xs font-bold text-ed-paper">
                 Round {activeRound} Inspector
               </span>
               <SplitBadge split="Validation Split" />
             </div>
             {activeRoundSummary && (
-              <div className="tabular flex flex-wrap gap-4 font-mono text-xs text-cs-graphite">
+              <div className="tabular flex flex-wrap gap-4 font-mono text-xs text-ed-ash">
                 <span>
                   Val Loss:{' '}
-                  <strong className="text-cs-charcoal">
+                  <strong className="text-ed-charcoal">
                     {formatNum(activeRoundSummary.validation_loss)}
                   </strong>
                 </span>
                 <span>
                   Val Acc:{' '}
-                  <strong className="text-cs-charcoal">
+                  <strong className="text-ed-charcoal">
                     {formatPct(activeRoundSummary.accuracy)}
                   </strong>
                 </span>
                 <span>
                   Val F1:{' '}
-                  <strong className="text-cs-forest">
+                  <strong className="text-ed-burgundy">
                     {formatPct(activeRoundSummary.f1_score)}
                   </strong>
                 </span>
                 <span>
                   Duration:{' '}
-                  <strong className="text-cs-charcoal">
+                  <strong className="text-ed-charcoal">
                     {formatDuration(activeRoundSummary.duration_seconds)}
                   </strong>
                 </span>
@@ -230,22 +230,22 @@ export function FederatedContributionTimeline({
             {activeRoundClients.map((c) => (
               <div
                 key={c.client_id}
-                className="rounded-xl border border-cs-border bg-cs-paper p-3 text-xs"
+                className="rounded-xl border border-ed-hairline bg-ed-paper p-3 text-xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-semibold text-cs-charcoal">{c.client_id}</span>
-                  <span className="tabular rounded-full bg-cs-stone px-2 py-0.5 font-mono text-[11px] font-medium text-cs-forest">
+                  <span className="font-mono font-bold text-ed-charcoal">{c.client_id}</span>
+                  <span className="tabular rounded-full bg-ed-rosewash px-2 py-0.5 font-mono text-[11px] font-bold text-ed-burgundy">
                     {formatPct(c.aggregation_weight)}
                   </span>
                 </div>
-                <div className="tabular mt-2 space-y-1 font-mono text-[11px] text-cs-graphite">
+                <div className="tabular mt-2 space-y-1 font-mono text-[11px] text-ed-ash">
                   <div className="flex justify-between">
                     <span>Samples</span>
-                    <span className="text-cs-charcoal">{formatInt(c.training_samples)}</span>
+                    <span className="text-ed-charcoal">{formatInt(c.training_samples)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Train Loss</span>
-                    <span className="text-cs-charcoal">{formatNum(c.training_loss)}</span>
+                    <span className="text-ed-charcoal">{formatNum(c.training_loss)}</span>
                   </div>
                 </div>
               </div>

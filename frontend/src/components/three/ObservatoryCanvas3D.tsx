@@ -5,8 +5,8 @@ import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import type { ClientNodeTelemetry, FlowPhaseId, ObservatorySceneProps } from './observatoryTypes'
 
-const RING_RADIUS = 3.25
-const PACKETS_PER_CLIENT = 7
+const RING_RADIUS = 3.35
+const PACKETS_PER_CLIENT = 8
 const TOTAL_PACKETS = 5 * PACKETS_PER_CLIENT
 
 function clientPosition(index: number, total: number): [number, number, number] {
@@ -14,15 +14,15 @@ function clientPosition(index: number, total: number): [number, number, number] 
   return [Math.cos(angle) * RING_RADIUS, 0, Math.sin(angle) * RING_RADIUS]
 }
 
-function ArchitecturalPlinthShader() {
+function AstrolabeHorizonShader() {
   const material = useMemo(() => {
     return new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       uniforms: {
         uTime: { value: 0 },
-        uInk: { value: new THREE.Color('#294B3A') },
-        uRing: { value: new THREE.Color('#B8ACD8') },
+        uBurgundy: { value: new THREE.Color('#6B1D2F') },
+        uBrass: { value: new THREE.Color('#A68446') },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -33,19 +33,28 @@ function ArchitecturalPlinthShader() {
       `,
       fragmentShader: `
         uniform float uTime;
-        uniform vec3 uInk;
-        uniform vec3 uRing;
+        uniform vec3 uBurgundy;
+        uniform vec3 uBrass;
         varying vec2 vUv;
         void main() {
           vec2 p = (vUv - 0.5) * 2.0;
           float r = length(p);
-          float outer = smoothstep(0.012, 0.0, abs(r - 0.72));
-          float mid = smoothstep(0.01, 0.0, abs(r - 0.48));
-          float inner = smoothstep(0.01, 0.0, abs(r - 0.22));
-          float pulse = smoothstep(0.035, 0.0, abs(r - fract(uTime * 0.16) * 0.8)) * 0.25;
-          float fade = clamp(1.0 - r * 1.08, 0.0, 1.0);
-          vec3 col = mix(uInk, uRing, smoothstep(0.25, 0.55, r));
-          float alpha = (outer * 0.22 + mid * 0.18 + inner * 0.25 + pulse) * fade;
+          float angle = atan(p.y, p.x);
+
+          // Concentric astrolabe calibration circles
+          float cOuter = smoothstep(0.01, 0.0, abs(r - 0.78));
+          float cMid = smoothstep(0.008, 0.0, abs(r - 0.55));
+          float cInner = smoothstep(0.009, 0.0, abs(r - 0.28));
+
+          // Azimuth degree ticks (every 30 deg = 12 radials)
+          float ticks = smoothstep(0.018, 0.0, abs(sin(angle * 6.0))) * step(0.52, r) * step(r, 0.80);
+
+          // Slow calibrated telemetry radar sweep wave
+          float wave = smoothstep(0.04, 0.0, abs(r - fract(uTime * 0.14) * 0.82)) * 0.22;
+          float fade = clamp(1.0 - r * 1.06, 0.0, 1.0);
+
+          vec3 col = mix(uBrass, uBurgundy, smoothstep(0.28, 0.75, r));
+          float alpha = (cOuter * 0.28 + cMid * 0.20 + cInner * 0.30 + ticks * 0.18 + wave) * fade;
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -63,19 +72,19 @@ function ArchitecturalPlinthShader() {
   })
 
   return (
-    <group position={[0, -0.42, 0]}>
+    <group position={[0, -0.45, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[5.4, 64]} />
-        <meshStandardMaterial color="#F4F1E9" roughness={0.92} metalness={0.04} />
+        <circleGeometry args={[5.6, 64]} />
+        <meshStandardMaterial color="#F6F3EC" roughness={0.9} metalness={0.05} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} material={material}>
-        <planeGeometry args={[11, 11]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} material={material}>
+        <planeGeometry args={[11.2, 11.2]} />
       </mesh>
     </group>
   )
 }
 
-function CoordinatorSculpture({
+function AstrolabeCoordinatorCore({
   flowPhase,
   reducedMotion,
   isPlaying,
@@ -86,78 +95,106 @@ function CoordinatorSculpture({
   isPlaying: boolean
   scrollProgress?: number
 }) {
-  const monolithRef = useRef<THREE.Group>(null)
-  const brassRingRef = useRef<THREE.Mesh>(null)
-  const lavenderRingRef = useRef<THREE.Mesh>(null)
+  const coreGroupRef = useRef<THREE.Group>(null)
+  const outerRingRef = useRef<THREE.Mesh>(null)
+  const eclipticRingRef = useRef<THREE.Mesh>(null)
+  const meridianRingRef = useRef<THREE.Mesh>(null)
+  const innerOctaRef = useRef<THREE.Mesh>(null)
 
   useFrame(({ clock }, delta) => {
     if (reducedMotion || !isPlaying) return
     const dt = Math.min(delta, 0.05)
-    const speedMult = flowPhase === 'aggregation' ? 1.85 : 0.75
-    if (monolithRef.current) {
-      monolithRef.current.rotation.y += dt * 0.35 * speedMult
-      monolithRef.current.position.y =
-        0.58 + Math.sin(clock.elapsedTime * 1.3) * 0.045 + scrollProgress * 0.15
+    const speedMult =
+      flowPhase === 'aggregation' ? 2.25 : flowPhase === 'broadcast' ? 1.35 : 0.7
+
+    if (coreGroupRef.current) {
+      coreGroupRef.current.position.y =
+        0.72 + Math.sin(clock.elapsedTime * 1.15) * 0.04 + scrollProgress * 0.16
     }
-    if (brassRingRef.current) {
-      brassRingRef.current.rotation.z += dt * 0.45 * speedMult
+    if (outerRingRef.current) {
+      outerRingRef.current.rotation.y += dt * 0.32 * speedMult
     }
-    if (lavenderRingRef.current) {
-      lavenderRingRef.current.rotation.x -= dt * 0.32 * speedMult
+    if (eclipticRingRef.current) {
+      eclipticRingRef.current.rotation.z += dt * 0.48 * speedMult
+      eclipticRingRef.current.rotation.x += dt * 0.18 * speedMult
+    }
+    if (meridianRingRef.current) {
+      meridianRingRef.current.rotation.y -= dt * 0.56 * speedMult
+    }
+    if (innerOctaRef.current) {
+      innerOctaRef.current.rotation.y += dt * 0.65 * speedMult
+      innerOctaRef.current.rotation.z += dt * 0.25 * speedMult
     }
   })
 
-  const crownColor =
-    flowPhase === 'broadcast'
-      ? '#C5ED70'
-      : flowPhase === 'aggregation'
-        ? '#B8ACD8'
-        : '#C9A962'
+  const coreEmissive =
+    flowPhase === 'aggregation'
+      ? '#D96B38'
+      : flowPhase === 'broadcast'
+        ? '#A68446'
+        : '#6B1D2F'
 
   return (
     <group>
-      {/* Plinth pedestal */}
-      <mesh position={[0, -0.25, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.92, 1.05, 0.3, 32]} />
-        <meshStandardMaterial color="#202522" roughness={0.65} metalness={0.18} />
+      {/* Heavy Astrolabe Base Pedestal */}
+      <mesh position={[0, -0.26, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.88, 1.08, 0.34, 32]} />
+        <meshStandardMaterial color="#1C1C1E" roughness={0.55} metalness={0.32} />
+      </mesh>
+      <mesh position={[0, -0.07, 0]} castShadow>
+        <cylinderGeometry args={[0.62, 0.72, 0.06, 32]} />
+        <meshStandardMaterial color="#A68446" roughness={0.3} metalness={0.82} />
       </mesh>
 
-      {/* Main Sculptural Coordinator Monolith */}
-      <group ref={monolithRef} position={[0, 0.58, 0]}>
-        <mesh castShadow receiveShadow>
-          <cylinderGeometry args={[0.48, 0.58, 1.35, 8]} />
-          <meshStandardMaterial color="#294B3A" roughness={0.44} metalness={0.22} />
+      {/* Suspended 3-Gimbal Architectural Astrolabe Assembly */}
+      <group ref={coreGroupRef} position={[0, 0.72, 0]}>
+        {/* 1. Outer Celestial Equator Brass Ring */}
+        <mesh ref={outerRingRef} rotation={[Math.PI / 2 - 0.18, 0.2, 0]} castShadow>
+          <torusGeometry args={[1.28, 0.032, 16, 80]} />
+          <meshStandardMaterial color="#A68446" roughness={0.25} metalness={0.84} />
         </mesh>
 
-        {/* Electric Lime Precision Cap */}
-        <mesh position={[0, 0.74, 0]} castShadow>
-          <cylinderGeometry args={[0.38, 0.48, 0.14, 8]} />
+        {/* 2. Tilted Charcoal Ecliptic Ring */}
+        <mesh ref={eclipticRingRef} rotation={[Math.PI / 3.1, 0.45, 0.3]} castShadow>
+          <torusGeometry args={[1.05, 0.026, 16, 72]} />
+          <meshStandardMaterial color="#1C1C1E" roughness={0.42} metalness={0.62} />
+        </mesh>
+
+        {/* 3. Inner Burgundy Meridian Ring */}
+        <mesh ref={meridianRingRef} rotation={[Math.PI / 2.2, -0.5, 0.75]} castShadow>
+          <torusGeometry args={[0.82, 0.024, 16, 64]} />
           <meshStandardMaterial
-            color={crownColor}
-            emissive="#C5ED70"
-            emissiveIntensity={flowPhase === 'aggregation' ? 0.28 : 0.12}
-            roughness={0.32}
-            metalness={0.35}
+            color="#6B1D2F"
+            emissive="#6B1D2F"
+            emissiveIntensity={flowPhase === 'aggregation' ? 0.35 : 0.12}
+            roughness={0.36}
+            metalness={0.45}
           />
         </mesh>
 
-        {/* Outer Brushed Brass Gimbal Ring */}
-        <mesh ref={brassRingRef} rotation={[Math.PI / 2.6, 0.35, 0]}>
-          <torusGeometry args={[0.92, 0.025, 16, 72]} />
-          <meshStandardMaterial color="#C9A962" roughness={0.28} metalness={0.78} />
+        {/* 4. Central Polyhedral FedAvg Core */}
+        <mesh ref={innerOctaRef} castShadow>
+          <octahedronGeometry args={[0.46, 0]} />
+          <meshStandardMaterial
+            color="#6B1D2F"
+            emissive={coreEmissive}
+            emissiveIntensity={flowPhase === 'aggregation' ? 0.58 : 0.22}
+            roughness={0.32}
+            metalness={0.5}
+          />
         </mesh>
 
-        {/* Muted Lavender Equatorial Ring */}
-        <mesh ref={lavenderRingRef} rotation={[Math.PI / 3.4, -0.45, 0.5]}>
-          <torusGeometry args={[1.12, 0.018, 14, 72]} />
-          <meshStandardMaterial color="#B8ACD8" roughness={0.42} metalness={0.45} />
+        {/* Precision Meridian Wire Shell */}
+        <mesh rotation={[0.4, 0.6, 0]}>
+          <icosahedronGeometry args={[0.56, 1]} />
+          <meshBasicMaterial color="#A68446" wireframe transparent opacity={0.35} />
         </mesh>
       </group>
     </group>
   )
 }
 
-function ClientMonolith({
+function ClientAzimuthStation({
   node,
   position,
   isSelected,
@@ -178,44 +215,47 @@ function ClientMonolith({
   onSelect: () => void
   onHover: (hovered: boolean) => void
 }) {
-  const pillarRef = useRef<THREE.Group>(null)
+  const rotorRef = useRef<THREE.Group>(null)
   const heightScale = Math.max(0.75, Math.min(1.55, 0.68 + node.aggregationWeight * 2.2))
 
   const malRatio =
     node.trainingSamples > 0 ? node.maliciousCount / node.trainingSamples : 0.25
-  const isSkewed = malRatio > 0.35
+  const isHighSkew = malRatio > 0.35
 
-  const capColor = isSelected ? '#C5ED70' : isSkewed ? '#E98262' : '#B8ACD8'
-  const pillarBodyColor = isSelected ? '#294B3A' : isHovered ? '#202522' : '#303632'
+  const capColor = isSelected ? '#6B1D2F' : isHighSkew ? '#D96B38' : '#A68446'
+  const columnColor = isSelected ? '#1C1C1E' : isHovered ? '#2E2D2A' : '#3A3834'
 
-  useFrame(({ clock }) => {
-    if (!pillarRef.current) return
+  useFrame(({ clock }, delta) => {
+    if (!rotorRef.current) return
     if (reducedMotion || !isPlaying) {
-      pillarRef.current.position.y = isHovered || isSelected ? 0.12 : 0
+      rotorRef.current.position.y = isHovered || isSelected ? 0.12 : 0
       return
     }
-    const offset = node.clientId.charCodeAt(node.clientId.length - 1) * 0.9
-    const activePulse = flowPhase === 'local_training' ? 0.055 : 0.025
-    pillarRef.current.position.y =
+    const offset = node.clientId.charCodeAt(node.clientId.length - 1) * 1.1
+    const amplitude = flowPhase === 'local_training' ? 0.065 : 0.025
+    rotorRef.current.position.y =
       (isHovered || isSelected ? 0.12 : 0) +
-      Math.sin(clock.elapsedTime * 1.9 + offset) * activePulse
+      Math.sin(clock.elapsedTime * 2.0 + offset) * amplitude
+    if (flowPhase === 'local_training') {
+      rotorRef.current.rotation.y += Math.min(delta, 0.05) * 0.6
+    }
   })
 
   return (
     <group position={position}>
-      {/* Floor Shadowed Footing Pad */}
-      <mesh position={[0, -0.36, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <ringGeometry args={[0.42, 0.54, 32]} />
+      {/* Brass Floor Azimuth Marker */}
+      <mesh position={[0, -0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.42, 0.56, 32]} />
         <meshBasicMaterial
-          color={isSelected ? '#294B3A' : '#D7D3C9'}
+          color={isSelected ? '#6B1D2F' : '#A68446'}
           transparent
-          opacity={isSelected ? 0.9 : 0.65}
+          opacity={isSelected ? 0.92 : 0.55}
           side={THREE.DoubleSide}
         />
       </mesh>
 
       <group
-        ref={pillarRef}
+        ref={rotorRef}
         onClick={(e) => {
           e.stopPropagation()
           onSelect()
@@ -231,21 +271,27 @@ function ClientMonolith({
           onHover(false)
         }}
       >
-        {/* Stepped Architectural Ceramic/Charcoal Block */}
-        <mesh position={[0, (0.68 * heightScale) / 2 - 0.34, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.32, 0.38, 0.68 * heightScale, 6]} />
-          <meshStandardMaterial color={pillarBodyColor} roughness={0.5} metalness={0.18} />
+        {/* Architectural Charcoal Sextant Pillar */}
+        <mesh position={[0, (0.68 * heightScale) / 2 - 0.36, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.36, 0.68 * heightScale, 8]} />
+          <meshStandardMaterial color={columnColor} roughness={0.48} metalness={0.28} />
         </mesh>
 
-        {/* Top Indicator Crown */}
-        <mesh position={[0, 0.68 * heightScale - 0.3, 0]} castShadow>
-          <cylinderGeometry args={[0.25, 0.32, 0.09, 6]} />
+        {/* Brass Collar */}
+        <mesh position={[0, 0.68 * heightScale - 0.34, 0]} castShadow>
+          <cylinderGeometry args={[0.31, 0.31, 0.05, 16]} />
+          <meshStandardMaterial color="#A68446" roughness={0.28} metalness={0.82} />
+        </mesh>
+
+        {/* Burgundy / Muted Orange Telemetry Beacon Cap */}
+        <mesh position={[0, 0.68 * heightScale - 0.25, 0]} castShadow>
+          <cylinderGeometry args={[0.2, 0.26, 0.1, 8]} />
           <meshStandardMaterial
             color={capColor}
-            emissive={isSelected ? '#C5ED70' : '#000000'}
-            emissiveIntensity={isSelected ? 0.25 : 0}
+            emissive={isSelected ? '#6B1D2F' : isHighSkew ? '#D96B38' : '#000000'}
+            emissiveIntensity={isSelected ? 0.35 : isHighSkew ? 0.22 : 0}
             roughness={0.35}
-            metalness={0.28}
+            metalness={0.32}
           />
         </mesh>
 
@@ -256,9 +302,9 @@ function ClientMonolith({
             distanceFactor={9}
             style={{ pointerEvents: 'none' }}
           >
-            <div className="whitespace-nowrap rounded-full border border-cs-border bg-cs-paper/95 px-2.5 py-1 font-mono text-[10px] font-semibold text-cs-charcoal shadow-soft">
+            <div className="whitespace-nowrap rounded-full border border-ed-hairline bg-ed-paper/95 px-2.5 py-1 font-mono text-[10px] font-bold text-ed-charcoal shadow-plate">
               <span>{node.clientId}</span>
-              <span className="ml-1.5 text-cs-forest">
+              <span className="ml-1.5 text-ed-burgundy">
                 {(node.aggregationWeight * 100).toFixed(1)}%
               </span>
             </div>
@@ -269,7 +315,7 @@ function ClientMonolith({
   )
 }
 
-function ConduitNetwork({
+function MeridianConduits({
   nodes,
   selectedClientId,
   flowPhase,
@@ -289,9 +335,9 @@ function ConduitNetwork({
   const curves = useMemo(() => {
     return nodes.map((_, idx) => {
       const [px, py, pz] = clientPosition(idx, nodes.length)
-      const start = new THREE.Vector3(px, py + 0.15, pz)
-      const mid = new THREE.Vector3(px * 0.5, 1.1, pz * 0.5)
-      const end = new THREE.Vector3(0, 0.62, 0)
+      const start = new THREE.Vector3(px, py + 0.16, pz)
+      const mid = new THREE.Vector3(px * 0.48, 1.38, pz * 0.48)
+      const end = new THREE.Vector3(0, 0.72, 0)
       return new THREE.QuadraticBezierCurve3(start, mid, end)
     })
   }, [nodes])
@@ -305,9 +351,10 @@ function ConduitNetwork({
   useFrame((_, delta) => {
     const inst = meshRef.current
     if (!inst) return
-    const active = isPlaying && !reducedMotion && (flowPhase === 'upload' || flowPhase === 'broadcast')
+    const transmitting = flowPhase === 'upload' || flowPhase === 'broadcast'
+    const active = isPlaying && !reducedMotion && transmitting
     const direction = flowPhase === 'broadcast' ? -1 : 1
-    const speed = flowPhase === 'broadcast' ? 0.42 : 0.34
+    const speed = flowPhase === 'broadcast' ? 0.44 : 0.36
     const dt = Math.min(delta, 0.05)
 
     for (let c = 0; c < Math.min(curves.length, 5); c++) {
@@ -322,7 +369,7 @@ function ConduitNetwork({
         }
         const pt = curve.getPointAt(progressRef.current[idx])
         dummy.position.copy(pt)
-        const s = active ? 0.068 : 0.04
+        const s = transmitting ? (active ? 0.068 : 0.045) : 0.001
         dummy.scale.setScalar(s)
         dummy.updateMatrix()
         inst.setMatrixAt(idx, dummy.matrix)
@@ -336,21 +383,21 @@ function ConduitNetwork({
       {curves.map((curve, idx) => {
         const node = nodes[idx]
         const isSelected = node?.clientId === selectedClientId
-        const pts = curve.getPoints(28).map((v) => [v.x, v.y, v.z] as [number, number, number])
+        const pts = curve.getPoints(32).map((v) => [v.x, v.y, v.z] as [number, number, number])
         return (
           <Line
             key={node?.clientId ?? idx}
             points={pts}
             color={
               isSelected
-                ? '#294B3A'
+                ? '#6B1D2F'
                 : flowPhase === 'broadcast'
-                  ? '#C5ED70'
-                  : '#B8ACD8'
+                  ? '#A68446'
+                  : '#D96B38'
             }
-            lineWidth={isSelected ? 2.4 : 1.3}
+            lineWidth={isSelected ? 2.5 : 1.35}
             transparent
-            opacity={isSelected ? 0.95 : 0.6}
+            opacity={isSelected ? 0.95 : 0.58}
           />
         )
       })}
@@ -358,9 +405,11 @@ function ConduitNetwork({
       <instancedMesh ref={meshRef} args={[undefined, undefined, TOTAL_PACKETS]}>
         <sphereGeometry args={[1, 10, 10]} />
         <meshStandardMaterial
-          color={flowPhase === 'broadcast' ? '#C5ED70' : '#E98262'}
-          roughness={0.28}
-          metalness={0.45}
+          color={flowPhase === 'broadcast' ? '#6B1D2F' : '#D96B38'}
+          emissive={flowPhase === 'broadcast' ? '#6B1D2F' : '#D96B38'}
+          emissiveIntensity={0.28}
+          roughness={0.25}
+          metalness={0.62}
         />
       </instancedMesh>
     </group>
@@ -383,17 +432,17 @@ function CameraController({
 
   useEffect(() => {
     const basePos: [number, number, number] =
-      variant === 'hero' ? [0, 3.8, 7.6] : [0, 4.1, 7.2]
+      variant === 'hero' ? [0, 3.9, 7.9] : [0, 4.2, 7.4]
     camera.position.set(...basePos)
     if (controlsRef.current) {
-      controlsRef.current.target.set(0, 0.25, 0)
+      controlsRef.current.target.set(0, 0.3, 0)
       controlsRef.current.update()
     }
   }, [resetSignal, camera, variant])
 
   useFrame(() => {
     if (variant === 'hero' && !reducedMotion) {
-      camera.position.y = 3.8 - scrollProgress * 0.85
+      camera.position.y = 3.9 - scrollProgress * 0.9
     }
   })
 
@@ -404,12 +453,12 @@ function CameraController({
       dampingFactor={0.08}
       enablePan={false}
       enableZoom={variant === 'observatory'}
-      minDistance={4.2}
+      minDistance={4.4}
       maxDistance={11.5}
       minPolarAngle={0.35}
       maxPolarAngle={Math.PI / 2 - 0.12}
       autoRotate={variant === 'hero' && !reducedMotion}
-      autoRotateSpeed={0.55}
+      autoRotateSpeed={0.5}
     />
   )
 }
@@ -433,29 +482,29 @@ export default function ObservatoryCanvas3D({
       shadows
       dpr={[1, 2]}
       frameloop={isVisible ? 'always' : 'demand'}
-      camera={{ position: variant === 'hero' ? [0, 3.8, 7.6] : [0, 4.1, 7.2], fov: 40 }}
+      camera={{ position: variant === 'hero' ? [0, 3.9, 7.9] : [0, 4.2, 7.4], fov: 40 }}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
-      aria-label="3D Architectural Federated Learning Observatory"
+      aria-label="3D Architectural Astrolabe Federated Learning Observatory"
     >
-      <color attach="background" args={['#E8E4DA']} />
-      <fog attach="fog" args={['#E8E4DA', 11, 22]} />
+      <color attach="background" args={['#EDE7DC']} />
+      <fog attach="fog" args={['#EDE7DC', 11.5, 22]} />
 
-      {/* Warm Studio Daylight Lighting Rig */}
-      <ambientLight intensity={0.72} color="#FAF8F3" />
-      <hemisphereLight args={['#FAF8F3', '#D7D3C9', 0.55]} />
+      {/* Warm Observatory Studio Lighting */}
+      <ambientLight intensity={0.75} color="#FCFBF8" />
+      <hemisphereLight args={['#FCFBF8', '#D8D1C5', 0.6]} />
       <directionalLight
         position={[6, 9, 5]}
-        intensity={1.25}
+        intensity={1.3}
         color="#FFFDF8"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
-      <directionalLight position={[-5, 4, -5]} intensity={0.42} color="#B8ACD8" />
+      <directionalLight position={[-5, 4, -5]} intensity={0.45} color="#D96B38" />
 
-      <ArchitecturalPlinthShader />
+      <AstrolabeHorizonShader />
 
-      <CoordinatorSculpture
+      <AstrolabeCoordinatorCore
         flowPhase={flowPhase}
         reducedMotion={reducedMotion}
         isPlaying={isPlaying}
@@ -463,7 +512,7 @@ export default function ObservatoryCanvas3D({
       />
 
       {nodes.slice(0, 5).map((node, idx) => (
-        <ClientMonolith
+        <ClientAzimuthStation
           key={node.clientId}
           node={node}
           position={clientPosition(idx, Math.min(nodes.length, 5))}
@@ -477,7 +526,7 @@ export default function ObservatoryCanvas3D({
         />
       ))}
 
-      <ConduitNetwork
+      <MeridianConduits
         nodes={nodes.slice(0, 5)}
         selectedClientId={selectedClientId}
         flowPhase={flowPhase}

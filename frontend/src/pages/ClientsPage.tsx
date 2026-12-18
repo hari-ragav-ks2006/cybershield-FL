@@ -30,12 +30,13 @@ import { FederatedContributionTimeline } from '../components/clients/FederatedCo
 import { FederatedObservatory } from '../components/three/FederatedObservatory'
 
 const CHART_TOOLTIP_STYLE = {
-  backgroundColor: '#FAF8F3',
-  border: '1px solid #D7D3C9',
-  borderRadius: '14px',
-  color: '#202522',
+  backgroundColor: '#FCFBF8',
+  border: '1px solid #D8D1C5',
+  borderRadius: '12px',
+  color: '#1C1C1E',
   fontSize: 12,
-  boxShadow: '0 8px 24px -10px rgba(32, 37, 34, 0.14)',
+  fontFamily: 'Space Mono, monospace',
+  boxShadow: '0 8px 24px -10px rgba(28, 28, 30, 0.14)',
 }
 
 export function ClientsPage() {
@@ -130,20 +131,21 @@ export function ClientsPage() {
     <div className="space-y-8">
       <PageHeroHeader
         eyebrow="03 · Federated Client Analysis"
-        title="Five-Organization Data Heterogeneity"
+        title="Five-Organization"
+        serifAccent="Data Heterogeneity"
         subtitle="Explore how sample volumes, attack imbalances, and sample-count FedAvg weights differ between IID and Non-IID partitions."
         action={
           federatedExperiments.length > 0 ? (
-            <div className="inline-flex rounded-full border border-cs-border bg-cs-stone p-1">
+            <div className="inline-flex rounded-full border border-ed-hairline bg-ed-parchment p-1">
               {federatedExperiments.map((exp) => (
                 <button
                   key={exp.id}
                   type="button"
                   onClick={() => setSelectedId(exp.id)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
                     selectedId === exp.id
-                      ? 'bg-cs-charcoal text-cs-paper'
-                      : 'text-cs-graphite hover:text-cs-charcoal'
+                      ? 'bg-ed-burgundy text-ed-paper'
+                      : 'text-ed-ash hover:text-ed-charcoal'
                   }`}
                 >
                   {formatTypeLabel(exp.experiment_type)}
@@ -170,25 +172,25 @@ export function ClientsPage() {
           />
 
           <SurfacePanel className="p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cs-border pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ed-hairline pb-3">
               <div className="flex items-center gap-2.5">
-                <h2 className="font-display text-base font-bold text-cs-charcoal">
+                <h2 className="font-display text-base font-bold text-ed-charcoal">
                   {activeData.experiment_name}
                 </h2>
                 <RegimeBadge experimentType={activeData.experiment_type} />
               </div>
               <SplitBadge split="Train Client Split" />
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-cs-graphite">
-              <strong className="text-cs-charcoal">IID Partitioning:</strong> Balanced slices
+            <p className="mt-3 text-xs leading-relaxed text-ed-ink">
+              <strong className="text-ed-charcoal">IID Partitioning:</strong> Balanced slices
               (~309,671 rows each, 27.18% malicious), yielding uniform 20.00% FedAvg weights.{' '}
-              <strong className="text-cs-charcoal">Non-IID Partitioning:</strong> Intentionally
+              <strong className="text-ed-charcoal">Non-IID Partitioning:</strong> Intentionally
               skewed across organizations (112,138 to 824,662 rows; 10.98% to 77.21% malicious) to
               test realistic attack heterogeneity. Because FedAvg weights clients by sample count,{' '}
-              <span className="font-mono font-medium text-cs-charcoal">client_1</span> carries
-              53.26% aggregation influence in the Non-IID run. Note: per-client attack-category
-              breakdowns remain local to preprocessing metadata and are not exposed by backend
-              client metrics endpoints.
+              <span className="font-mono font-bold text-ed-burgundy">client_1</span> carries 53.26%
+              aggregation influence in the Non-IID run. Note: per-client attack-category breakdowns
+              remain local to preprocessing metadata and are not exposed by backend client metrics
+              endpoints.
             </p>
           </SurfacePanel>
 
@@ -201,35 +203,35 @@ export function ClientsPage() {
                 .find((m) => m.client_id === c.client_id)
               return (
                 <SurfacePanel key={c.client_id} className="p-4">
-                  <div className="flex items-center justify-between border-b border-cs-border pb-2.5">
-                    <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-cs-charcoal">
-                      <Server className="h-3.5 w-3.5 text-cs-forest" />
+                  <div className="flex items-center justify-between border-b border-ed-hairline pb-2.5">
+                    <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-ed-charcoal">
+                      <Server className="h-3.5 w-3.5 text-ed-burgundy" />
                       {c.client_id}
                     </span>
-                    <span className="tabular rounded-full bg-cs-lime px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cs-charcoal">
+                    <span className="tabular rounded-full bg-ed-rosewash px-2.5 py-0.5 font-mono text-[11px] font-bold text-ed-burgundy">
                       {formatPct(c.latest_aggregation_weight)}
                     </span>
                   </div>
                   <dl className="tabular mt-3 space-y-1.5 font-mono text-xs">
                     <div className="flex justify-between">
-                      <dt className="font-sans text-cs-graphite">Samples</dt>
-                      <dd className="font-semibold text-cs-charcoal">{formatInt(c.training_samples)}</dd>
+                      <dt className="font-sans text-ed-ash">Samples</dt>
+                      <dd className="font-bold text-ed-charcoal">{formatInt(c.training_samples)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="font-sans text-cs-graphite">Benign</dt>
-                      <dd className="text-cs-forest">{formatInt(c.benign_count)}</dd>
+                      <dt className="font-sans text-ed-ash">Benign</dt>
+                      <dd className="text-ed-sage">{formatInt(c.benign_count)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="font-sans text-cs-graphite">Malicious</dt>
-                      <dd className="text-cs-persimmon">{formatInt(c.malicious_count)}</dd>
+                      <dt className="font-sans text-ed-ash">Malicious</dt>
+                      <dd className="text-ed-orange">{formatInt(c.malicious_count)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="font-sans text-cs-graphite">Mean Loss</dt>
-                      <dd className="text-cs-charcoal">{formatNum(c.mean_training_loss)}</dd>
+                      <dt className="font-sans text-ed-ash">Mean Loss</dt>
+                      <dd className="text-ed-charcoal">{formatNum(c.mean_training_loss)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="font-sans text-cs-graphite">Duration</dt>
-                      <dd className="text-cs-graphite">
+                      <dt className="font-sans text-ed-ash">Duration</dt>
+                      <dd className="text-ed-ash">
                         {latestRec?.training_duration_seconds !== null &&
                         latestRec?.training_duration_seconds !== undefined
                           ? formatDuration(latestRec.training_duration_seconds)
@@ -238,13 +240,13 @@ export function ClientsPage() {
                     </div>
                   </dl>
                   <div className="mt-3">
-                    <div className="mb-1 flex justify-between font-mono text-[10px] text-cs-graphite">
+                    <div className="mb-1 flex justify-between font-mono text-[10px] text-ed-ash">
                       <span>Malicious Share</span>
                       <span>{(malRatio * 100).toFixed(1)}%</span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-cs-stone">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-ed-parchment">
                       <div
-                        className="h-full rounded-full bg-cs-persimmon"
+                        className="h-full rounded-full bg-ed-orange"
                         style={{ width: `${Math.min(100, Math.max(0, malRatio * 100))}%` }}
                       />
                     </div>
@@ -265,7 +267,7 @@ export function ClientsPage() {
           <div className="grid gap-6 lg:grid-cols-2">
             <SurfacePanel className="p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-cs-charcoal">
+                <h3 className="font-display text-base font-bold text-ed-charcoal">
                   Benign vs. Malicious Distribution
                 </h3>
                 <SplitBadge split="Train Client Split" />
@@ -273,13 +275,13 @@ export function ClientsPage() {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={volumeAndLabelData}>
-                    <CartesianGrid stroke="#D7D3C9" strokeDasharray="3 3" />
-                    <XAxis dataKey="client" stroke="#70766F" fontSize={11} />
-                    <YAxis stroke="#70766F" fontSize={11} />
+                    <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
+                    <XAxis dataKey="client" stroke="#68645E" fontSize={11} />
+                    <YAxis stroke="#68645E" fontSize={11} />
                     <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => val.toLocaleString()} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="Benign" stackId="s" fill="#294B3A" />
-                    <Bar dataKey="Malicious" stackId="s" fill="#E98262" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="Benign" stackId="s" fill="#1C1C1E" />
+                    <Bar dataKey="Malicious" stackId="s" fill="#D96B38" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -287,22 +289,22 @@ export function ClientsPage() {
 
             <SurfacePanel className="p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-cs-charcoal">
+                <h3 className="font-display text-base font-bold text-ed-charcoal">
                   FedAvg Aggregation Weights (%)
                 </h3>
-                <span className="font-mono text-[11px] text-cs-graphite">Sample-count weighted</span>
+                <span className="font-mono text-[11px] text-ed-ash">Sample-count weighted</span>
               </div>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={volumeAndLabelData}>
-                    <CartesianGrid stroke="#D7D3C9" strokeDasharray="3 3" />
-                    <XAxis dataKey="client" stroke="#70766F" fontSize={11} />
-                    <YAxis stroke="#70766F" fontSize={11} unit="%" />
+                    <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
+                    <XAxis dataKey="client" stroke="#68645E" fontSize={11} />
+                    <YAxis stroke="#68645E" fontSize={11} unit="%" />
                     <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => `${val.toFixed(2)}%`} />
                     <Bar
                       dataKey="WeightPct"
                       name="Aggregation Weight %"
-                      fill="#294B3A"
+                      fill="#6B1D2F"
                       radius={[6, 6, 0, 0]}
                     />
                   </BarChart>
@@ -312,7 +314,7 @@ export function ClientsPage() {
 
             <SurfacePanel className="p-6 lg:col-span-2">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-cs-charcoal">
+                <h3 className="font-display text-base font-bold text-ed-charcoal">
                   IID vs. Non-IID Client Dataset Volume Comparison
                 </h3>
                 <SplitBadge split="Train Client Split" />
@@ -320,21 +322,21 @@ export function ClientsPage() {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={iidVsNonIidData}>
-                    <CartesianGrid stroke="#D7D3C9" strokeDasharray="3 3" />
-                    <XAxis dataKey="client" stroke="#70766F" fontSize={11} />
-                    <YAxis stroke="#70766F" fontSize={11} />
+                    <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
+                    <XAxis dataKey="client" stroke="#68645E" fontSize={11} />
+                    <YAxis stroke="#68645E" fontSize={11} />
                     <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => val.toLocaleString()} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar
                       dataKey="IID_Samples"
                       name="IID Samples"
-                      fill="#B8ACD8"
+                      fill="#6B1D2F"
                       radius={[6, 6, 0, 0]}
                     />
                     <Bar
                       dataKey="NonIID_Samples"
                       name="Non-IID Samples"
-                      fill="#E98262"
+                      fill="#D96B38"
                       radius={[6, 6, 0, 0]}
                     />
                   </BarChart>
@@ -344,7 +346,7 @@ export function ClientsPage() {
           </div>
         </>
       ) : (
-        <SurfacePanel className="p-8 text-center text-xs text-cs-graphite">
+        <SurfacePanel className="p-8 text-center text-xs text-ed-ash">
           No multi-client federated experiments found.
         </SurfacePanel>
       )}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "metadata": {
+    "project": "CyberShield FL",
+    "direction": "Concept C (Bold Editorial Cybersecurity) x Concept B (Architectural Astrolabe 3D Observatory)",
+    "figmaFile": "https://www.figma.com/design/C2v3Xa1Olbh2en6anSv7ni",
+    "note": "Offline W3C/Tokens-Studio-compatible export generated because Figma Starter MCP rate limit prevented live remote writes after initial file setup."
+  },
+  "color": {
+    "surface": {
+      "alabaster": { "$type": "color", "$value": "#F6F3EC" },
+      "parchment": { "$type": "color", "$value": "#EDE7DC" },
+      "paper": { "$type": "color", "$value": "#FCFBF8" },
+      "rosewash": { "$type": "color", "$value": "#F3E4E6" }
+    },
+    "ink": {
+      "charcoal": { "$type": "color", "$value": "#1C1C1E" },
+      "body": { "$type": "color", "$value": "#2E2D2A" },
+      "ash": { "$type": "color", "$value": "#68645E" }
+    },
+    "stroke": {
+      "hairline": { "$type": "color", "$value": "#D8D1C5" },
+      "stone": { "$type": "color", "$value": "#C4BBA9" }
+    },
+    "accent": {
+      "burgundy": { "$type": "color", "$value": "#6B1D2F" },
+      "claret": { "$type": "color", "$value": "#8C273D" },
+      "mutedOrange": { "$type": "color", "$value": "#D96B38" },
+      "softAmber": { "$type": "color", "$value": "#E59467" },
+      "brass": { "$type": "color", "$value": "#A68446" },
+      "sage": { "$type": "color", "$value": "#2F5A46" }
+    }
+  },
+  "typography": {
+    "displayGeometric": { "$value": "Syne" },
+    "editorialSerif": { "$value": "Instrument Serif" },
+    "uiBody": { "$value": "DM Sans" },
+    "technicalMono": { "$value": "Space Mono" }
+  }
+}

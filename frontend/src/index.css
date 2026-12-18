@@ -2,13 +2,14 @@
 @import '@fontsource/syne/600.css';
 @import '@fontsource/syne/700.css';
 @import '@fontsource/syne/800.css';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
 @import '@fontsource/dm-sans/400.css';
 @import '@fontsource/dm-sans/500.css';
 @import '@fontsource/dm-sans/600.css';
 @import '@fontsource/dm-sans/700.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
-@import '@fontsource/ibm-plex-mono/600.css';
+@import '@fontsource/space-mono/400.css';
+@import '@fontsource/space-mono/700.css';
 
 @tailwind base;
 @tailwind components;
@@ -19,8 +20,8 @@
   body,
   #root {
     min-height: 100%;
-    background-color: #f4f1e9;
-    color: #202522;
+    background-color: #f6f3ec;
+    color: #1c1c1e;
   }
 
   html {
@@ -40,7 +41,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #294b3a;
+    outline: 2px solid #6b1d2f;
     outline-offset: 2px;
   }
 
@@ -50,24 +51,24 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #f4f1e9;
+    background: #f6f3ec;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #d7d3c9;
+    background: #d8d1c5;
     border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #70766f;
+    background: #6b1d2f;
   }
 }
 
-.editorial-grid {
+.editorial-rule-grid {
   background-image:
-    linear-gradient(to right, rgba(32, 37, 34, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(32, 37, 34, 0.04) 1px, transparent 1px);
-  background-size: 44px 44px;
+    linear-gradient(to right, rgba(28, 28, 30, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 28, 30, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 @media (prefers-reduced-motion: reduce) {

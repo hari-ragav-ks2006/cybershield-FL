@@ -100,19 +100,16 @@ export function LandingPage() {
     }
   }, [])
 
-  // Gentle scroll progress for camera elevation linkage
   useEffect(() => {
     if (reducedMotion) return
     const onScroll = () => {
       const y = window.scrollY
-      const ratio = Math.max(0, Math.min(1, y / 700))
-      setScrollProgress(ratio)
+      setScrollProgress(Math.max(0, Math.min(1, y / 700)))
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [reducedMotion])
 
-  // Cycle conceptual FedAvg phase smoothly while landing hero is visible
   useEffect(() => {
     if (reducedMotion || !isHeroVisible) return
     const phases: FlowPhaseId[] = ['local_training', 'upload', 'aggregation', 'broadcast']
@@ -154,7 +151,7 @@ export function LandingPage() {
 
   return (
     <div className="space-y-16 pb-6 sm:space-y-24">
-      {/* ASYMMETRIC EDITORIAL 3D HERO */}
+      {/* ASYMMETRIC BOLD EDITORIAL + ARCHITECTURAL ASTROLABE HERO */}
       <section className="grid gap-8 pt-2 lg:grid-cols-12 lg:items-center lg:gap-10">
         {/* Left Editorial Typography Column */}
         <motion.div
@@ -163,25 +160,29 @@ export function LandingPage() {
           transition={{ duration: 0.45 }}
           className="space-y-6 lg:col-span-5"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-cs-border bg-cs-lavender/35 px-3.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-cs-charcoal">
-            <span className="h-2 w-2 rounded-full bg-cs-forest" />
-            <span>Federated IIoT Intrusion Detection</span>
+          <div className="inline-flex items-center gap-2 rounded-full border border-ed-burgundy/30 bg-ed-rosewash px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-ed-burgundy">
+            <span className="h-2 w-2 rounded-full bg-ed-orange" />
+            <span>Federated IIoT Research Observatory</span>
           </div>
 
-          <h1 className="font-display text-4xl font-bold leading-[1.03] tracking-tight text-cs-charcoal sm:text-5xl xl:text-[56px]">
-            Security intelligence, without sharing the data.
+          <h1 className="font-display text-4xl font-bold leading-[1.03] tracking-tight text-ed-charcoal sm:text-5xl xl:text-[54px]">
+            Security intelligence,{' '}
+            <span className="font-serif text-[1.12em] font-normal italic text-ed-burgundy">
+              without sharing
+            </span>{' '}
+            the data.
           </h1>
 
-          <p className="max-w-xl text-base leading-relaxed text-cs-graphite sm:text-lg">
-            CyberShield FL trains a collaborative PyTorch intrusion detector across five
-            decentralized Edge-IIoT nodes using Flower FedAvg—keeping raw network telemetry
-            permanently inside each site.
+          <p className="max-w-xl text-base leading-relaxed text-ed-ink sm:text-lg">
+            CyberShield FL orchestrates five simulated Edge-IIoT nodes training a collaborative
+            PyTorch intrusion detector via Flower FedAvg—keeping raw network packets strictly
+            inside local partitions.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Link
               to="/overview"
-              className="inline-flex items-center gap-2 rounded-full bg-cs-lime px-6 py-3.5 text-sm font-semibold text-cs-charcoal shadow-soft transition hover:brightness-95"
+              className="inline-flex items-center gap-2 rounded-full bg-ed-burgundy px-6 py-3.5 text-sm font-semibold text-ed-paper shadow-plate transition hover:bg-ed-claret"
             >
               <span>Explore the Observatory</span>
               <ArrowRight className="h-4 w-4" />
@@ -189,43 +190,43 @@ export function LandingPage() {
 
             <a
               href="#architecture"
-              className="inline-flex items-center gap-2 rounded-full border border-cs-border bg-cs-stone px-6 py-3.5 text-sm font-semibold text-cs-charcoal transition hover:bg-cs-paper"
+              className="inline-flex items-center gap-2 rounded-full border border-ed-stone bg-ed-parchment px-6 py-3.5 text-sm font-semibold text-ed-charcoal transition hover:border-ed-burgundy hover:bg-ed-paper"
             >
               <span>Understand the Architecture</span>
-              <ArrowDownRight className="h-4 w-4" />
+              <ArrowDownRight className="h-4 w-4 text-ed-burgundy" />
             </a>
           </div>
 
           {/* Grounded Telemetry Summary Strip */}
-          <div className="grid grid-cols-3 gap-3 rounded-3xl border border-cs-border bg-cs-paper p-5 shadow-soft">
+          <div className="grid grid-cols-3 gap-3 rounded-2xl border border-ed-hairline bg-ed-paper p-5 shadow-plate">
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-cs-graphite">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ed-ash">
                 Peak ROC-AUC
               </div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-cs-charcoal sm:text-2xl">
+              <div className="tabular mt-1 font-mono text-xl font-bold text-ed-charcoal sm:text-2xl">
                 {bestRocAuc !== null ? formatPct(bestRocAuc) : '93.12%'}
               </div>
             </div>
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-cs-graphite">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ed-ash">
                 Edge Nodes
               </div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-cs-forest sm:text-2xl">
+              <div className="tabular mt-1 font-mono text-xl font-bold text-ed-burgundy sm:text-2xl">
                 05 Sites
               </div>
             </div>
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-cs-graphite">
-                Feature Space
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ed-ash">
+                Feature Vector
               </div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-cs-charcoal sm:text-2xl">
+              <div className="tabular mt-1 font-mono text-xl font-bold text-ed-orange sm:text-2xl">
                 48 Dim
               </div>
             </div>
           </div>
         </motion.div>
 
-        {/* Right Sculptural 3D Viewport */}
+        {/* Right Architectural Astrolabe 3D Observatory */}
         <motion.div
           ref={heroStageRef}
           initial={{ opacity: 0, scale: 0.985 }}
@@ -233,7 +234,7 @@ export function LandingPage() {
           transition={{ duration: 0.5, delay: 0.08 }}
           className="relative lg:col-span-7"
         >
-          <div className="relative h-[400px] overflow-hidden rounded-[32px] border border-cs-border bg-cs-stone shadow-editorial sm:h-[480px] lg:h-[560px]">
+          <div className="relative h-[400px] overflow-hidden rounded-3xl border border-ed-hairline bg-ed-parchment shadow-editorial sm:h-[490px] lg:h-[570px]">
             {use2D ? (
               renderFallback
             ) : (
@@ -257,21 +258,21 @@ export function LandingPage() {
 
             {/* Top Floating Conceptual Phase Chip */}
             <div className="pointer-events-none absolute left-4 top-4 flex flex-wrap items-center gap-2 sm:left-5 sm:top-5">
-              <span className="inline-flex items-center gap-2 rounded-full border border-cs-border bg-cs-paper/90 px-3.5 py-1.5 font-mono text-[11px] font-medium text-cs-charcoal shadow-sm backdrop-blur-md">
-                <span className="h-2 w-2 rounded-full bg-cs-forest" />
-                Conceptual FedAvg Flow · {flowPhase.replace('_', ' ').toUpperCase()}
+              <span className="inline-flex items-center gap-2 rounded-full border border-ed-hairline bg-ed-paper/95 px-3.5 py-1.5 font-mono text-[11px] font-bold text-ed-charcoal shadow-sm backdrop-blur-md">
+                <span className="h-2 w-2 rounded-full bg-ed-burgundy" />
+                ASTROLABE PHASE · {flowPhase.replace('_', ' ').toUpperCase()}
               </span>
             </div>
 
             {/* Bottom Floating Live Telemetry Bar */}
-            <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cs-border bg-cs-paper/95 px-4 py-3 shadow-soft backdrop-blur-md sm:bottom-5 sm:left-5 sm:right-5 sm:px-5">
-              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-cs-charcoal">
+            <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ed-hairline bg-ed-paper/95 px-4 py-3 shadow-plate backdrop-blur-md sm:bottom-5 sm:left-5 sm:right-5 sm:px-5">
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-ed-charcoal">
                 <span>
-                  SELECTED:{' '}
-                  <strong className="text-cs-forest">{selectedClientId ?? 'client_1'}</strong>
+                  AZIMUTH:{' '}
+                  <strong className="text-ed-burgundy">{selectedClientId ?? 'client_1'}</strong>
                 </span>
-                <span className="hidden text-cs-graphite sm:inline">
-                  · Drag monoliths to inspect · Raw traffic isolated on edge
+                <span className="hidden text-ed-ash sm:inline">
+                  · Orbit astrolabe · Click stations · Raw edge traffic never leaves site
                 </span>
               </div>
               <StatusPill state={apiState} />
@@ -280,19 +281,22 @@ export function LandingPage() {
         </motion.div>
       </section>
 
-      {/* ARCHITECTURAL WORKFLOW STORYTELLING */}
-      <section id="architecture" className="space-y-8 scroll-mt-24">
+      {/* EDITORIAL WORKFLOW STORYTELLING */}
+      <section id="architecture" className="space-y-8 scroll-mt-24 border-t border-ed-hairline pt-12">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div className="space-y-2">
-            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-cs-forest">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-ed-burgundy">
               SYSTEM ARCHITECTURE
             </div>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-cs-charcoal sm:text-4xl">
-              From local edge isolation to global resilience
+            <h2 className="font-display text-3xl font-bold tracking-tight text-ed-charcoal sm:text-4xl">
+              From local edge isolation to{' '}
+              <span className="font-serif text-[1.08em] font-normal italic text-ed-burgundy">
+                collaborative resilience
+              </span>
             </h2>
           </div>
-          <p className="max-w-md text-sm text-cs-graphite">
-            Trained on Edge-IIoTset with identical 48→256→128→64→1 PyTorch architecture across
+          <p className="max-w-md text-sm text-ed-ash">
+            Evaluated identically on Edge-IIoTset with our 48→256→128→64→1 PyTorch MLP across
             Centralized, IID, and Non-IID regimes.
           </p>
         </div>
@@ -300,37 +304,40 @@ export function LandingPage() {
         <div className="grid gap-5 md:grid-cols-3">
           {[
             {
-              step: '01 · EDGE SOVEREIGNTY',
+              num: '01.',
+              tag: 'EDGE SOVEREIGNTY',
               icon: Lock,
               title: 'Zero Raw Packet Sharing',
-              body: 'Five simulated industrial partitions keep their local benign and attack logs on site (spanning 112k to 824k records in the realistic Non-IID skew).',
-              accent: 'bg-cs-forest text-cs-lime',
+              body: 'Five simulated organizations retain private benign & attack traffic locally (112k to 824k records per shard in the skewed Non-IID experiment).',
+              accent: 'bg-ed-charcoal text-ed-paper',
             },
             {
-              step: '02 · FLOWER FEDAVG',
+              num: '02.',
+              tag: 'FLOWER FEDAVG',
               icon: Network,
-              title: 'Weighted Parameter Synthesis',
-              body: 'Across ten communication rounds, local PyTorch MLP weight updates converge cleanly via weighted sample averaging w_k = n_k / N.',
-              accent: 'bg-cs-lavender/45 text-cs-charcoal',
+              title: 'Astrolabe Weight Synthesis',
+              body: 'Across ten communication rounds, local PyTorch model updates converge globally using sample-weighted parameter aggregation w_k = n_k / N.',
+              accent: 'bg-ed-burgundy text-ed-paper',
             },
             {
-              step: '03 · FASTAPI SCORING',
+              num: '03.',
+              tag: 'FASTAPI SCORING',
               icon: Radar,
-              title: 'Interactive 48-Dim Inference',
-              body: 'Inspect calibrated test checkpoints via the Model Registry and evaluate real 48-feature vectors grouped across seven industrial protocol layers.',
-              accent: 'bg-cs-lime text-cs-charcoal',
+              title: '48-Feature Threat Scoring',
+              body: 'Inspect calibrated checkpoints in the Registry and evaluate preprocessed Edge-IIoTset telemetry across seven protocol feature groups.',
+              accent: 'bg-ed-orange text-ed-paper',
             },
           ].map((chapter) => {
             const Icon = chapter.icon
             return (
               <article
-                key={chapter.step}
-                className="flex flex-col justify-between rounded-3xl border border-cs-border bg-cs-paper p-7 shadow-soft transition hover:-translate-y-0.5 hover:border-cs-charcoal/30"
+                key={chapter.tag}
+                className="flex flex-col justify-between rounded-2xl border border-ed-hairline bg-ed-paper p-7 shadow-plate transition hover:-translate-y-0.5 hover:border-ed-burgundy/40"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-cs-forest">
-                      {chapter.step}
+                    <span className="font-serif text-3xl italic text-ed-burgundy">
+                      {chapter.num}
                     </span>
                     <div
                       className={`flex h-9 w-9 items-center justify-center rounded-xl ${chapter.accent}`}
@@ -338,10 +345,13 @@ export function LandingPage() {
                       <Icon className="h-4.5 w-4.5" />
                     </div>
                   </div>
-                  <h3 className="font-display text-xl font-bold text-cs-charcoal">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-ed-ash">
+                    {chapter.tag}
+                  </div>
+                  <h3 className="font-display text-xl font-bold text-ed-charcoal">
                     {chapter.title}
                   </h3>
-                  <p className="text-sm leading-relaxed text-cs-graphite">{chapter.body}</p>
+                  <p className="text-sm leading-relaxed text-ed-ink">{chapter.body}</p>
                 </div>
               </article>
             )
@@ -349,36 +359,39 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* RESEARCH SCOPE & REGIME SNAPSHOT */}
-      <section className="grid gap-6 rounded-[32px] border border-cs-border bg-cs-stone/75 p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
+      {/* EXPERIMENTAL RIGOR & REGIME SNAPSHOT */}
+      <section className="grid gap-6 rounded-3xl border border-ed-hairline bg-ed-parchment/85 p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
         <div className="space-y-4 lg:col-span-7">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-cs-forest">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-ed-burgundy">
             <ShieldCheck className="h-4 w-4" />
-            <span>EXPERIMENTAL RIGOR & TRANSPARENCY</span>
+            <span>RESEARCH RIGOR &amp; PRIVACY BOUNDARY</span>
           </div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-cs-charcoal sm:text-3xl">
-            Every metric fetched live from verified evaluation runs
+          <h2 className="font-display text-2xl font-bold tracking-tight text-ed-charcoal sm:text-3xl">
+            Every metric persisted from{' '}
+            <span className="font-serif text-[1.08em] font-normal italic text-ed-burgundy">
+              verified experimental runs
+            </span>
           </h2>
-          <p className="text-sm leading-relaxed text-cs-graphite">
-            CyberShield FL preserves authentic experiment integrity: five-client Flower FedAvg runs
-            executed in a single-host simulation without differential privacy or secure aggregation
-            currently enabled. Local development telemetry uses{' '}
-            <span className="font-mono font-medium text-cs-charcoal">
+          <p className="text-sm leading-relaxed text-ed-ink">
+            CyberShield FL keeps all source metrics authentic: five-client Flower FedAvg simulations
+            executed without fabricated data; standard FedAvg does not yet incorporate differential
+            privacy or secure aggregation. Local development preview connects to{' '}
+            <span className="font-mono font-bold text-ed-charcoal">
               {dbHealth?.dialect ?? 'SQLite'}
             </span>{' '}
-            while retaining PostgreSQL schema parity.
+            with PostgreSQL schema migrations preserved.
           </p>
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
               to="/experiments"
-              className="inline-flex items-center gap-2 rounded-full bg-cs-charcoal px-5 py-2.5 text-xs font-semibold text-cs-paper transition hover:bg-cs-forest"
+              className="inline-flex items-center gap-2 rounded-full bg-ed-charcoal px-5 py-2.5 text-xs font-semibold text-ed-paper transition hover:bg-ed-burgundy"
             >
               <span>Compare Centralized vs IID vs Non-IID</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
               to="/predict"
-              className="inline-flex items-center gap-2 rounded-full border border-cs-border bg-cs-paper px-5 py-2.5 text-xs font-semibold text-cs-charcoal transition hover:bg-cs-lime"
+              className="inline-flex items-center gap-2 rounded-full border border-ed-stone bg-ed-paper px-5 py-2.5 text-xs font-semibold text-ed-charcoal transition hover:border-ed-burgundy hover:text-ed-burgundy"
             >
               <Cpu className="h-3.5 w-3.5" />
               <span>Run 48-Feature Inference</span>
@@ -398,29 +411,29 @@ export function LandingPage() {
             <Link
               key={exp.id}
               to={experiments.length > 0 ? `/experiments/${exp.id}` : '/experiments'}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-cs-border bg-cs-paper px-4 py-3.5 transition hover:border-cs-forest/40"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-ed-hairline bg-ed-paper px-4 py-3.5 transition hover:border-ed-burgundy"
             >
               <div className="space-y-1">
                 <RegimeBadge experimentType={exp.experiment_type} />
-                <div className="font-mono text-xs font-semibold text-cs-charcoal">
+                <div className="font-mono text-xs font-bold text-ed-charcoal">
                   {exp.experiment_name}
                 </div>
               </div>
               <div className="tabular text-right font-mono text-xs">
-                <div className="font-semibold text-cs-forest">
+                <div className="font-bold text-ed-burgundy">
                   Acc {formatPct(exp.test_accuracy)}
                 </div>
-                <div className="text-cs-graphite">F1 {formatPct(exp.test_f1)}</div>
+                <div className="text-ed-ash">F1 {formatPct(exp.test_f1)}</div>
               </div>
             </Link>
           ))}
-          <div className="flex items-center justify-between px-1 font-mono text-[11px] text-cs-graphite">
+          <div className="flex items-center justify-between px-1 font-mono text-[11px] text-ed-ash">
             <span className="inline-flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-cs-forest" />
-              {models.filter((m) => m.is_available).length || 3} checkpoints ready
+              <Layers className="h-3.5 w-3.5 text-ed-burgundy" />
+              {models.filter((m) => m.is_available).length || 3} checkpoints registered
             </span>
-            <Link to="/models" className="font-semibold text-cs-forest hover:underline">
-              Open Model Registry →
+            <Link to="/models" className="font-bold text-ed-burgundy hover:underline">
+              Open Registry →
             </Link>
           </div>
         </div>
