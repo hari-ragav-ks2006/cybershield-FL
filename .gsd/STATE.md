@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-18T09:38:00+05:30
+updated: 2026-12-18T09:58:00+05:30
 ---
 
 # Project State
@@ -7,41 +7,42 @@ updated: 2026-12-18T09:38:00+05:30
 ## Current Position
 
 **Milestone:** CyberShield FL v1.0
-**Phase:** 5 - Concept C Editorial Cybersecurity & Architectural Astrolabe Redesign
+**Phase:** 6 - Security Hardening & Defense-in-Depth Initiative
 **Status:** complete
-**Plan:** 5.5 (Approved Hybrid Editorial × Architectural Astrolabe redesign verified & pushed on `phase-5-editorial-astrolabe`)
+**Plan:** 6.1 (Security Audit, Prevention, Detection, Recovery & Security Test Suite on `phase-6-security-hardening`)
 
 ## Last Action
 
-- Safely preserved prior Warm Ivory/Lime reimagination work on branch `phase-5-reimagination` (`836065f`), then created dedicated branch `phase-5-editorial-astrolabe`.
-- Checked Figma MCP status: Starter plan rate limit (`You've reached the Figma MCP tool call limit on the Starter plan`) blocked live remote edits on `C2v3Xa1Olbh2en6anSv7ni`; verified account via `whoami` (`hariragavks.aiml2024@citchennai.net`, `starter` tier) and created offline W3C/Tokens-Studio-compatible variable export `docs/design-tokens-editorial-astrolabe.json`.
-- Built **Concept C (Bold Editorial Cybersecurity)** × **Concept B (Architectural Astrolabe 3D Observatory)** across the entire React application:
-  - Palette: Off-white Alabaster (`#F6F3EC`), Parchment (`#EDE7DC`), Editorial Paper (`#FCFBF8`), Deep Burgundy (`#6B1D2F`), Obsidian Charcoal (`#1C1C1E`), Muted Orange (`#D96B38`), Aged Brass (`#A68446`), Mineral Sage (`#2F5A46`).
-  - Locally bundled fonts: `@fontsource/syne`, `@fontsource/instrument-serif` (400 & 400 italic), `@fontsource/dm-sans`, `@fontsource/space-mono`.
-  - Architectural Astrolabe 3D experience (`ObservatoryCanvas3D.tsx`): 3-gimbal concentric celestial/ecliptic/meridian armillary coordinator + 5 sample-scaled client azimuth plinths + custom GLSL astrolabe horizon radar shader + `InstancedMesh` 40-packet upload/broadcast choreography + WebGL error boundary + auto 2D SVG blueprint fallback (`ObservatoryFallback2D.tsx`).
-  - All views updated consistently: Landing (`/`), Overview Observatory (`/overview`), Comparison (`/experiments`), Details & Federated Contribution Timeline (`/experiments/:id`), Clients (`/clients`), Registry (`/models`), and Prediction (`/predict`).
-- Verified `npm.cmd run lint`, `tsc --noEmit`, `npm.cmd run build` (3001 modules), `.\.venv\Scripts\python.exe -m pytest -v backend/tests/ ml/experiments/` (`32 passed`), and live FastAPI + Vite HTTP endpoint integration.
+- Conducted full OWASP Top 10 & API Security Top 10 audit across FastAPI, PostgreSQL/SQLAlchemy, PyTorch checkpoint loading, React frontend (`npm audit`), `.env.example`, and Git commit history.
+- Fixed HIGH/MEDIUM/LOW findings on dedicated branch `phase-6-security-hardening`:
+  - Upgraded `react-router-dom` cleanly (`npm audit` -> **0 vulnerabilities**).
+  - Enforced `weights_only=True` in `MLPClassifier.load_checkpoint` + canonical directory containment (`Path.is_relative_to`) in `InferenceService.resolve_checkpoint_path`.
+  - Implemented `RequestGuardMiddleware` (64 KB request size limit -> `413`, sliding-window rate limits -> `429`, URL-decoded traversal/SSRF/SQLi/XSS probe blocker -> `400`) and `SecurityHeadersMiddleware` (`nosniff`, `DENY`, CSP, `no-store`, HSTS in production, disabled `/docs` & `/redoc` in `production`).
+  - Implemented constant-time HMAC RBAC (`reader < operator < admin`), live token SHA-256 revocation (`POST /api/security/revoke`), fail-closed production readiness validation, secret-redacting structured JSON audit logging (`SecurityAuditStore`), critical alert escalation, and `/api/security/audit|alerts`.
+  - Hardened PostgreSQL connection pooling with `sslmode`, updated `frontend/vercel.json` CSP/security headers, stripped reflected Pydantic inputs from `422` errors, and added SHA-256 verified DB backup/restore CLI (`database/scripts/backup_restore.py`).
+  - Authored `docs/SECURITY_ARCHITECTURE.md`, `docs/INCIDENT_RESPONSE_AND_RECOVERY.md`, and automated security test suite `backend/tests/test_security.py`.
+- Verified **39/39 pytest cases passed** (`test_api_and_db.py` 6 + `test_security.py` 7 + `ml/experiments/*` 26), `eslint .`, `tsc --noEmit`, `vite build`, `npm audit` (0 vulns), and live FastAPI + Vite HTTP verification.
 
 ## Next Steps
 
-1. Await user visual review at `http://localhost:5173` (and optional Chrome remote debugging `chrome://inspect/#remote-debugging` if automated desktop/mobile screenshots are desired).
+1. Review security architecture, test results, and running preview (`http://localhost:5173`) before any staging/production PostgreSQL deployment.
 
 ## Active Decisions
 
 | Decision | Choice | Made | Affects |
 |----------|--------|------|---------|
-| Prior Work Preservation | Committed uncommitted `phase-5-reimagination` (`836065f`) before branching `phase-5-editorial-astrolabe` | Phase 5.5 | Git safety |
-| Visual & 3D Identity | Concept C (Off-white/Burgundy/Charcoal/Muted Orange + Syne/Instrument Serif/DM Sans/Space Mono) × Concept B (Architectural Astrolabe) | Phase 5.5 | `frontend/` |
-| Figma Sync Fallback | Documented Figma Starter MCP rate limit honestly; exported `docs/design-tokens-editorial-astrolabe.json` | Phase 5.5 | Documentation |
-| Deployment Restriction | Strictly zero Vercel project creation or deployment | Phase 5 | Hosting |
+| Model Deserialization Safety | `weights_only=True` + strict `Path.is_relative_to` containment | Phase 6 | `ml/models/architectures/mlp.py`, `inference.py` |
+| Auth & Backward Compatibility | `API_AUTH_REQUIRED` forced `True` in `staging`/`production` (fail-closed) and `False` default in `development`; Admin security routes ALWAYS enforce `require_role("admin")` | Phase 6 | `backend/app/core/security.py`, `config.py` |
+| CORS Policy | Explicit origins + methods `GET,POST,OPTIONS`, explicit headers, `allow_credentials=False` | Phase 6 | `backend/app/main.py` |
+| Dependency Hygiene | Upgraded `react-router-dom` cleanly to eliminate all `npm audit` findings (`0 vulnerabilities`) | Phase 6 | `frontend/` |
 
 ## Blockers & Known Gaps
 
-- **Figma MCP Rate Limit:** Starter plan MCP tool quota exhausted (`tier: "starter"`); Figma file `C2v3Xa1Olbh2en6anSv7ni` reflects the prior Phase 5 exploration/system state until Starter quota resets or plan upgrades, supplemented offline by `docs/design-tokens-editorial-astrolabe.json`.
-- **Browser Screenshot Automation:** Chrome DevTools MCP (`chrome://inspect/#remote-debugging`) had no active `DevToolsActivePort` on the host, and `playwright` is not installed in `.venv`, so live UI screenshot capture could not be automated cleanly. Live Vite (`localhost:5173`) and FastAPI (`127.0.0.1:8000`) servers are running and HTTP-verified for manual inspection.
-- **PostgreSQL Local Service:** Isolated session SQLite DB (`%TEMP%\csfl_reimagined_e2e.sqlite`) used for live preview while retaining PostgreSQL target schema and Alembic migrations.
+- Live PostgreSQL server TLS (`sslmode=require`) & `pg_dump` runtime remain untested locally until PostgreSQL is installed; SQLite isolated backup/restore + Alembic roundtrips verified cleanly.
+- In-memory rate limiting, audit log ring buffer, and token revocation registry apply per process cleanly for single-instance deployment; Redis/external SIEM shipping recommended for horizontal production scaling.
+- Earlier Phase 0 commit history contains placeholder string `POSTGRES_PASSWORD=cybershield_secret` in `.env.example` (now replaced with explicit `replace_with_*` markers); never reuse example passwords.
 
 ## Session Context
 
-- Dedicated branch: `phase-5-editorial-astrolabe`.
-- Preview servers running: Vite (`http://localhost:5173`) & FastAPI (`http://127.0.0.1:8000`).
+- Dedicated branch: `phase-6-security-hardening` (preserving `phase-5-editorial-astrolabe`, `phase-5-reimagination`, `phase-5-visual-redesign`, `phase-5-frontend`, `main`, `master`).
+- Live preview servers running cleanly: FastAPI (`http://127.0.0.1:8000`) & Vite (`http://localhost:5173`).

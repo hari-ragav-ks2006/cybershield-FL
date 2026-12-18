@@ -1,20 +1,28 @@
-"""CyberShield FL - Backend Application Configuration."""
+"""CyberShield FL - Hardened Application Configuration & Production Guardrails."""
 
 from __future__ import annotations
 
 from functools import lru_cache
+import json
 from pathlib import Path
 from typing import Any
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
+_WEAK_SECRET_MARKERS = (
+    "change_this",
+    "change_me",
+    "changeme",
+    "dev-only",
+    "replace_with",
+    "cybershield_secret",
+)
 
 
 class Settings(BaseSettings):
-    """Environment-driven settings for FastAPI, PostgreSQL, and ML inference."""
+    """Environment-driven settings for FastAPI, PostgreSQL, Security, and ML inference."""
 
     model_config = SettingsConfigDict(
         env_file=str(PROJECT_ROOT / ".env"),
@@ -29,11 +37,23 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     BACKEND_HOST: str = "127.0.0.1"
     BACKEND_PORT: int = 8000
+    ENABLE_DOCS: bool | None = None
     CORS_ORIGINS: list[str] = [
         "http://localhost:3000",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
+
+    # Security & Authentication
+    SECRET_KEY: str = "dev-only-ephemeral-signing-key-override-in-env"
+    API_AUTH_REQUIRED: bool | None = None
+    API_ADMIN_KEY: str | None = None
+    API_OPERATOR_KEY: str | None = None
+    API_READER_KEY: str | None = None
+    MAX_REQUEST_BODY_BYTES: int = 65536
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_REQUESTS_PER_MINUTE: int = 120
+    RATE_LIMIT_PREDICT_PER_MINUTE: int = 30
 
     # Database (PostgreSQL by default in production; overridable via DATABASE_URL)
     POSTGRES_USER: str = "cybershield"
@@ -41,6 +61,7 @@ class Settings(BaseSettings):
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
     POSTGRES_DB: str = "cybershield_db"
+    POSTGRES_SSLMODE: str = "prefer"
     DATABASE_URL: str | None = None
 
     # ML Artifacts & Experiments
@@ -52,17 +73,45 @@ class Settings(BaseSettings):
     PREDICTION_THRESHOLD: float = 0.5
     EXPECTED_FEATURE_COUNT: int = 48
 
+    @field_validator("ENVIRONMENT")
+    @classmethod
+    def _validate_environment(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"development", "test", "staging", "production"}:
+            raise ValueError("ENVIRONMENT must be one of: development, test, staging, production.")
+        return normalized
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def _parse_cors_origins(cls, value: Any) -> list[str]:
         if isinstance(value, str):
             stripped = value.strip()
             if stripped.startswith("["):
-                import json
-
                 return list(json.loads(stripped))
             return [item.strip() for item in stripped.split(",") if item.strip()]
         return list(value)
+
+    @property
+    def is_production_like(self) -> bool:
+        return self.ENVIRONMENT in {"staging", "production"}
+
+    @property
+    def effective_docs_enabled(self) -> bool:
+        if self.ENABLE_DOCS is not None:
+            return self.ENABLE_DOCS
+        return self.ENVIRONMENT != "production"
+
+    @property
+    def effective_auth_required(self) -> bool:
+        if self.API_AUTH_REQUIRED is not None:
+            return self.API_AUTH_REQUIRED
+        return self.is_production_like
+
+    @property
+    def effective_sslmode(self) -> str:
+        if self.ENVIRONMENT == "production" and self.POSTGRES_SSLMODE == "prefer":
+            return "require"
+        return self.POSTGRES_SSLMODE
 
     @property
     def effective_database_url(self) -> str:
@@ -79,6 +128,33 @@ class Settings(BaseSettings):
         """Return safe database dialect name without exposing credentials."""
         url = self.effective_database_url
         return url.split(":", 1)[0].split("+", 1)[0]
+
+    def validate_production_readiness(self) -> None:
+        """Fail closed when staging/production runs with weak or missing security controls."""
+        if "*" in self.CORS_ORIGINS:
+            raise ValueError("Wildcard '*' CORS_ORIGINS is prohibited; specify exact origins.")
+
+        if not self.is_production_like:
+            return
+
+        if not self.API_ADMIN_KEY or len(self.API_ADMIN_KEY) < 24:
+            raise ValueError(
+                "API_ADMIN_KEY (>= 24 chars) is mandatory in staging/production environments."
+            )
+
+        lowered_secret = self.SECRET_KEY.lower()
+        if len(self.SECRET_KEY) < 32 or any(m in lowered_secret for m in _WEAK_SECRET_MARKERS):
+            raise ValueError(
+                "SECRET_KEY must be a strong (>= 32 chars) non-placeholder random secret in staging/production."
+            )
+
+        if not self.DATABASE_URL and (
+            not self.POSTGRES_PASSWORD
+            or any(m in self.POSTGRES_PASSWORD.lower() for m in _WEAK_SECRET_MARKERS)
+        ):
+            raise ValueError(
+                "POSTGRES_PASSWORD must be a strong non-placeholder credential in staging/production."
+            )
 
 
 @lru_cache(maxsize=1)

@@ -1,8 +1,8 @@
-"""CyberShield FL - PyTorch Model Inference Service (Phase 4).
+"""CyberShield FL - Hardened PyTorch Model Inference Service.
 
-Loads trained PyTorch MLP checkpoints from the ModelRegistry and runs
-binary intrusion detection inference on preprocessed 48-dimensional vectors.
-Never retrains models and never leaks filesystem paths to API clients.
+Loads trained PyTorch MLP checkpoints using weights_only=True and strict
+checkpoint-directory containment to prevent pickle deserialization RCE and
+filesystem path traversal. Never leaks internal paths to API clients.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 import torch
 
 from backend.app.core.config import PROJECT_ROOT, get_settings
+from backend.app.core.security_audit import audit_store
 from backend.app.models.experiment import ModelRegistry
 from ml.models.architectures.mlp import MLPClassifier
 
@@ -21,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 class CheckpointUnavailableError(Exception):
-    """Raised when a requested model or its checkpoint file cannot be loaded."""
+    """Raised when a requested model or its checkpoint file cannot be loaded safely."""
 
 
 class ModelNotFoundError(Exception):
@@ -34,11 +35,37 @@ class InferenceService:
     def __init__(self) -> None:
         self._cache: dict[tuple[str, str], MLPClassifier] = {}
 
+    @staticmethod
+    def _allowed_checkpoint_roots() -> tuple[Path, ...]:
+        settings = get_settings()
+        return (
+            Path(settings.ML_CHECKPOINTS_DIR).resolve(),
+            Path(settings.ML_EXPERIMENTS_DIR).resolve(),
+        )
+
     def resolve_checkpoint_path(self, stored_path: str) -> Path:
-        p = Path(stored_path)
-        if not p.is_absolute():
-            p = PROJECT_ROOT / p
-        return p
+        """Resolve stored checkpoint path and strictly enforce allowed directory boundaries."""
+        raw = Path(stored_path)
+        candidate = (raw if raw.is_absolute() else PROJECT_ROOT / raw).resolve()
+        roots = self._allowed_checkpoint_roots()
+        if not any(candidate.is_relative_to(root) for root in roots):
+            audit_store.record(
+                event_type="CHECKPOINT_PATH_VIOLATION",
+                severity="CRITICAL",
+                client_ip="internal",
+                path="/api/predict",
+                method="INTERNAL",
+                status_code=503,
+                details={"reason": "path_outside_trusted_checkpoint_roots"},
+            )
+            raise CheckpointUnavailableError(
+                "Requested model checkpoint failed trusted directory verification."
+            )
+        if candidate.suffix.lower() not in {".pt", ".pth"}:
+            raise CheckpointUnavailableError(
+                "Requested model checkpoint has an unsupported file extension."
+            )
+        return candidate
 
     def _get_or_load_model(self, record: ModelRegistry) -> MLPClassifier:
         ckpt_path = self.resolve_checkpoint_path(record.checkpoint_path)
@@ -49,7 +76,7 @@ class InferenceService:
 
         cache_key = (record.model_name, str(ckpt_path))
         if cache_key not in self._cache:
-            model, _ = MLPClassifier.load_checkpoint(ckpt_path, device="cpu")
+            model, _ = MLPClassifier.load_checkpoint(ckpt_path, device="cpu", weights_only=True)
             model.eval()
             expected_dim = get_settings().EXPECTED_FEATURE_COUNT
             if model.input_dim != expected_dim:
@@ -57,7 +84,7 @@ class InferenceService:
                     f"Model '{record.model_name}' expects {model.input_dim} features, expected {expected_dim}."
                 )
             self._cache[cache_key] = model
-            logger.info("Loaded inference checkpoint for model '%s'", record.model_name)
+            logger.info("Loaded verified inference checkpoint for model '%s'", record.model_name)
 
         return self._cache[cache_key]
 
@@ -74,7 +101,6 @@ class InferenceService:
             if record is None:
                 raise ModelNotFoundError(f"Model '{model_name}' is not registered.")
         else:
-            # Prefer best baseline/federated model deterministically
             record = (
                 db.query(ModelRegistry)
                 .filter_by(is_best=True)

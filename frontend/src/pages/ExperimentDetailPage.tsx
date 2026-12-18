@@ -79,7 +79,8 @@ export function ExperimentDetailPage() {
   const navigate = useNavigate()
 
   const [experiments, setExperiments] = useState<ExperimentSummary[]>([])
-  const [selectedId, setSelectedId] = useState<number | null>(id ? Number(id) : null)
+  const parsedRouteId = id && /^\d+$/.test(id) ? Number(id) : null
+  const [selectedId, setSelectedId] = useState<number | null>(parsedRouteId)
   const [detail, setDetail] = useState<ExperimentDetail | null>(null)
   const [rounds, setRounds] = useState<RoundMetric[]>([])
   const [clientData, setClientData] = useState<ExperimentClientsResponse | null>(null)
@@ -87,7 +88,14 @@ export function ExperimentDetailPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (id) setSelectedId(Number(id))
+    if (!id) return
+    if (/^\d+$/.test(id) && Number(id) >= 1) {
+      setSelectedId(Number(id))
+    } else {
+      setSelectedId(null)
+      setError('Invalid experiment identifier in URL.')
+      setLoading(false)
+    }
   }, [id])
 
   useEffect(() => {

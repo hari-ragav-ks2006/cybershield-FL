@@ -1,4 +1,4 @@
-"""CyberShield FL - SQLAlchemy Engine & Session Lifecycle Management."""
+"""CyberShield FL - Hardened SQLAlchemy Engine & Session Lifecycle Management."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from backend.app.core.config import get_settings
+from backend.app.core.security_audit import redact_sensitive
 
 logger = logging.getLogger(__name__)
 
@@ -18,19 +19,27 @@ class Base(DeclarativeBase):
 
 
 def create_db_engine(database_url: str | None = None) -> Engine:
-    """Create a configured SQLAlchemy Engine for PostgreSQL or isolated SQLite."""
-    url = database_url or get_settings().effective_database_url
+    """Create a configured SQLAlchemy Engine with TLS support for PostgreSQL or SQLite."""
+    settings = get_settings()
+    url = database_url or settings.effective_database_url
     if url.startswith("sqlite"):
         return create_engine(
             url,
             connect_args={"check_same_thread": False},
             future=True,
         )
+
+    connect_args: dict[str, object] = {}
+    if url.startswith("postgresql"):
+        connect_args["sslmode"] = settings.effective_sslmode
+
     return create_engine(
         url,
+        connect_args=connect_args,
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=10,
+        pool_recycle=1800,
         future=True,
     )
 
@@ -57,5 +66,9 @@ def check_database_health(db: Session) -> tuple[bool, str, str]:
             return True, dialect, "Database connection healthy"
         return False, dialect, f"Unexpected health query result: {result}"
     except Exception as exc:
-        logger.warning("Database health check failed (%s): %s", dialect, exc)
+        logger.warning(
+            "Database health check failed (%s): %s",
+            dialect,
+            redact_sensitive(str(exc)),
+        )
         return False, dialect, "Database connection unavailable"

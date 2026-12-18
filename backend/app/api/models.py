@@ -2,19 +2,28 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Path as ApiPath, status
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
+from backend.app.core.security import enforce_optional_api_auth
 from backend.app.models.experiment import ModelRegistry
 from backend.app.schemas.experiment import ModelRegistryListResponse, ModelRegistryResponse
-from backend.app.services.inference import inference_service
+from backend.app.services.inference import CheckpointUnavailableError, inference_service
 
-router = APIRouter(prefix="/api/models", tags=["Model Registry"])
+router = APIRouter(
+    prefix="/api/models",
+    tags=["Model Registry"],
+    dependencies=[Depends(enforce_optional_api_auth("reader"))],
+)
 
 
 def _to_public_model(record: ModelRegistry) -> ModelRegistryResponse:
-    ckpt_available = inference_service.resolve_checkpoint_path(record.checkpoint_path).is_file()
+    try:
+        ckpt_available = inference_service.resolve_checkpoint_path(record.checkpoint_path).is_file()
+    except CheckpointUnavailableError:
+        ckpt_available = False
+
     return ModelRegistryResponse(
         id=record.id,
         experiment_id=record.experiment_id,
@@ -38,7 +47,10 @@ def list_models(db: Session = Depends(get_db)) -> ModelRegistryListResponse:
 
 
 @router.get("/{model_id}", response_model=ModelRegistryResponse, summary="Get model metadata")
-def get_model(model_id: int, db: Session = Depends(get_db)) -> ModelRegistryResponse:
+def get_model(
+    model_id: int = ApiPath(..., ge=1),
+    db: Session = Depends(get_db),
+) -> ModelRegistryResponse:
     record = db.query(ModelRegistry).filter(ModelRegistry.id == model_id).first()
     if record is None:
         raise HTTPException(

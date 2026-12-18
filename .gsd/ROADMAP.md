@@ -85,6 +85,16 @@ updated: 2026-12-03T09:30:00+05:30
 
 ---
 
+### Phase 6: Security Hardening & Defense-in-Depth
+**Status:** ✅ Complete (`phase-6-security-hardening`)
+**Objective:** Conduct OWASP Top 10 / API Top 10 security audit and implement prevention, detection, response, recovery, dependency patching, and automated security tests across CyberShield FL.
+**Depends on:** Phase 5
+
+**Plans:**
+- [x] Plan 6.1: Vulnerability audit, threat model, prevention/detection/recovery controls (`config.py`, `security.py`, `security_audit.py`, `middleware.py`, `inference.py`, `mlp.py`, `backup_restore.py`, `vercel.json`), frontend `npm audit` fix (0 vulns), `39/39` pytest pass, & GitHub push on `phase-6-security-hardening`
+
+---
+
 ## Progress Summary
 
 | Phase | Status | Plans | Complete |
@@ -94,4 +104,5 @@ updated: 2026-12-03T09:30:00+05:30
 | 2 | ✅ | 1/1 | 2026-12-03 |
 | 3 | ✅ | 1/1 | 2026-12-03 |
 | 4 | ✅ | 1/1 | 2026-12-03 |
-| 5 | ✅ | 3/3 | 2026-12-03 |
+| 5 | ✅ | 5/5 | 2026-12-18 |
+| 6 | ✅ | 1/1 | 2026-12-18 |

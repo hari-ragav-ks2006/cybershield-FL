@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path as ApiPath, Query, status
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
+from backend.app.core.security import enforce_optional_api_auth
 from backend.app.models.experiment import ClientMetric, Experiment, RoundMetric
 from backend.app.schemas.experiment import (
     ClientAggregateSummary,
@@ -22,12 +23,20 @@ from backend.app.schemas.experiment import (
     RoundMetricResponse,
 )
 
-router = APIRouter(prefix="/api/experiments", tags=["Experiments"])
+router = APIRouter(
+    prefix="/api/experiments",
+    tags=["Experiments"],
+    dependencies=[Depends(enforce_optional_api_auth("reader"))],
+)
 
 
 @router.get("", response_model=ExperimentListResponse, summary="List experiments")
 def list_experiments(
-    experiment_type: str | None = Query(default=None, description="Filter: centralized, iid, or non_iid"),
+    experiment_type: str | None = Query(
+        default=None,
+        pattern=r"^(centralized|iid|non_iid)$",
+        description="Filter: centralized, iid, or non_iid",
+    ),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -113,7 +122,10 @@ def compare_experiments(db: Session = Depends(get_db)) -> ExperimentComparisonRe
 
 
 @router.get("/{experiment_id}", response_model=ExperimentDetail, summary="Get experiment details")
-def get_experiment(experiment_id: int, db: Session = Depends(get_db)) -> ExperimentDetail:
+def get_experiment(
+    experiment_id: int = ApiPath(..., ge=1),
+    db: Session = Depends(get_db),
+) -> ExperimentDetail:
     exp = db.query(Experiment).filter(Experiment.id == experiment_id).first()
     if exp is None:
         raise HTTPException(
@@ -129,7 +141,7 @@ def get_experiment(experiment_id: int, db: Session = Depends(get_db)) -> Experim
     summary="List round/epoch metrics for an experiment",
 )
 def list_experiment_rounds(
-    experiment_id: int,
+    experiment_id: int = ApiPath(..., ge=1),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -160,8 +172,8 @@ def list_experiment_rounds(
     summary="Get metrics for a specific round/epoch",
 )
 def get_experiment_round(
-    experiment_id: int,
-    round_number: int,
+    experiment_id: int = ApiPath(..., ge=1),
+    round_number: int = ApiPath(..., ge=0),
     db: Session = Depends(get_db),
 ) -> RoundMetricResponse:
     rec = (
@@ -186,7 +198,7 @@ def get_experiment_round(
     summary="List client participation and aggregate training metrics",
 )
 def list_experiment_clients(
-    experiment_id: int,
+    experiment_id: int = ApiPath(..., ge=1),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),

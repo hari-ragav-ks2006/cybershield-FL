@@ -169,6 +169,7 @@ class MLPClassifier(nn.Module):
         filepath: str | Path,
         optimizer: torch.optim.Optimizer | None = None,
         device: str | torch.device = "cpu",
+        weights_only: bool = True,
     ) -> tuple[MLPClassifier, dict[str, Any]]:
         """Instantiate and load model from a saved checkpoint file.
 
@@ -176,6 +177,7 @@ class MLPClassifier(nn.Module):
             filepath: Path to the .pt or .pth checkpoint file.
             optimizer: Optional optimizer to restore state into.
             device: Target device for loaded weights ('cpu' or torch.device).
+            weights_only: Enforce safe tensor/primitive deserialization without arbitrary pickle.
 
         Returns:
             Tuple of (loaded_model, checkpoint_metadata_dict).
@@ -184,7 +186,7 @@ class MLPClassifier(nn.Module):
         if not path.is_file():
             raise FileNotFoundError(f"Checkpoint file not found: {path}")
 
-        checkpoint = torch.load(path, map_location=device)
+        checkpoint = torch.load(path, map_location=device, weights_only=weights_only)
         config = checkpoint.get("model_config", {})
 
         model = cls(

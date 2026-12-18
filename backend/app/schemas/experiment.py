@@ -180,6 +180,9 @@ class PredictRequest(BaseModel):
     )
     model_name: str | None = Field(
         default=None,
+        min_length=1,
+        max_length=64,
+        pattern=r"^[a-zA-Z0-9_.-]+$",
         description="Optional registered model name (defaults to best federated/baseline model).",
     )
     threshold: float = Field(default=0.5, ge=0.0, le=1.0)
@@ -198,6 +201,8 @@ class PredictRequest(BaseModel):
             fval = float(val)
             if not math.isfinite(fval):
                 raise ValueError(f"Feature at index {idx} must be finite (NaN/Inf disallowed).")
+            if abs(fval) > 1_000_000.0:
+                raise ValueError(f"Feature at index {idx} exceeds maximum allowed magnitude (1e6).")
             cleaned.append(fval)
         return cleaned
 
