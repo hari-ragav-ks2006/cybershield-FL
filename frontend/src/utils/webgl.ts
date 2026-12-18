@@ -10,6 +10,9 @@ export function detectWebGLSupport(): boolean {
       canvas.getContext('webgl2', { powerPreference: 'default' }) ||
       canvas.getContext('webgl') ||
       canvas.getContext('experimental-webgl')
+    if (gl && 'getExtension' in gl) {
+      ;(gl as WebGLRenderingContext).getExtension('WEBGL_lose_context')?.loseContext()
+    }
     return Boolean(gl)
   } catch {
     return false

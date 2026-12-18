@@ -13,47 +13,47 @@ export function ObservatoryFallback2D({
 }) {
   const cx = 220
   const cy = 155
-  const orbitR = 110
+  const orbitR = 112
 
   return (
-    <div className="flex h-full w-full items-center justify-center bg-ed-parchment p-3">
+    <div className="flex h-full w-full items-center justify-center bg-ed-obsidian p-3">
       <svg
         viewBox="0 0 440 310"
-        className="h-full max-h-[360px] w-full"
+        className="h-full max-h-[380px] w-full"
         role="img"
-        aria-label="2D architectural astrolabe blueprint showing five federated client azimuth stations orbiting central FedAvg coordinator"
+        aria-label="2D cosmic astrolabe schematic showing five federated client spires orbiting the central FedAvg coordinator"
       >
-        {/* Outer Azimuth Graduations */}
         <circle
           cx={cx}
           cy={cy}
           r={orbitR}
           fill="none"
-          stroke="#A68446"
+          stroke="#CBD0D8"
           strokeDasharray="4 4"
+          strokeOpacity="0.35"
           strokeWidth="1.2"
         />
         <ellipse
           cx={cx}
           cy={cy}
-          rx={72}
-          ry={52}
+          rx={78}
+          ry={54}
           transform={`rotate(-22 ${cx} ${cy})`}
           fill="none"
-          stroke="#6B1D2F"
-          strokeWidth="1.1"
-          opacity="0.65"
+          stroke="#912A42"
+          strokeWidth="1.3"
+          opacity="0.85"
         />
         <ellipse
           cx={cx}
           cy={cy}
-          rx={72}
-          ry={52}
+          rx={78}
+          ry={54}
           transform={`rotate(28 ${cx} ${cy})`}
           fill="none"
-          stroke="#1C1C1E"
-          strokeWidth="1"
-          opacity="0.35"
+          stroke="#B8ACD8"
+          strokeWidth="1.1"
+          opacity="0.55"
         />
 
         {nodes.map((node, idx) => {
@@ -63,7 +63,7 @@ export function ObservatoryFallback2D({
           const isSelected = selectedClientId === node.clientId
           const malRatio =
             node.trainingSamples > 0 ? node.maliciousCount / node.trainingSamples : 0.25
-          const accent = isSelected ? '#6B1D2F' : malRatio > 0.35 ? '#D96B38' : '#A68446'
+          const accent = isSelected ? '#EA9465' : malRatio > 0.35 ? '#D96B38' : '#B8ACD8'
           const nodeR = Math.max(17, Math.min(28, 15 + node.aggregationWeight * 24))
 
           return (
@@ -77,9 +77,9 @@ export function ObservatoryFallback2D({
                 y1={cy}
                 x2={nx}
                 y2={ny}
-                stroke={isSelected ? '#6B1D2F' : '#D96B38'}
+                stroke={isSelected ? '#EA9465' : '#912A42'}
                 strokeWidth={isSelected ? 2.4 : 1.3}
-                strokeOpacity={isSelected ? 0.95 : 0.55}
+                strokeOpacity={isSelected ? 0.95 : 0.65}
                 strokeDasharray={flowPhase === 'upload' || flowPhase === 'broadcast' ? '5 3' : undefined}
               />
               <rect
@@ -88,15 +88,15 @@ export function ObservatoryFallback2D({
                 width={nodeR * 2}
                 height={nodeR * 1.44}
                 rx={8}
-                fill="#FCFBF8"
-                stroke={isSelected ? '#1C1C1E' : accent}
-                strokeWidth={isSelected ? 2.4 : 1.5}
+                fill="#17171D"
+                stroke={isSelected ? '#F6F3EC' : accent}
+                strokeWidth={isSelected ? 2.2 : 1.5}
               />
               <text
                 x={nx}
                 y={ny - 2}
                 textAnchor="middle"
-                fill="#1C1C1E"
+                fill="#F6F3EC"
                 fontSize="9.5"
                 fontFamily="Space Mono, monospace"
                 fontWeight="700"
@@ -107,10 +107,9 @@ export function ObservatoryFallback2D({
                 x={nx}
                 y={ny + 10}
                 textAnchor="middle"
-                fill="#6B1D2F"
+                fill={accent}
                 fontSize="9"
                 fontFamily="Space Mono, monospace"
-                fontWeight="400"
               >
                 {(node.aggregationWeight * 100).toFixed(1)}%
               </text>
@@ -118,13 +117,13 @@ export function ObservatoryFallback2D({
           )
         })}
 
-        {/* Central Armillary Coordinator Core */}
+        {/* Central Astrolabe Core */}
         <circle
           cx={cx}
           cy={cy}
-          r={32}
+          r={33}
           fill="#6B1D2F"
-          stroke={flowPhase === 'aggregation' ? '#D96B38' : '#A68446'}
+          stroke={flowPhase === 'aggregation' ? '#EA9465' : '#CBD0D8'}
           strokeWidth="2.2"
         />
         <text
@@ -142,7 +141,7 @@ export function ObservatoryFallback2D({
           x={cx}
           y={cy + 11}
           textAnchor="middle"
-          fill="#E59467"
+          fill="#EA9465"
           fontSize="8"
           fontFamily="Space Mono, monospace"
         >

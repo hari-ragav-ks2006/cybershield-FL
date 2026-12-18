@@ -43,14 +43,22 @@ interface ExtractedConfig {
   lossFunction: string
 }
 
-const CHART_TOOLTIP_STYLE = {
+const DARK_TOOLTIP = {
+  backgroundColor: '#17171D',
+  border: '1px solid #2D2D37',
+  borderRadius: '12px',
+  color: '#F6F3EC',
+  fontSize: 12,
+  fontFamily: 'Space Mono, monospace',
+}
+
+const LIGHT_TOOLTIP = {
   backgroundColor: '#FCFBF8',
   border: '1px solid #D8D1C5',
   borderRadius: '12px',
   color: '#1C1C1E',
   fontSize: 12,
   fontFamily: 'Space Mono, monospace',
-  boxShadow: '0 8px 24px -10px rgba(28, 28, 30, 0.14)',
 }
 
 function extractConfigMetadata(detail: ExperimentDetail): ExtractedConfig {
@@ -78,8 +86,8 @@ export function ExperimentDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
-  const [experiments, setExperiments] = useState<ExperimentSummary[]>([])
   const parsedRouteId = id && /^\d+$/.test(id) ? Number(id) : null
+  const [experiments, setExperiments] = useState<ExperimentSummary[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(parsedRouteId)
   const [detail, setDetail] = useState<ExperimentDetail | null>(null)
   const [rounds, setRounds] = useState<RoundMetric[]>([])
@@ -170,8 +178,10 @@ export function ExperimentDetailPage() {
   return (
     <div className="space-y-8">
       <PageHeroHeader
+        tone="dark"
         eyebrow={`02B · Experiment Explorer${detail ? ` · Run #${detail.id}` : ''}`}
         title={detail ? detail.experiment_name : 'Experiment Details'}
+        serifAccent={detail ? `(${formatTypeLabel(detail.experiment_type)})` : undefined}
         subtitle="Inspect hyperparameters, Round 0 baseline vs. training progression, isolated test confusion matrix, and Federated Contribution Timeline."
         action={
           experiments.length > 0 ? (
@@ -183,7 +193,7 @@ export function ExperimentDetailPage() {
                 setSelectedId(nextId)
                 navigate(`/experiments/${nextId}`)
               }}
-              className="rounded-full border border-ed-hairline bg-ed-paper px-4 py-2 font-mono text-xs text-ed-charcoal focus:border-ed-burgundy focus:outline-none"
+              className="rounded-full border border-ed-darkBorder bg-ed-panelDark px-4 py-2 font-mono text-xs text-ed-alabaster focus:border-ed-amber focus:outline-none"
             >
               {experiments.map((exp) => (
                 <option key={exp.id} value={exp.id}>
@@ -202,88 +212,88 @@ export function ExperimentDetailPage() {
       ) : detail && cfg ? (
         <>
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Configuration */}
-            <SurfacePanel className="p-6 lg:col-span-5">
-              <div className="flex items-center justify-between border-b border-ed-hairline pb-3">
-                <h2 className="font-display text-base font-bold text-ed-charcoal">
+            {/* Dark Configuration Panel */}
+            <SurfacePanel tone="dark" className="p-6 lg:col-span-5">
+              <div className="flex items-center justify-between border-b border-ed-darkBorder pb-3">
+                <h2 className="font-display text-base font-bold text-ed-alabaster">
                   Architecture &amp; Training Config
                 </h2>
                 <RegimeBadge experimentType={detail.experiment_type} />
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
-                <dt className="text-ed-ash">Architecture</dt>
-                <dd className="tabular font-mono font-bold text-ed-charcoal">{cfg.architecture}</dd>
-                <dt className="text-ed-ash">Parameters</dt>
-                <dd className="tabular font-mono text-ed-charcoal">{cfg.parameters}</dd>
-                <dt className="text-ed-ash">Clients</dt>
-                <dd className="tabular font-mono text-ed-charcoal">{detail.total_clients}</dd>
-                <dt className="text-ed-ash">
+                <dt className="text-ed-silverDim">Architecture</dt>
+                <dd className="tabular font-mono font-bold text-ed-amber">{cfg.architecture}</dd>
+                <dt className="text-ed-silverDim">Parameters</dt>
+                <dd className="tabular font-mono text-ed-alabaster">{cfg.parameters}</dd>
+                <dt className="text-ed-silverDim">Clients</dt>
+                <dd className="tabular font-mono text-ed-alabaster">{detail.total_clients}</dd>
+                <dt className="text-ed-silverDim">
                   {detail.experiment_type === 'centralized' ? 'Epochs' : 'Federated Rounds'}
                 </dt>
-                <dd className="tabular font-mono text-ed-charcoal">{detail.total_rounds}</dd>
-                <dt className="text-ed-ash">Batch Size</dt>
-                <dd className="tabular font-mono text-ed-charcoal">{cfg.batchSize}</dd>
-                <dt className="text-ed-ash">Learning Rate</dt>
-                <dd className="tabular font-mono text-ed-charcoal">{cfg.learningRate}</dd>
-                <dt className="text-ed-ash">Optimizer</dt>
-                <dd className="font-mono text-ed-charcoal">{cfg.optimizer}</dd>
-                <dt className="text-ed-ash">Loss Function</dt>
-                <dd className="font-mono text-ed-charcoal">{cfg.lossFunction}</dd>
-                <dt className="text-ed-ash">Duration</dt>
-                <dd className="tabular font-mono text-ed-charcoal">
+                <dd className="tabular font-mono text-ed-alabaster">{detail.total_rounds}</dd>
+                <dt className="text-ed-silverDim">Batch Size</dt>
+                <dd className="tabular font-mono text-ed-alabaster">{cfg.batchSize}</dd>
+                <dt className="text-ed-silverDim">Learning Rate</dt>
+                <dd className="tabular font-mono text-ed-alabaster">{cfg.learningRate}</dd>
+                <dt className="text-ed-silverDim">Optimizer</dt>
+                <dd className="font-mono text-ed-alabaster">{cfg.optimizer}</dd>
+                <dt className="text-ed-silverDim">Loss Function</dt>
+                <dd className="font-mono text-ed-alabaster">{cfg.lossFunction}</dd>
+                <dt className="text-ed-silverDim">Duration</dt>
+                <dd className="tabular font-mono text-ed-alabaster">
                   {formatDuration(detail.training_duration_seconds)}
                 </dd>
               </dl>
             </SurfacePanel>
 
-            {/* Validation vs Test Metrics */}
-            <SurfacePanel className="p-6 lg:col-span-7">
+            {/* Burgundy Validation vs Test Panel */}
+            <SurfacePanel tone="burgundy" className="p-6 lg:col-span-7">
               <div className="grid gap-6 sm:grid-cols-2">
                 <div>
-                  <div className="flex items-center justify-between border-b border-ed-hairline pb-2.5">
-                    <h2 className="font-display text-base font-bold text-ed-charcoal">
+                  <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
+                    <h2 className="font-display text-base font-bold text-ed-paper">
                       Best Checkpoint (#{detail.best_round ?? '—'})
                     </h2>
-                    <SplitBadge split="Validation Split" />
+                    <SplitBadge split="Validation Split" dark />
                   </div>
                   <dl className="tabular mt-4 grid grid-cols-2 gap-y-2 font-mono text-xs">
-                    <dt className="font-sans text-ed-ash">Validation Loss</dt>
-                    <dd className="text-right font-bold text-ed-burgundy">
+                    <dt className="font-sans text-ed-rosewash/80">Validation Loss</dt>
+                    <dd className="text-right font-bold text-ed-amber">
                       {formatNum(detail.best_validation_loss)}
                     </dd>
-                    <dt className="font-sans text-ed-ash">Val Accuracy</dt>
-                    <dd className="text-right text-ed-charcoal">{formatPct(bestRoundRow?.accuracy)}</dd>
-                    <dt className="font-sans text-ed-ash">Val Precision</dt>
-                    <dd className="text-right text-ed-charcoal">{formatPct(bestRoundRow?.precision)}</dd>
-                    <dt className="font-sans text-ed-ash">Val Recall</dt>
-                    <dd className="text-right text-ed-charcoal">{formatPct(bestRoundRow?.recall)}</dd>
-                    <dt className="font-sans text-ed-ash">Val F1 Score</dt>
-                    <dd className="text-right text-ed-charcoal">{formatPct(bestRoundRow?.f1_score)}</dd>
-                    <dt className="font-sans text-ed-ash">Val ROC-AUC</dt>
-                    <dd className="text-right text-ed-charcoal">{formatPct(bestRoundRow?.roc_auc)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Val Accuracy</dt>
+                    <dd className="text-right text-ed-paper">{formatPct(bestRoundRow?.accuracy)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Val Precision</dt>
+                    <dd className="text-right text-ed-paper">{formatPct(bestRoundRow?.precision)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Val Recall</dt>
+                    <dd className="text-right text-ed-paper">{formatPct(bestRoundRow?.recall)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Val F1 Score</dt>
+                    <dd className="text-right text-ed-paper">{formatPct(bestRoundRow?.f1_score)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Val ROC-AUC</dt>
+                    <dd className="text-right text-ed-paper">{formatPct(bestRoundRow?.roc_auc)}</dd>
                   </dl>
                 </div>
 
-                <div className="border-t border-ed-hairline pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-                  <div className="flex items-center justify-between border-b border-ed-hairline pb-2.5">
-                    <h2 className="font-display text-base font-bold text-ed-charcoal">Final Evaluation</h2>
-                    <SplitBadge split="Test Split" />
+                <div className="border-t border-white/15 pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+                  <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
+                    <h2 className="font-display text-base font-bold text-ed-paper">Final Evaluation</h2>
+                    <SplitBadge split="Test Split" dark />
                   </div>
                   <dl className="tabular mt-4 grid grid-cols-2 gap-y-2 font-mono text-xs">
-                    <dt className="font-sans text-ed-ash">Test Loss</dt>
-                    <dd className="text-right text-ed-charcoal">{formatNum(detail.test_loss)}</dd>
-                    <dt className="font-sans text-ed-ash">Test Accuracy</dt>
-                    <dd className="text-right text-ed-charcoal">{formatPct(detail.test_accuracy)}</dd>
-                    <dt className="font-sans text-ed-ash">Test Precision</dt>
-                    <dd className="text-right text-ed-charcoal">{formatPct(detail.test_precision)}</dd>
-                    <dt className="font-sans text-ed-ash">Test Recall</dt>
-                    <dd className="text-right text-ed-charcoal">{formatPct(detail.test_recall)}</dd>
-                    <dt className="font-sans text-ed-ash">Test F1 Score</dt>
-                    <dd className="text-right font-bold text-ed-burgundy">
+                    <dt className="font-sans text-ed-rosewash/80">Test Loss</dt>
+                    <dd className="text-right text-ed-paper">{formatNum(detail.test_loss)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Test Accuracy</dt>
+                    <dd className="text-right text-ed-paper">{formatPct(detail.test_accuracy)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Test Precision</dt>
+                    <dd className="text-right text-ed-paper">{formatPct(detail.test_precision)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Test Recall</dt>
+                    <dd className="text-right text-ed-paper">{formatPct(detail.test_recall)}</dd>
+                    <dt className="font-sans text-ed-rosewash/80">Test F1 Score</dt>
+                    <dd className="text-right font-bold text-ed-amber">
                       {formatPct(detail.test_f1)}
                     </dd>
-                    <dt className="font-sans text-ed-ash">ROC-AUC / PR-AUC</dt>
-                    <dd className="text-right text-ed-charcoal">
+                    <dt className="font-sans text-ed-rosewash/80">ROC-AUC / PR-AUC</dt>
+                    <dd className="text-right text-ed-paper">
                       {formatPct(detail.test_roc_auc)} / {formatPct(detail.test_pr_auc)}
                     </dd>
                   </dl>
@@ -291,28 +301,27 @@ export function ExperimentDetailPage() {
               </div>
 
               {roundZero && (
-                <div className="mt-4 rounded-xl border border-ed-hairline bg-ed-alabaster p-3.5 text-xs text-ed-ash">
-                  <span className="font-bold text-ed-charcoal">
+                <div className="mt-4 rounded-xl border border-white/15 bg-ed-obsidian/55 p-3.5 text-xs text-ed-silver">
+                  <span className="font-bold text-ed-amber">
                     Round 0 Pre-Training Weight Evaluation:
                   </span>{' '}
                   Measured before Round 1 federated updates (Val Loss{' '}
-                  <span className="font-mono text-ed-charcoal">
+                  <span className="font-mono text-ed-paper">
                     {formatNum(roundZero.validation_loss)}
                   </span>
                   , Val Accuracy{' '}
-                  <span className="font-mono text-ed-charcoal">{formatPct(roundZero.accuracy)}</span>
-                  , Val F1{' '}
-                  <span className="font-mono text-ed-charcoal">{formatPct(roundZero.f1_score)}</span>
-                  ).
+                  <span className="font-mono text-ed-paper">{formatPct(roundZero.accuracy)}</span>,
+                  Val F1{' '}
+                  <span className="font-mono text-ed-paper">{formatPct(roundZero.f1_score)}</span>).
                 </div>
               )}
             </SurfacePanel>
           </div>
 
-          {/* Progress Charts */}
+          {/* Alternating Charts */}
           {chartData.length > 0 && (
             <div className="grid gap-6 lg:grid-cols-2">
-              <SurfacePanel className="p-6">
+              <SurfacePanel tone="light" className="p-6">
                 <div className="mb-4 flex items-center justify-between">
                   <h3 className="font-display text-base font-bold text-ed-charcoal">
                     Loss Convergence Curve
@@ -323,17 +332,18 @@ export function ExperimentDetailPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData}>
                       <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
-                      <XAxis dataKey="label" stroke="#68645E" fontSize={11} />
-                      <YAxis stroke="#68645E" fontSize={11} />
-                      <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+                      <XAxis dataKey="label" stroke="#6A6761" fontSize={11} />
+                      <YAxis stroke="#6A6761" fontSize={11} />
+                      <Tooltip contentStyle={LIGHT_TOOLTIP} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
                       <Line
                         type="monotone"
                         dataKey="trainLoss"
                         name="Training Loss"
                         stroke="#6B1D2F"
-                        strokeWidth={2.3}
+                        strokeWidth={2.4}
                         connectNulls={false}
+                        isAnimationActive={false}
                         dot={{ r: 3 }}
                       />
                       <Line
@@ -341,8 +351,9 @@ export function ExperimentDetailPage() {
                         dataKey="valLoss"
                         name="Validation Loss"
                         stroke="#D96B38"
-                        strokeWidth={2.3}
+                        strokeWidth={2.4}
                         connectNulls={false}
+                        isAnimationActive={false}
                         dot={{ r: 3 }}
                       />
                     </LineChart>
@@ -350,61 +361,66 @@ export function ExperimentDetailPage() {
                 </div>
               </SurfacePanel>
 
-              <SurfacePanel className="p-6">
+              <SurfacePanel tone="dark" className="p-6">
                 <div className="mb-4 flex items-center justify-between">
-                  <h3 className="font-display text-base font-bold text-ed-charcoal">
+                  <h3 className="font-display text-base font-bold text-ed-alabaster">
                     Validation Metrics Across Rounds (%)
                   </h3>
-                  <SplitBadge split="Validation Split" />
+                  <SplitBadge split="Validation Split" dark />
                 </div>
                 <div className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData}>
-                      <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
-                      <XAxis dataKey="label" stroke="#68645E" fontSize={11} />
-                      <YAxis stroke="#68645E" fontSize={11} domain={['auto', 100]} unit="%" />
-                      <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => `${val.toFixed(2)}%`} />
+                      <CartesianGrid stroke="#2D2D37" strokeDasharray="3 3" />
+                      <XAxis dataKey="label" stroke="#8E94A0" fontSize={11} />
+                      <YAxis stroke="#8E94A0" fontSize={11} domain={['auto', 100]} unit="%" />
+                      <Tooltip contentStyle={DARK_TOOLTIP} formatter={(val: number) => `${val.toFixed(2)}%`} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
                       <Line
                         type="monotone"
                         dataKey="accuracyPct"
                         name="Accuracy %"
-                        stroke="#1C1C1E"
+                        stroke="#F6F3EC"
                         strokeWidth={2}
                         connectNulls={false}
+                        isAnimationActive={false}
                       />
                       <Line
                         type="monotone"
                         dataKey="precisionPct"
                         name="Precision %"
-                        stroke="#A68446"
+                        stroke="#B89552"
                         strokeWidth={1.8}
                         connectNulls={false}
+                        isAnimationActive={false}
                       />
                       <Line
                         type="monotone"
                         dataKey="recallPct"
                         name="Recall %"
-                        stroke="#D96B38"
+                        stroke="#EA9465"
                         strokeWidth={1.8}
                         connectNulls={false}
+                        isAnimationActive={false}
                       />
                       <Line
                         type="monotone"
                         dataKey="f1Pct"
                         name="F1 %"
-                        stroke="#6B1D2F"
+                        stroke="#B8ACD8"
                         strokeWidth={2.3}
                         connectNulls={false}
+                        isAnimationActive={false}
                       />
                       <Line
                         type="monotone"
                         dataKey="rocAucPct"
                         name="ROC-AUC %"
-                        stroke="#68645E"
+                        stroke="#8E94A0"
                         strokeDasharray="4 2"
                         strokeWidth={1.5}
                         connectNulls={false}
+                        isAnimationActive={false}
                         dot={false}
                       />
                     </LineChart>
@@ -424,32 +440,34 @@ export function ExperimentDetailPage() {
           )}
 
           <div className="grid gap-6 lg:grid-cols-12">
-            <SurfacePanel className="p-6 lg:col-span-4">
-              <div className="flex items-center justify-between border-b border-ed-hairline pb-3">
-                <h3 className="font-display text-base font-bold text-ed-charcoal">Test Confusion Matrix</h3>
-                <SplitBadge split="Test Split" />
+            <SurfacePanel tone="burgundy" className="p-6 lg:col-span-4">
+              <div className="flex items-center justify-between border-b border-white/15 pb-3">
+                <h3 className="font-display text-base font-bold text-ed-paper">
+                  Test Confusion Matrix
+                </h3>
+                <SplitBadge split="Test Split" dark />
               </div>
               {detail.confusion_matrix ? (
                 <div className="mt-4 grid grid-cols-2 gap-2.5 text-center text-xs">
-                  <div className="rounded-xl border border-ed-sage/25 bg-ed-sage/10 p-3">
-                    <div className="font-bold text-ed-sage">TN</div>
-                    <div className="tabular mt-1 font-mono text-base font-bold text-ed-charcoal">
+                  <div className="rounded-xl border border-emerald-400/25 bg-ed-obsidian/65 p-3">
+                    <div className="font-bold text-emerald-300">TN</div>
+                    <div className="tabular mt-1 font-mono text-base font-bold text-ed-paper">
                       {formatInt(detail.confusion_matrix.true_negatives)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-ed-orange/35 bg-ed-orange/15 p-3">
-                    <div className="font-bold text-ed-charcoal">FP</div>
-                    <div className="tabular mt-1 font-mono text-base font-bold text-ed-charcoal">
+                  <div className="rounded-xl border border-ed-orange/40 bg-ed-obsidian/65 p-3">
+                    <div className="font-bold text-ed-amber">FP</div>
+                    <div className="tabular mt-1 font-mono text-base font-bold text-ed-paper">
                       {formatInt(detail.confusion_matrix.false_positives)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-ed-burgundy/35 bg-ed-rosewash p-3">
-                    <div className="font-bold text-ed-burgundy">FN</div>
-                    <div className="tabular mt-1 font-mono text-base font-bold text-ed-charcoal">
+                  <div className="rounded-xl border border-ed-lavender/35 bg-ed-obsidian/65 p-3">
+                    <div className="font-bold text-ed-lavender">FN</div>
+                    <div className="tabular mt-1 font-mono text-base font-bold text-ed-paper">
                       {formatInt(detail.confusion_matrix.false_negatives)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-ed-burgundy bg-ed-burgundy p-3">
+                  <div className="rounded-xl border border-white/25 bg-ed-burgundyDeep p-3">
                     <div className="font-bold text-ed-amber">TP</div>
                     <div className="tabular mt-1 font-mono text-base font-bold text-ed-paper">
                       {formatInt(detail.confusion_matrix.true_positives)}
@@ -457,12 +475,12 @@ export function ExperimentDetailPage() {
                   </div>
                 </div>
               ) : (
-                <p className="mt-3 text-xs text-ed-ash">No confusion matrix stored.</p>
+                <p className="mt-3 text-xs text-ed-rosewash">No confusion matrix stored.</p>
               )}
             </SurfacePanel>
 
-            <SurfacePanel className="overflow-hidden lg:col-span-8">
-              <div className="flex items-center justify-between border-b border-ed-hairline px-6 py-4">
+            <SurfacePanel tone="light" className="overflow-hidden lg:col-span-8">
+              <div className="flex items-center justify-between border-b border-ed-hairline bg-ed-alabaster px-6 py-4">
                 <h3 className="font-display text-base font-bold text-ed-charcoal">
                   Round / Epoch Metrics ({rounds.length} entries)
                 </h3>
@@ -470,7 +488,7 @@ export function ExperimentDetailPage() {
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-ed-hairline text-left text-xs">
-                  <thead className="bg-ed-alabaster font-mono text-[11px] uppercase tracking-wider text-ed-ash">
+                  <thead className="bg-ed-parchment font-mono text-[11px] uppercase tracking-wider text-ed-ash">
                     <tr>
                       <th className="px-4 py-3">Step</th>
                       <th className="px-2.5 py-3 text-right">Train Loss</th>
@@ -489,7 +507,7 @@ export function ExperimentDetailPage() {
                         key={r.id}
                         className={
                           r.round_number === detail.best_round
-                            ? 'bg-ed-rosewash/60 font-bold text-ed-charcoal'
+                            ? 'bg-ed-rosewash/70 font-bold text-ed-charcoal'
                             : r.round_number === 0
                               ? 'bg-ed-alabaster/80 text-ed-ash'
                               : 'hover:bg-ed-alabaster/50'
@@ -517,7 +535,7 @@ export function ExperimentDetailPage() {
           </div>
         </>
       ) : (
-        <SurfacePanel className="p-8 text-center text-xs text-ed-ash">
+        <SurfacePanel tone="dark" className="p-8 text-center text-xs text-ed-silverDim">
           Select an experiment to inspect details.
         </SurfacePanel>
       )}

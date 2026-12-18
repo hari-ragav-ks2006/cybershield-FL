@@ -59,10 +59,11 @@ export function ModelsPage() {
   return (
     <div className="space-y-8">
       <PageHeroHeader
+        tone="dark"
         eyebrow="04 · Model Registry"
         title="Trained Intrusion"
         serifAccent="Checkpoints"
-        subtitle="Inspect registered Centralized and Federated PyTorch MLP checkpoints, training regime metadata, and test evaluation metrics. Internal server paths are never exposed."
+        subtitle="Inspect registered Centralized and Federated PyTorch MLP checkpoints loaded via weights_only=True containment. Internal server paths are never exposed."
       />
 
       {error && <ErrorNotice message={error} onRetry={loadRegistry} />}
@@ -70,7 +71,7 @@ export function ModelsPage() {
       {loading ? (
         <LoadingSkeleton />
       ) : models.length === 0 ? (
-        <SurfacePanel className="p-8 text-center text-xs text-ed-ash">
+        <SurfacePanel tone="dark" className="p-8 text-center text-xs text-ed-silverDim">
           No trained models registered in the database.
         </SurfacePanel>
       ) : (
@@ -78,89 +79,191 @@ export function ModelsPage() {
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {models.map((model) => {
               const exp = expMap[model.experiment_id]
+              const isDarkFeatured = model.is_best
               return (
-                <SurfacePanel key={model.id} className="flex flex-col justify-between p-6">
+                <SurfacePanel
+                  key={model.id}
+                  tone={isDarkFeatured ? 'burgundy' : 'light'}
+                  className="flex flex-col justify-between p-6"
+                >
                   <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-2 border-b border-ed-hairline pb-3.5">
+                    <div
+                      className={`flex items-start justify-between gap-2 border-b pb-3.5 ${
+                        isDarkFeatured ? 'border-white/15' : 'border-ed-hairline'
+                      }`}
+                    >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <RegimeBadge experimentType={model.model_type} />
                           {model.is_best && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-ed-burgundy px-2.5 py-0.5 font-mono text-[10px] font-bold text-ed-paper">
-                              <Award className="h-3 w-3 text-ed-amber" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-ed-orange px-2.5 py-0.5 font-mono text-[10px] font-bold text-ed-obsidian">
+                              <Award className="h-3 w-3" />
                               Best Checkpoint
                             </span>
                           )}
                         </div>
-                        <h2 className="mt-2.5 font-mono text-base font-bold text-ed-charcoal">
+                        <h2
+                          className={`mt-2.5 font-mono text-base font-bold ${
+                            isDarkFeatured ? 'text-ed-paper' : 'text-ed-charcoal'
+                          }`}
+                        >
                           {model.model_name}
                         </h2>
                       </div>
-                      <StatusPill state={model.is_available ? 'Connected' : 'Unavailable'} />
+                      <StatusPill
+                        state={model.is_available ? 'Connected' : 'Unavailable'}
+                        dark={isDarkFeatured}
+                      />
                     </div>
 
                     <dl className="space-y-2 text-xs">
                       <div className="flex items-start justify-between gap-3">
-                        <dt className="shrink-0 text-ed-ash">Architecture</dt>
-                        <dd className="break-all text-right font-mono text-ed-charcoal">
+                        <dt className={isDarkFeatured ? 'text-ed-rosewash/80' : 'text-ed-ash'}>
+                          Architecture
+                        </dt>
+                        <dd
+                          className={`break-all text-right font-mono ${
+                            isDarkFeatured ? 'text-ed-paper' : 'text-ed-charcoal'
+                          }`}
+                        >
                           {model.architecture}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-ed-ash">Input Features</dt>
-                        <dd className="tabular font-mono font-bold text-ed-burgundy">
+                        <dt className={isDarkFeatured ? 'text-ed-rosewash/80' : 'text-ed-ash'}>
+                          Input Features
+                        </dt>
+                        <dd
+                          className={`tabular font-mono font-bold ${
+                            isDarkFeatured ? 'text-ed-amber' : 'text-ed-burgundy'
+                          }`}
+                        >
                           {model.feature_count} float32
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-ed-ash">Experiment</dt>
+                        <dt className={isDarkFeatured ? 'text-ed-rosewash/80' : 'text-ed-ash'}>
+                          Experiment
+                        </dt>
                         <dd>
                           <Link
                             to={`/experiments/${model.experiment_id}`}
-                            className="font-mono font-bold text-ed-charcoal underline hover:text-ed-burgundy"
+                            className={`font-mono font-bold underline ${
+                              isDarkFeatured
+                                ? 'text-ed-paper hover:text-ed-amber'
+                                : 'text-ed-charcoal hover:text-ed-burgundy'
+                            }`}
                           >
                             {exp ? exp.experiment_name : `#${model.experiment_id}`}
                           </Link>
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-ed-ash">Training Status</dt>
-                        <dd className="font-mono text-ed-charcoal">
+                        <dt className={isDarkFeatured ? 'text-ed-rosewash/80' : 'text-ed-ash'}>
+                          Training Status
+                        </dt>
+                        <dd
+                          className={`font-mono ${
+                            isDarkFeatured ? 'text-ed-paper' : 'text-ed-charcoal'
+                          }`}
+                        >
                           {exp ? exp.status : 'Unavailable'}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-ed-ash">Registered</dt>
-                        <dd className="tabular font-mono text-ed-ash">
+                        <dt className={isDarkFeatured ? 'text-ed-rosewash/80' : 'text-ed-ash'}>
+                          Registered
+                        </dt>
+                        <dd
+                          className={`tabular font-mono ${
+                            isDarkFeatured ? 'text-ed-rosewash/80' : 'text-ed-ash'
+                          }`}
+                        >
                           {new Date(model.created_at).toLocaleString()}
                         </dd>
                       </div>
                     </dl>
 
                     {exp && (
-                      <div className="border-t border-ed-hairline pt-3.5">
+                      <div
+                        className={`border-t pt-3.5 ${
+                          isDarkFeatured ? 'border-white/15' : 'border-ed-hairline'
+                        }`}
+                      >
                         <div className="mb-2 flex items-center justify-between">
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-ed-ash">
+                          <span
+                            className={`font-mono text-[10px] uppercase tracking-wider ${
+                              isDarkFeatured ? 'text-ed-rosewash/80' : 'text-ed-ash'
+                            }`}
+                          >
                             Associated Run Performance
                           </span>
-                          <SplitBadge split="Test Split" />
+                          <SplitBadge split="Test Split" dark={isDarkFeatured} />
                         </div>
                         <div className="tabular grid grid-cols-3 gap-2 font-mono text-xs">
-                          <div className="rounded-xl border border-ed-hairline bg-ed-alabaster p-2.5">
-                            <div className="text-[10px] text-ed-ash">Acc</div>
-                            <div className="font-bold text-ed-charcoal">
+                          <div
+                            className={`rounded-xl border p-2.5 ${
+                              isDarkFeatured
+                                ? 'border-white/15 bg-ed-obsidian/55'
+                                : 'border-ed-hairline bg-ed-alabaster'
+                            }`}
+                          >
+                            <div
+                              className={`text-[10px] ${
+                                isDarkFeatured ? 'text-ed-silverDim' : 'text-ed-ash'
+                              }`}
+                            >
+                              Acc
+                            </div>
+                            <div
+                              className={`font-bold ${
+                                isDarkFeatured ? 'text-ed-paper' : 'text-ed-charcoal'
+                              }`}
+                            >
                               {formatPct(exp.test_accuracy)}
                             </div>
                           </div>
-                          <div className="rounded-xl border border-ed-hairline bg-ed-alabaster p-2.5">
-                            <div className="text-[10px] text-ed-ash">F1</div>
-                            <div className="font-bold text-ed-burgundy">
+                          <div
+                            className={`rounded-xl border p-2.5 ${
+                              isDarkFeatured
+                                ? 'border-white/15 bg-ed-obsidian/55'
+                                : 'border-ed-hairline bg-ed-alabaster'
+                            }`}
+                          >
+                            <div
+                              className={`text-[10px] ${
+                                isDarkFeatured ? 'text-ed-silverDim' : 'text-ed-ash'
+                              }`}
+                            >
+                              F1
+                            </div>
+                            <div
+                              className={`font-bold ${
+                                isDarkFeatured ? 'text-ed-amber' : 'text-ed-burgundy'
+                              }`}
+                            >
                               {formatPct(exp.test_f1)}
                             </div>
                           </div>
-                          <div className="rounded-xl border border-ed-hairline bg-ed-alabaster p-2.5">
-                            <div className="text-[10px] text-ed-ash">ROC-AUC</div>
-                            <div className="font-bold text-ed-charcoal">
+                          <div
+                            className={`rounded-xl border p-2.5 ${
+                              isDarkFeatured
+                                ? 'border-white/15 bg-ed-obsidian/55'
+                                : 'border-ed-hairline bg-ed-alabaster'
+                            }`}
+                          >
+                            <div
+                              className={`text-[10px] ${
+                                isDarkFeatured ? 'text-ed-silverDim' : 'text-ed-ash'
+                              }`}
+                            >
+                              ROC-AUC
+                            </div>
+                            <div
+                              className={`font-bold ${
+                                isDarkFeatured ? 'text-ed-paper' : 'text-ed-charcoal'
+                              }`}
+                            >
                               {formatPct(exp.test_roc_auc)}
                             </div>
                           </div>
@@ -169,19 +272,29 @@ export function ModelsPage() {
                     )}
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-ed-hairline pt-4">
+                  <div
+                    className={`mt-5 flex items-center justify-between gap-2 border-t pt-4 ${
+                      isDarkFeatured ? 'border-white/15' : 'border-ed-hairline'
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => handleInspect(model.id)}
-                      className="rounded-full border border-ed-hairline bg-ed-alabaster px-4 py-1.5 text-xs font-semibold text-ed-charcoal transition hover:border-ed-burgundy"
+                      className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
+                        isDarkFeatured
+                          ? 'border-white/25 bg-ed-obsidian/45 text-ed-paper hover:border-ed-amber'
+                          : 'border-ed-hairline bg-ed-alabaster text-ed-charcoal hover:border-ed-burgundy'
+                      }`}
                     >
                       Inspect Metadata
                     </button>
                     <Link
                       to={`/predict?model=${encodeURIComponent(model.model_name)}`}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                         model.is_available
-                          ? 'bg-ed-burgundy text-ed-paper hover:bg-ed-claret'
+                          ? isDarkFeatured
+                            ? 'bg-ed-orange text-ed-obsidian hover:bg-ed-amber'
+                            : 'bg-ed-burgundy text-ed-paper hover:bg-ed-claret'
                           : 'pointer-events-none bg-ed-parchment text-ed-ash'
                       }`}
                     >
@@ -195,15 +308,15 @@ export function ModelsPage() {
           </div>
 
           {inspectedModel && (
-            <SurfacePanel className="border-ed-burgundy/40 p-6">
-              <div className="flex items-center justify-between border-b border-ed-hairline pb-3">
+            <SurfacePanel tone="dark" className="border-ed-amber/50 p-6">
+              <div className="flex items-center justify-between border-b border-ed-darkBorder pb-3">
                 <div className="flex items-center gap-2.5">
-                  <Layers className="h-4 w-4 text-ed-burgundy" />
+                  <Layers className="h-4 w-4 text-ed-amber" />
                   <div>
-                    <h3 className="font-display text-base font-bold text-ed-charcoal">
+                    <h3 className="font-display text-base font-bold text-ed-alabaster">
                       Registry Record #{inspectedModel.id} — {inspectedModel.model_name}
                     </h3>
-                    <p className="font-mono text-[11px] text-ed-ash">
+                    <p className="font-mono text-[11px] text-ed-silverDim">
                       GET /api/models/{inspectedModel.id} · checkpoint_path intentionally omitted
                     </p>
                   </div>
@@ -211,31 +324,33 @@ export function ModelsPage() {
                 <button
                   type="button"
                   onClick={() => setInspectedModel(null)}
-                  className="rounded-full border border-ed-hairline p-1.5 text-ed-ash transition hover:border-ed-burgundy hover:text-ed-burgundy"
+                  className="rounded-full border border-ed-darkBorder p-1.5 text-ed-silverDim transition hover:border-ed-amber hover:text-ed-amber"
                   aria-label="Close model metadata drawer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               {inspectLoading ? (
-                <p className="mt-3 text-xs text-ed-ash">Refreshing metadata...</p>
+                <p className="mt-3 text-xs text-ed-silverDim">Refreshing metadata...</p>
               ) : (
                 <div className="mt-4 grid gap-4 font-mono text-xs sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <div className="font-sans text-ed-ash">Model Identifier</div>
-                    <div className="mt-1 font-bold text-ed-charcoal">{inspectedModel.model_name}</div>
+                    <div className="font-sans text-ed-silverDim">Model Identifier</div>
+                    <div className="mt-1 font-bold text-ed-alabaster">
+                      {inspectedModel.model_name}
+                    </div>
                   </div>
                   <div>
-                    <div className="font-sans text-ed-ash">Experiment Type</div>
-                    <div className="mt-1 text-ed-charcoal">{inspectedModel.model_type}</div>
+                    <div className="font-sans text-ed-silverDim">Experiment Type</div>
+                    <div className="mt-1 text-ed-alabaster">{inspectedModel.model_type}</div>
                   </div>
                   <div>
-                    <div className="font-sans text-ed-ash">Architecture</div>
-                    <div className="mt-1 text-ed-charcoal">{inspectedModel.architecture}</div>
+                    <div className="font-sans text-ed-silverDim">Architecture</div>
+                    <div className="mt-1 text-ed-alabaster">{inspectedModel.architecture}</div>
                   </div>
                   <div>
-                    <div className="font-sans text-ed-ash">Availability / Best</div>
-                    <div className="mt-1 font-bold text-ed-burgundy">
+                    <div className="font-sans text-ed-silverDim">Availability / Best</div>
+                    <div className="mt-1 font-bold text-ed-amber">
                       {inspectedModel.is_available ? 'Ready' : 'Missing'} · Best:{' '}
                       {inspectedModel.is_best ? 'Yes' : 'No'}
                     </div>

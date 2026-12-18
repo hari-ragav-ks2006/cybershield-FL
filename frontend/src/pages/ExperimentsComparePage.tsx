@@ -29,72 +29,80 @@ function formatDeltaPts(val: number | null | undefined): string {
   return `${sign}${(val * 100).toFixed(2)} pts`
 }
 
-const CHART_TOOLTIP_STYLE = {
+const DARK_TOOLTIP = {
+  backgroundColor: '#17171D',
+  border: '1px solid #2D2D37',
+  borderRadius: '12px',
+  color: '#F6F3EC',
+  fontSize: 12,
+  fontFamily: 'Space Mono, monospace',
+}
+
+const LIGHT_TOOLTIP = {
   backgroundColor: '#FCFBF8',
   border: '1px solid #D8D1C5',
   borderRadius: '12px',
   color: '#1C1C1E',
   fontSize: 12,
   fontFamily: 'Space Mono, monospace',
-  boxShadow: '0 8px 24px -10px rgba(28, 28, 30, 0.14)',
 }
 
 function ConfusionMatrixPanel({ row }: { row: ComparisonRow }) {
   const cm = row.confusion_matrix
   return (
-    <SurfacePanel className="p-5">
-      <div className="flex items-start justify-between gap-2 border-b border-ed-hairline pb-3.5">
+    <SurfacePanel tone="burgundy" className="p-5">
+      <div className="flex items-start justify-between gap-2 border-b border-white/15 pb-3.5">
         <div>
           <RegimeBadge experimentType={row.experiment_type} />
-          <h3 className="mt-2 font-display text-base font-bold text-ed-charcoal">
+          <h3 className="mt-2 font-display text-base font-bold text-ed-paper">
             {row.experiment_name}
           </h3>
         </div>
-        <SplitBadge split="Test Split" />
+        <SplitBadge split="Test Split" dark />
       </div>
 
       {cm ? (
         <div className="mt-4 grid grid-cols-2 gap-2.5 text-center text-xs">
-          <div className="rounded-xl border border-ed-sage/25 bg-ed-sage/10 p-3.5">
-            <div className="text-[11px] font-bold text-ed-sage">True Negatives</div>
-            <div className="tabular mt-1 font-mono text-lg font-bold text-ed-charcoal">
+          <div className="rounded-xl border border-emerald-400/25 bg-ed-obsidian/65 p-3.5">
+            <div className="text-[11px] font-bold text-emerald-300">True Negatives</div>
+            <div className="tabular mt-1 font-mono text-lg font-bold text-ed-paper">
               {formatInt(cm.true_negatives)}
             </div>
-            <div className="text-[10px] text-ed-ash">Benign → Benign</div>
+            <div className="text-[10px] text-ed-silverDim">Benign → Benign</div>
           </div>
-          <div className="rounded-xl border border-ed-orange/35 bg-ed-orange/15 p-3.5">
-            <div className="text-[11px] font-bold text-ed-charcoal">False Positives</div>
-            <div className="tabular mt-1 font-mono text-lg font-bold text-ed-charcoal">
+          <div className="rounded-xl border border-ed-orange/40 bg-ed-obsidian/65 p-3.5">
+            <div className="text-[11px] font-bold text-ed-amber">False Positives</div>
+            <div className="tabular mt-1 font-mono text-lg font-bold text-ed-paper">
               {formatInt(cm.false_positives)}
             </div>
-            <div className="text-[10px] text-ed-ash">Benign → Malicious</div>
+            <div className="text-[10px] text-ed-silverDim">Benign → Malicious</div>
           </div>
-          <div className="rounded-xl border border-ed-burgundy/35 bg-ed-rosewash p-3.5">
-            <div className="text-[11px] font-bold text-ed-burgundy">False Negatives</div>
-            <div className="tabular mt-1 font-mono text-lg font-bold text-ed-charcoal">
+          <div className="rounded-xl border border-ed-lavender/35 bg-ed-obsidian/65 p-3.5">
+            <div className="text-[11px] font-bold text-ed-lavender">False Negatives</div>
+            <div className="tabular mt-1 font-mono text-lg font-bold text-ed-paper">
               {formatInt(cm.false_negatives)}
             </div>
-            <div className="text-[10px] text-ed-ash">Malicious → Benign</div>
+            <div className="text-[10px] text-ed-silverDim">Malicious → Benign</div>
           </div>
-          <div className="rounded-xl border border-ed-burgundy bg-ed-burgundy p-3.5">
+          <div className="rounded-xl border border-white/25 bg-ed-burgundyDeep p-3.5">
             <div className="text-[11px] font-bold text-ed-amber">True Positives</div>
             <div className="tabular mt-1 font-mono text-lg font-bold text-ed-paper">
               {formatInt(cm.true_positives)}
             </div>
-            <div className="text-[10px] text-ed-rosewash">Malicious → Malicious</div>
+            <div className="text-[10px] text-ed-rosewash/80">Malicious → Malicious</div>
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-xs text-ed-ash">Confusion matrix unavailable.</p>
+        <p className="mt-3 text-xs text-ed-rosewash">Confusion matrix unavailable.</p>
       )}
 
-      <div className="mt-4 flex items-center justify-between text-xs text-ed-ash">
+      <div className="mt-4 flex items-center justify-between text-xs text-ed-rosewash/90">
         <span className="font-mono">
-          Test Loss: <strong className="text-ed-charcoal">{formatNum(row.test_loss)}</strong>
+          Test Loss: <strong className="text-ed-paper">{formatNum(row.test_loss)}</strong>
         </span>
         <Link
           to={`/experiments/${row.experiment_id}`}
-          className="inline-flex items-center gap-1 font-bold text-ed-burgundy hover:underline"
+          className="inline-flex items-center gap-1 font-bold text-ed-amber hover:underline"
         >
           Round Details <ArrowRight className="h-3.5 w-3.5" />
         </Link>
@@ -142,6 +150,7 @@ export function ExperimentsComparePage() {
   return (
     <div className="space-y-8">
       <PageHeroHeader
+        tone="burgundy"
         eyebrow="02 · Experiment Comparison"
         title="Centralized vs."
         serifAccent="Federated Performance"
@@ -150,7 +159,7 @@ export function ExperimentsComparePage() {
           <button
             type="button"
             onClick={() => setZoomScale((z) => !z)}
-            className="rounded-full border border-ed-hairline bg-ed-paper px-4 py-2 font-mono text-xs font-bold text-ed-charcoal transition hover:border-ed-burgundy hover:text-ed-burgundy"
+            className="rounded-full border border-white/25 bg-ed-burgundy px-4 py-2 font-mono text-xs font-bold text-ed-paper transition hover:border-ed-amber hover:text-ed-amber"
           >
             {zoomScale ? 'Y-Axis: 65–100%' : 'Y-Axis: 0–100%'}
           </button>
@@ -165,12 +174,12 @@ export function ExperimentsComparePage() {
         <LoadingSkeleton />
       ) : data && data.experiments.length > 0 ? (
         <>
-          {/* Summary Table */}
-          <SurfacePanel className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ed-hairline px-6 py-4">
+          {/* Crisp Editorial White Benchmark Matrix */}
+          <SurfacePanel tone="light" className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ed-hairline bg-ed-alabaster px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <h2 className="font-display text-lg font-bold text-ed-charcoal">
-                  Benchmark Metrics Table
+                  Benchmark Metrics Ledger
                 </h2>
                 <SplitBadge split="Test Split" />
               </div>
@@ -181,7 +190,7 @@ export function ExperimentsComparePage() {
 
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-ed-hairline text-left text-xs">
-                <thead className="bg-ed-alabaster font-mono text-[11px] uppercase tracking-wider text-ed-ash">
+                <thead className="bg-ed-parchment font-mono text-[11px] uppercase tracking-wider text-ed-ash">
                   <tr>
                     <th className="px-5 py-3.5">Experiment</th>
                     <th className="px-3 py-3.5">Algorithm</th>
@@ -199,7 +208,7 @@ export function ExperimentsComparePage() {
                 </thead>
                 <tbody className="tabular divide-y divide-ed-hairline font-mono">
                   {data.experiments.map((row) => (
-                    <tr key={row.experiment_id} className="transition-colors hover:bg-ed-rosewash/35">
+                    <tr key={row.experiment_id} className="transition-colors hover:bg-ed-rosewash/40">
                       <td className="px-5 py-3.5 font-sans">
                         <Link
                           to={`/experiments/${row.experiment_id}`}
@@ -241,31 +250,31 @@ export function ExperimentsComparePage() {
             </div>
           </SurfacePanel>
 
-          {/* Interactive Charts Grid */}
+          {/* Alternating Dark & Light Interactive Charts */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <SurfacePanel className="p-6">
+            <SurfacePanel tone="dark" className="p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-ed-charcoal">
+                <h3 className="font-display text-base font-bold text-ed-alabaster">
                   Precision vs. Malicious Recall (%)
                 </h3>
-                <SplitBadge split="Test Split" />
+                <SplitBadge split="Test Split" dark />
               </div>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
-                    <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
-                    <XAxis dataKey="regime" stroke="#68645E" fontSize={11} />
-                    <YAxis stroke="#68645E" fontSize={11} domain={domainBounds} unit="%" />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => `${val.toFixed(2)}%`} />
+                    <CartesianGrid stroke="#2D2D37" strokeDasharray="3 3" />
+                    <XAxis dataKey="regime" stroke="#8E94A0" fontSize={11} />
+                    <YAxis stroke="#8E94A0" fontSize={11} domain={domainBounds} unit="%" />
+                    <Tooltip contentStyle={DARK_TOOLTIP} formatter={(val: number) => `${val.toFixed(2)}%`} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="Precision" fill="#6B1D2F" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="Recall" fill="#D96B38" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="Precision" fill="#C94B67" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="Recall" fill="#EA9465" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </SurfacePanel>
 
-            <SurfacePanel className="p-6">
+            <SurfacePanel tone="light" className="p-6">
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="font-display text-base font-bold text-ed-charcoal">
                   Accuracy &amp; F1 Score (%)
@@ -276,44 +285,47 @@ export function ExperimentsComparePage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
                     <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
-                    <XAxis dataKey="regime" stroke="#68645E" fontSize={11} />
-                    <YAxis stroke="#68645E" fontSize={11} domain={domainBounds} unit="%" />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => `${val.toFixed(2)}%`} />
+                    <XAxis dataKey="regime" stroke="#6A6761" fontSize={11} />
+                    <YAxis stroke="#6A6761" fontSize={11} domain={domainBounds} unit="%" />
+                    <Tooltip contentStyle={LIGHT_TOOLTIP} formatter={(val: number) => `${val.toFixed(2)}%`} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="Accuracy" fill="#1C1C1E" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="F1" name="F1 Score" fill="#A68446" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="Accuracy" fill="#1C1C1E" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="F1" name="F1 Score" fill="#B89552" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </SurfacePanel>
 
-            <SurfacePanel className="p-6 lg:col-span-2">
+            <SurfacePanel tone="dark" className="p-6 lg:col-span-2">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-ed-charcoal">
+                <h3 className="font-display text-base font-bold text-ed-alabaster">
                   Ranking Discrimination: ROC-AUC vs. PR-AUC (%)
                 </h3>
-                <SplitBadge split="Test Split" />
+                <SplitBadge split="Test Split" dark />
               </div>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
-                    <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
-                    <XAxis dataKey="regime" stroke="#68645E" fontSize={11} />
-                    <YAxis stroke="#68645E" fontSize={11} domain={domainBounds} unit="%" />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => `${val.toFixed(2)}%`} />
+                    <CartesianGrid stroke="#2D2D37" strokeDasharray="3 3" />
+                    <XAxis dataKey="regime" stroke="#8E94A0" fontSize={11} />
+                    <YAxis stroke="#8E94A0" fontSize={11} domain={domainBounds} unit="%" />
+                    <Tooltip contentStyle={DARK_TOOLTIP} formatter={(val: number) => `${val.toFixed(2)}%`} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="ROC_AUC" name="ROC-AUC" fill="#6B1D2F" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="PR_AUC" name="PR-AUC" fill="#E59467" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="ROC_AUC" name="ROC-AUC" fill="#CBD0D8" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="PR_AUC" name="PR-AUC" fill="#B8ACD8" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </SurfacePanel>
           </div>
 
-          {/* Confusion Matrices */}
+          {/* Burgundy Confusion Matrices */}
           <div className="space-y-3">
-            <h2 className="font-display text-lg font-bold text-ed-charcoal">
-              Confusion Matrices: False Positives vs. Missed Attacks
+            <h2 className="font-display text-xl font-bold text-ed-alabaster">
+              Confusion Matrices:{' '}
+              <span className="font-serif text-[1.08em] font-normal italic text-ed-amber">
+                False Positives vs. Missed Attacks
+              </span>
             </h2>
             <div className="grid gap-5 lg:grid-cols-3">
               {data.experiments.map((row) => (
@@ -322,12 +334,12 @@ export function ExperimentsComparePage() {
             </div>
           </div>
 
-          {/* Pairwise Deltas */}
+          {/* Dark Pairwise Deltas */}
           {deltaPairs.length > 0 && (
             <div className="grid gap-4 md:grid-cols-3">
               {deltaPairs.map(([pairKey, metrics]) => (
-                <SurfacePanel key={pairKey} className="p-5">
-                  <div className="flex items-center gap-2 border-b border-ed-hairline pb-2.5 font-mono text-xs font-bold uppercase tracking-wider text-ed-burgundy">
+                <SurfacePanel key={pairKey} tone="dark" className="p-5">
+                  <div className="flex items-center gap-2 border-b border-ed-darkBorder pb-2.5 font-mono text-xs font-bold uppercase tracking-wider text-ed-amber">
                     <Scale className="h-3.5 w-3.5" />
                     {pairKey.replace(/_/g, ' ')}
                   </div>
@@ -335,12 +347,12 @@ export function ExperimentsComparePage() {
                     {Object.entries(metrics).map(([metricKey, val]) => (
                       <div
                         key={metricKey}
-                        className="rounded-xl border border-ed-hairline bg-ed-alabaster px-3 py-2"
+                        className="rounded-xl border border-ed-darkBorder bg-ed-obsidian px-3 py-2"
                       >
-                        <div className="text-[10px] text-ed-ash">
+                        <div className="text-[10px] text-ed-silverDim">
                           {metricKey.replace('test_', '')}
                         </div>
-                        <div className="font-bold text-ed-charcoal">
+                        <div className="font-bold text-ed-alabaster">
                           {metricKey.includes('loss')
                             ? `${(val ?? 0) >= 0 ? '+' : ''}${formatNum(val)}`
                             : formatDeltaPts(val)}
@@ -353,12 +365,15 @@ export function ExperimentsComparePage() {
             </div>
           )}
 
-          {/* Plain English Interpretation */}
-          <SurfacePanel className="p-6">
+          {/* Off-White Editorial Interpretation */}
+          <SurfacePanel tone="light" className="p-6 sm:p-8">
             <h2 className="font-display text-lg font-bold text-ed-charcoal">
-              Understanding the Federated Trade-Offs
+              Understanding the{' '}
+              <span className="font-serif text-[1.12em] font-normal italic text-ed-burgundy">
+                Federated Trade-Offs
+              </span>
             </h2>
-            <div className="mt-3 grid gap-6 text-xs leading-relaxed text-ed-ink lg:grid-cols-2">
+            <div className="mt-4 grid gap-6 text-xs leading-relaxed text-ed-ink lg:grid-cols-2">
               <div className="space-y-2.5">
                 <p>
                   <strong className="text-ed-charcoal">No Universal Winner:</strong> Centralized
@@ -386,7 +401,7 @@ export function ExperimentsComparePage() {
           </SurfacePanel>
         </>
       ) : (
-        <SurfacePanel className="p-8 text-center text-xs text-ed-ash">
+        <SurfacePanel tone="dark" className="p-8 text-center text-xs text-ed-silverDim">
           No comparison data returned by the backend.
         </SurfacePanel>
       )}

@@ -119,15 +119,16 @@ export function OverviewPage() {
   return (
     <div className="space-y-8">
       <PageHeroHeader
+        tone="dark"
         eyebrow="Observatory Command · Live Telemetry"
         title="System Overview &"
         serifAccent="Astrolabe Topology"
-        subtitle="Inspect five decentralized Edge-IIoT client partitions, Flower FedAvg round convergence, and real-time FastAPI inference health."
+        subtitle="Inspect five decentralized Edge-IIoT client partitions, Flower FedAvg round convergence, and real-time FastAPI security health."
         action={
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/predict"
-              className="inline-flex items-center gap-2 rounded-full bg-ed-burgundy px-5 py-2.5 text-xs font-semibold text-ed-paper transition hover:bg-ed-claret"
+              className="inline-flex items-center gap-2 rounded-full bg-ed-orange px-5 py-2.5 text-xs font-bold text-ed-obsidian transition hover:bg-ed-amber"
             >
               <Radar className="h-4 w-4" />
               Score 48-Feature Payload
@@ -135,7 +136,7 @@ export function OverviewPage() {
             <button
               type="button"
               onClick={handleRefreshAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-ed-hairline bg-ed-paper px-4 py-2.5 text-xs font-medium text-ed-charcoal transition hover:border-ed-burgundy"
+              className="inline-flex items-center gap-1.5 rounded-full border border-ed-darkBorder bg-ed-panelDark px-4 py-2.5 text-xs font-semibold text-ed-alabaster transition hover:border-ed-amber"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh Status
@@ -144,61 +145,61 @@ export function OverviewPage() {
         }
       />
 
-      {/* Live Backend Status Strip */}
+      {/* Dark Obsidian Status Telemetry Strip */}
       <motion.section
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="rounded-2xl border border-ed-hairline bg-ed-paper p-4 shadow-plate">
-          <div className="flex items-center justify-between text-xs text-ed-ash">
+        <div className="rounded-2xl border border-ed-darkBorder bg-ed-panelDark p-4 shadow-editorial">
+          <div className="flex items-center justify-between text-xs text-ed-silverDim">
             <span className="flex items-center gap-1.5 font-mono uppercase">
-              <Cpu className="h-3.5 w-3.5 text-ed-burgundy" /> FastAPI Service
+              <Cpu className="h-3.5 w-3.5 text-ed-amber" /> FastAPI Service
             </span>
-            <StatusPill state={apiState} />
+            <StatusPill state={apiState} dark />
           </div>
-          <div className="mt-2 font-mono text-xs text-ed-charcoal">
+          <div className="mt-2 font-mono text-xs text-ed-alabaster">
             {apiHealth ? `${apiHealth.service} v${apiHealth.version}` : 'Service unreachable'}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-ed-hairline bg-ed-paper p-4 shadow-plate">
-          <div className="flex items-center justify-between text-xs text-ed-ash">
+        <div className="rounded-2xl border border-ed-darkBorder bg-ed-panelDark p-4 shadow-editorial">
+          <div className="flex items-center justify-between text-xs text-ed-silverDim">
             <span className="flex items-center gap-1.5 font-mono uppercase">
-              <Database className="h-3.5 w-3.5 text-ed-burgundy" /> Database Store
+              <Database className="h-3.5 w-3.5 text-ed-amber" /> Database Store
             </span>
-            <StatusPill state={dbState} />
+            <StatusPill state={dbState} dark />
           </div>
-          <div className="mt-2 font-mono text-xs text-ed-charcoal">
-            Dialect: {dbHealth?.dialect ?? 'unverified'} (PostgreSQL schema target)
+          <div className="mt-2 font-mono text-xs text-ed-alabaster">
+            Dialect: {dbHealth?.dialect ?? 'unverified'} (PostgreSQL target)
           </div>
         </div>
 
-        <div className="rounded-2xl border border-ed-hairline bg-ed-paper p-4 shadow-plate">
-          <div className="flex items-center justify-between text-xs text-ed-ash">
+        <div className="rounded-2xl border border-ed-claret/50 bg-ed-burgundyDeep p-4 shadow-glowBurgundy">
+          <div className="flex items-center justify-between text-xs text-ed-rosewash">
             <span className="flex items-center gap-1.5 font-mono uppercase">
-              <Layers className="h-3.5 w-3.5 text-ed-burgundy" /> Checkpoints Ready
+              <Layers className="h-3.5 w-3.5 text-ed-amber" /> Checkpoints Ready
             </span>
-            <span className="rounded-full bg-ed-parchment px-2.5 py-0.5 font-mono text-[11px] font-bold text-ed-charcoal">
+            <span className="rounded-full bg-ed-burgundy px-2.5 py-0.5 font-mono text-[11px] font-bold text-ed-paper">
               {availableModels.length} / {models.length}
             </span>
           </div>
-          <div className="mt-2 font-mono text-xs text-ed-charcoal">
-            MLP (48 → 256 → 128 → 64 → 1)
+          <div className="mt-2 font-mono text-xs text-ed-alabaster">
+            weights_only=True · MLP 48→256→128→64→1
           </div>
         </div>
 
-        <div className="rounded-2xl border border-ed-hairline bg-ed-paper p-4 shadow-plate">
-          <div className="flex items-center justify-between text-xs text-ed-ash">
+        <div className="rounded-2xl border border-ed-darkBorder bg-ed-panelDark p-4 shadow-editorial">
+          <div className="flex items-center justify-between text-xs text-ed-silverDim">
             <span className="flex items-center gap-1.5 font-mono uppercase">
-              <Network className="h-3.5 w-3.5 text-ed-burgundy" /> Synced Runs
+              <Network className="h-3.5 w-3.5 text-ed-lavender" /> Synced Runs
             </span>
-            <span className="tabular font-mono text-xs font-bold text-ed-burgundy">
+            <span className="tabular font-mono text-xs font-bold text-ed-amber">
               {experiments.length} experiments
             </span>
           </div>
-          <div className="mt-2 font-mono text-xs text-ed-ash">
+          <div className="mt-2 font-mono text-xs text-ed-silverDim">
             Checked: {lastCheckedAt ?? 'Pending'}
           </div>
         </div>
@@ -213,7 +214,7 @@ export function OverviewPage() {
       )}
 
       {loading ? (
-        <LoadingSkeleton label="Loading Architectural Astrolabe and historical metrics..." />
+        <LoadingSkeleton label="Loading Cosmic Astrolabe and historical metrics..." />
       ) : (
         <>
           {activeObsClients && (
@@ -227,18 +228,21 @@ export function OverviewPage() {
             />
           )}
 
-          {/* Top Historical Benchmark Metrics */}
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Deep Burgundy Benchmark Leader Strip */}
+          <SurfacePanel tone="burgundy" className="p-6 sm:p-7">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-4">
               <div className="flex items-center gap-2.5">
-                <h2 className="font-display text-xl font-bold text-ed-charcoal">
-                  Benchmark Leader ({bestF1Exp ? formatTypeLabel(bestF1Exp.experiment_type) : 'Unavailable'})
+                <h2 className="font-display text-xl font-bold text-ed-paper">
+                  Benchmark Leader:{' '}
+                  <span className="font-serif text-[1.12em] font-normal italic text-ed-amber">
+                    {bestF1Exp ? formatTypeLabel(bestF1Exp.experiment_type) : 'Unavailable'}
+                  </span>
                 </h2>
-                <SplitBadge split="Test Split" />
+                <SplitBadge split="Test Split" dark />
               </div>
               <Link
                 to="/experiments"
-                className="inline-flex items-center gap-1 text-xs font-bold text-ed-burgundy hover:underline"
+                className="inline-flex items-center gap-1 font-mono text-xs font-bold text-ed-amber hover:underline"
               >
                 Compare All Regimes <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -246,31 +250,52 @@ export function OverviewPage() {
 
             {bestF1Exp ? (
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-                <MetricTile label="Test Accuracy" value={formatPct(bestF1Exp.test_accuracy)} />
-                <MetricTile label="Precision" value={formatPct(bestF1Exp.test_precision)} />
-                <MetricTile label="Recall" value={formatPct(bestF1Exp.test_recall)} />
                 <MetricTile
+                  surface="burgundy"
+                  label="Test Accuracy"
+                  value={formatPct(bestF1Exp.test_accuracy)}
+                />
+                <MetricTile
+                  surface="burgundy"
+                  label="Precision"
+                  value={formatPct(bestF1Exp.test_precision)}
+                />
+                <MetricTile
+                  surface="burgundy"
+                  label="Recall"
+                  value={formatPct(bestF1Exp.test_recall)}
+                />
+                <MetricTile
+                  surface="burgundy"
                   label="F1 Score"
                   value={formatPct(bestF1Exp.test_f1)}
                   tone="cyan"
                   sublabel="Best F1 regime"
                 />
-                <MetricTile label="ROC-AUC" value={formatPct(bestF1Exp.test_roc_auc)} />
-                <MetricTile label="PR-AUC" value={formatPct(bestF1Exp.test_pr_auc)} />
+                <MetricTile
+                  surface="burgundy"
+                  label="ROC-AUC"
+                  value={formatPct(bestF1Exp.test_roc_auc)}
+                />
+                <MetricTile
+                  surface="burgundy"
+                  label="PR-AUC"
+                  value={formatPct(bestF1Exp.test_pr_auc)}
+                />
               </div>
             ) : (
-              <SurfacePanel className="p-6 text-center text-xs text-ed-ash">
+              <div className="p-4 text-center text-xs text-ed-rosewash">
                 No historical benchmark records found.
-              </SurfacePanel>
+              </div>
             )}
-          </section>
+          </SurfacePanel>
 
-          {/* Historical Experiment Runs Table */}
-          <SurfacePanel className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ed-hairline px-6 py-4">
+          {/* Contrasting Bright Warm Off-White Historical Experiment Runs Ledger */}
+          <SurfacePanel tone="light" className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ed-hairline bg-ed-alabaster px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <h2 className="font-display text-lg font-bold text-ed-charcoal">
-                  Historical Experiment Runs ({experiments.length})
+                  Historical Experiment Ledger ({experiments.length})
                 </h2>
                 <SplitBadge split="Test Split" />
               </div>
@@ -287,7 +312,7 @@ export function OverviewPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-ed-hairline text-left text-xs">
-                  <thead className="bg-ed-alabaster font-mono text-[11px] uppercase tracking-wider text-ed-ash">
+                  <thead className="bg-ed-parchment font-mono text-[11px] uppercase tracking-wider text-ed-ash">
                     <tr>
                       <th className="px-5 py-3.5">Experiment</th>
                       <th className="px-3 py-3.5">Regime</th>
@@ -304,7 +329,7 @@ export function OverviewPage() {
                   </thead>
                   <tbody className="tabular divide-y divide-ed-hairline font-mono">
                     {experiments.map((exp) => (
-                      <tr key={exp.id} className="transition-colors hover:bg-ed-rosewash/35">
+                      <tr key={exp.id} className="transition-colors hover:bg-ed-rosewash/40">
                         <td className="px-5 py-3.5 font-bold text-ed-charcoal">
                           {exp.experiment_name}
                         </td>
@@ -343,54 +368,57 @@ export function OverviewPage() {
 
           {/* How FedAvg Works & Research Transparency Note */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <SurfacePanel className="p-6">
-              <div className="flex items-center gap-2 font-display text-base font-bold text-ed-charcoal">
-                <Lock className="h-4 w-4 text-ed-burgundy" />
-                <span>How Privacy-Preserving FedAvg Operates</span>
+            <SurfacePanel tone="dark" className="p-6">
+              <div className="flex items-center gap-2 font-display text-base font-bold text-ed-alabaster">
+                <Lock className="h-4 w-4 text-ed-amber" />
+                <span>FedAvg Protocol Phases</span>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {FEDAVG_FLOW_PHASES.map((phase) => (
                   <div
                     key={phase.id}
-                    className="rounded-xl border border-ed-hairline bg-ed-alabaster p-4 text-xs"
+                    className="rounded-xl border border-ed-darkBorder bg-ed-obsidian p-4 text-xs"
                   >
-                    <div className="font-mono font-bold text-ed-burgundy">
+                    <div className="font-mono font-bold text-ed-amber">
                       STEP {phase.step} · {phase.title}
                     </div>
-                    <p className="mt-1.5 leading-relaxed text-ed-ink">{phase.description}</p>
+                    <p className="mt-1.5 leading-relaxed text-ed-silverDim">
+                      {phase.description}
+                    </p>
                   </div>
                 ))}
               </div>
             </SurfacePanel>
 
-            <SurfacePanel className="p-6">
-              <div className="flex items-center gap-2 font-display text-base font-bold text-ed-charcoal">
+            <SurfacePanel tone="dark" className="p-6">
+              <div className="flex items-center gap-2 font-display text-base font-bold text-ed-alabaster">
                 <ShieldAlert className="h-4 w-4 text-ed-orange" />
-                <span>Research &amp; Deployment Scope Notice</span>
+                <span>Research &amp; Security Posture Notice</span>
               </div>
-              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-ed-ink">
+              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-ed-silverDim">
                 <li className="flex items-start gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ed-sage" />
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   <span>
                     Experiments evaluated centralized vs five-client IID and Non-IID Flower FedAvg
                     across 10 communication rounds on preprocessed Edge-IIoTset features.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ed-sage" />
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   <span>
-                    Database connectivity runs with{' '}
-                    <span className="font-mono font-bold text-ed-charcoal">
+                    Database store runs with{' '}
+                    <span className="font-mono font-bold text-ed-alabaster">
                       {dbHealth?.dialect ?? 'unverified'}
                     </span>{' '}
-                    in this environment; live PostgreSQL connectivity remains outside local sandbox.
+                    for local preview; PostgreSQL TLS (`sslmode=require` in production) and
+                    RBAC/rate-limit middleware protect API surfaces.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ed-orange" />
                   <span>
                     Raw edge traffic stays partitioned across simulated clients; differential
-                    privacy noise or secure aggregation are not yet active.
+                    privacy noise or secure aggregation are not yet enabled in training.
                   </span>
                 </li>
               </ul>

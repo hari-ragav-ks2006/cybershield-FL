@@ -29,14 +29,22 @@ import {
 import { FederatedContributionTimeline } from '../components/clients/FederatedContributionTimeline'
 import { FederatedObservatory } from '../components/three/FederatedObservatory'
 
-const CHART_TOOLTIP_STYLE = {
+const DARK_TOOLTIP = {
+  backgroundColor: '#17171D',
+  border: '1px solid #2D2D37',
+  borderRadius: '12px',
+  color: '#F6F3EC',
+  fontSize: 12,
+  fontFamily: 'Space Mono, monospace',
+}
+
+const LIGHT_TOOLTIP = {
   backgroundColor: '#FCFBF8',
   border: '1px solid #D8D1C5',
   borderRadius: '12px',
   color: '#1C1C1E',
   fontSize: 12,
   fontFamily: 'Space Mono, monospace',
-  boxShadow: '0 8px 24px -10px rgba(28, 28, 30, 0.14)',
 }
 
 export function ClientsPage() {
@@ -130,13 +138,14 @@ export function ClientsPage() {
   return (
     <div className="space-y-8">
       <PageHeroHeader
+        tone="burgundy"
         eyebrow="03 · Federated Client Analysis"
         title="Five-Organization"
         serifAccent="Data Heterogeneity"
         subtitle="Explore how sample volumes, attack imbalances, and sample-count FedAvg weights differ between IID and Non-IID partitions."
         action={
           federatedExperiments.length > 0 ? (
-            <div className="inline-flex rounded-full border border-ed-hairline bg-ed-parchment p-1">
+            <div className="inline-flex rounded-full border border-white/25 bg-ed-burgundy p-1">
               {federatedExperiments.map((exp) => (
                 <button
                   key={exp.id}
@@ -144,8 +153,8 @@ export function ClientsPage() {
                   onClick={() => setSelectedId(exp.id)}
                   className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
                     selectedId === exp.id
-                      ? 'bg-ed-burgundy text-ed-paper'
-                      : 'text-ed-ash hover:text-ed-charcoal'
+                      ? 'bg-ed-orange text-ed-obsidian'
+                      : 'text-ed-rosewash hover:text-ed-paper'
                   }`}
                 >
                   {formatTypeLabel(exp.experiment_type)}
@@ -171,7 +180,7 @@ export function ClientsPage() {
             rounds={activeRounds}
           />
 
-          <SurfacePanel className="p-6">
+          <SurfacePanel tone="light" className="p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ed-hairline pb-3">
               <div className="flex items-center gap-2.5">
                 <h2 className="font-display text-base font-bold text-ed-charcoal">
@@ -194,7 +203,7 @@ export function ClientsPage() {
             </p>
           </SurfacePanel>
 
-          {/* Visual Cards for All 5 Clients */}
+          {/* 5 Dark Graphite Client Cards with Muted Orange Skew Bars */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {activeData.clients.map((c) => {
               const malRatio = c.training_samples > 0 ? c.malicious_count / c.training_samples : 0
@@ -202,36 +211,38 @@ export function ClientsPage() {
                 .reverse()
                 .find((m) => m.client_id === c.client_id)
               return (
-                <SurfacePanel key={c.client_id} className="p-4">
-                  <div className="flex items-center justify-between border-b border-ed-hairline pb-2.5">
-                    <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-ed-charcoal">
-                      <Server className="h-3.5 w-3.5 text-ed-burgundy" />
+                <SurfacePanel key={c.client_id} tone="dark" className="p-4">
+                  <div className="flex items-center justify-between border-b border-ed-darkBorder pb-2.5">
+                    <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-ed-alabaster">
+                      <Server className="h-3.5 w-3.5 text-ed-amber" />
                       {c.client_id}
                     </span>
-                    <span className="tabular rounded-full bg-ed-rosewash px-2.5 py-0.5 font-mono text-[11px] font-bold text-ed-burgundy">
+                    <span className="tabular rounded-full bg-ed-burgundy px-2.5 py-0.5 font-mono text-[11px] font-bold text-ed-paper">
                       {formatPct(c.latest_aggregation_weight)}
                     </span>
                   </div>
                   <dl className="tabular mt-3 space-y-1.5 font-mono text-xs">
                     <div className="flex justify-between">
-                      <dt className="font-sans text-ed-ash">Samples</dt>
-                      <dd className="font-bold text-ed-charcoal">{formatInt(c.training_samples)}</dd>
+                      <dt className="font-sans text-ed-silverDim">Samples</dt>
+                      <dd className="font-bold text-ed-alabaster">
+                        {formatInt(c.training_samples)}
+                      </dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="font-sans text-ed-ash">Benign</dt>
-                      <dd className="text-ed-sage">{formatInt(c.benign_count)}</dd>
+                      <dt className="font-sans text-ed-silverDim">Benign</dt>
+                      <dd className="text-emerald-300">{formatInt(c.benign_count)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="font-sans text-ed-ash">Malicious</dt>
+                      <dt className="font-sans text-ed-silverDim">Malicious</dt>
                       <dd className="text-ed-orange">{formatInt(c.malicious_count)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="font-sans text-ed-ash">Mean Loss</dt>
-                      <dd className="text-ed-charcoal">{formatNum(c.mean_training_loss)}</dd>
+                      <dt className="font-sans text-ed-silverDim">Mean Loss</dt>
+                      <dd className="text-ed-silver">{formatNum(c.mean_training_loss)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="font-sans text-ed-ash">Duration</dt>
-                      <dd className="text-ed-ash">
+                      <dt className="font-sans text-ed-silverDim">Duration</dt>
+                      <dd className="text-ed-silverDim">
                         {latestRec?.training_duration_seconds !== null &&
                         latestRec?.training_duration_seconds !== undefined
                           ? formatDuration(latestRec.training_duration_seconds)
@@ -240,13 +251,13 @@ export function ClientsPage() {
                     </div>
                   </dl>
                   <div className="mt-3">
-                    <div className="mb-1 flex justify-between font-mono text-[10px] text-ed-ash">
+                    <div className="mb-1 flex justify-between font-mono text-[10px] text-ed-silverDim">
                       <span>Malicious Share</span>
-                      <span>{(malRatio * 100).toFixed(1)}%</span>
+                      <span className="text-ed-amber">{(malRatio * 100).toFixed(1)}%</span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-ed-parchment">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-ed-obsidian">
                       <div
-                        className="h-full rounded-full bg-ed-orange"
+                        className="h-full rounded-full bg-gradient-to-r from-ed-burgundy to-ed-orange"
                         style={{ width: `${Math.min(100, Math.max(0, malRatio * 100))}%` }}
                       />
                     </div>
@@ -263,9 +274,9 @@ export function ClientsPage() {
             rounds={activeRounds}
           />
 
-          {/* Interactive Distribution Charts */}
+          {/* Alternating Bright Off-White & Dark Distribution Charts */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <SurfacePanel className="p-6">
+            <SurfacePanel tone="light" className="p-6">
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="font-display text-base font-bold text-ed-charcoal">
                   Benign vs. Malicious Distribution
@@ -276,43 +287,54 @@ export function ClientsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={volumeAndLabelData}>
                     <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
-                    <XAxis dataKey="client" stroke="#68645E" fontSize={11} />
-                    <YAxis stroke="#68645E" fontSize={11} />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => val.toLocaleString()} />
+                    <XAxis dataKey="client" stroke="#6A6761" fontSize={11} />
+                    <YAxis stroke="#6A6761" fontSize={11} />
+                    <Tooltip contentStyle={LIGHT_TOOLTIP} formatter={(val: number) => val.toLocaleString()} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="Benign" stackId="s" fill="#1C1C1E" />
-                    <Bar dataKey="Malicious" stackId="s" fill="#D96B38" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </SurfacePanel>
-
-            <SurfacePanel className="p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-ed-charcoal">
-                  FedAvg Aggregation Weights (%)
-                </h3>
-                <span className="font-mono text-[11px] text-ed-ash">Sample-count weighted</span>
-              </div>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={volumeAndLabelData}>
-                    <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
-                    <XAxis dataKey="client" stroke="#68645E" fontSize={11} />
-                    <YAxis stroke="#68645E" fontSize={11} unit="%" />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => `${val.toFixed(2)}%`} />
+                    <Bar dataKey="Benign" stackId="s" fill="#1C1C1E" isAnimationActive={false} />
                     <Bar
-                      dataKey="WeightPct"
-                      name="Aggregation Weight %"
-                      fill="#6B1D2F"
+                      dataKey="Malicious"
+                      stackId="s"
+                      fill="#D96B38"
                       radius={[6, 6, 0, 0]}
+                      isAnimationActive={false}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </SurfacePanel>
 
-            <SurfacePanel className="p-6 lg:col-span-2">
+            <SurfacePanel tone="dark" className="p-6">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="font-display text-base font-bold text-ed-alabaster">
+                  FedAvg Aggregation Weights (%)
+                </h3>
+                <span className="font-mono text-[11px] text-ed-silverDim">Sample-count weighted</span>
+              </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={volumeAndLabelData}>
+                    <CartesianGrid stroke="#2D2D37" strokeDasharray="3 3" />
+                    <XAxis dataKey="client" stroke="#8E94A0" fontSize={11} />
+                    <YAxis stroke="#8E94A0" fontSize={11} unit="%" />
+                    <Tooltip
+                      contentStyle={DARK_TOOLTIP}
+                      itemStyle={{ color: '#EA9465' }}
+                      formatter={(val: number) => `${val.toFixed(2)}%`}
+                    />
+                    <Bar
+                      dataKey="WeightPct"
+                      name="Aggregation Weight %"
+                      fill="#912A42"
+                      radius={[6, 6, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </SurfacePanel>
+
+            <SurfacePanel tone="light" className="p-6 lg:col-span-2">
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="font-display text-base font-bold text-ed-charcoal">
                   IID vs. Non-IID Client Dataset Volume Comparison
@@ -323,21 +345,23 @@ export function ClientsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={iidVsNonIidData}>
                     <CartesianGrid stroke="#D8D1C5" strokeDasharray="3 3" />
-                    <XAxis dataKey="client" stroke="#68645E" fontSize={11} />
-                    <YAxis stroke="#68645E" fontSize={11} />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(val: number) => val.toLocaleString()} />
+                    <XAxis dataKey="client" stroke="#6A6761" fontSize={11} />
+                    <YAxis stroke="#6A6761" fontSize={11} />
+                    <Tooltip contentStyle={LIGHT_TOOLTIP} formatter={(val: number) => val.toLocaleString()} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar
                       dataKey="IID_Samples"
                       name="IID Samples"
                       fill="#6B1D2F"
                       radius={[6, 6, 0, 0]}
+                      isAnimationActive={false}
                     />
                     <Bar
                       dataKey="NonIID_Samples"
                       name="Non-IID Samples"
                       fill="#D96B38"
                       radius={[6, 6, 0, 0]}
+                      isAnimationActive={false}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -346,7 +370,7 @@ export function ClientsPage() {
           </div>
         </>
       ) : (
-        <SurfacePanel className="p-8 text-center text-xs text-ed-ash">
+        <SurfacePanel tone="dark" className="p-8 text-center text-xs text-ed-silverDim">
           No multi-client federated experiments found.
         </SurfacePanel>
       )}

@@ -50,7 +50,11 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = active_settings
 
-    # Layer 1: Restrictive CORS (explicit methods & headers, stateless bearer/API-key auth)
+    # Layer 2 & 3: Request body-size cap, probe detection, rate limit & security headers
+    app.add_middleware(RequestGuardMiddleware, settings_provider=settings_provider)
+    app.add_middleware(SecurityHeadersMiddleware, settings_provider=settings_provider)
+
+    # Layer 1 (outermost in Starlette LIFO stack): Restrictive CORS even on guard error responses
     app.add_middleware(
         CORSMiddleware,
         allow_origins=active_settings.CORS_ORIGINS,
@@ -58,10 +62,6 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-Request-ID"],
     )
-
-    # Layer 2 & 3: Request body-size cap, probe detection, rate limit & security headers
-    app.add_middleware(RequestGuardMiddleware, settings_provider=settings_provider)
-    app.add_middleware(SecurityHeadersMiddleware, settings_provider=settings_provider)
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:

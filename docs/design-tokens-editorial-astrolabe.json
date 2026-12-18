@@ -3,32 +3,38 @@
   "metadata": {
     "project": "CyberShield FL",
     "direction": "Concept C (Bold Editorial Cybersecurity) x Concept B (Architectural Astrolabe 3D Observatory)",
+    "branch": "phase-7-dramatic-redesign",
     "figmaFile": "https://www.figma.com/design/C2v3Xa1Olbh2en6anSv7ni",
-    "note": "Offline W3C/Tokens-Studio-compatible export generated because Figma Starter MCP rate limit prevented live remote writes after initial file setup."
+    "note": "Multi-environment W3C/Tokens-Studio-compatible design tokens matching frontend/tailwind.config.js. Synchronized offline while Figma Starter MCP write quota is exhausted."
   },
   "color": {
-    "surface": {
-      "alabaster": { "$type": "color", "$value": "#F6F3EC" },
-      "parchment": { "$type": "color", "$value": "#EDE7DC" },
-      "paper": { "$type": "color", "$value": "#FCFBF8" },
-      "rosewash": { "$type": "color", "$value": "#F3E4E6" }
-    },
-    "ink": {
+    "darkEnvironments": {
+      "obsidian": { "$type": "color", "$value": "#0D0D11" },
+      "graphite": { "$type": "color", "$value": "#17171D" },
+      "panelDark": { "$type": "color", "$value": "#202028" },
       "charcoal": { "$type": "color", "$value": "#1C1C1E" },
-      "body": { "$type": "color", "$value": "#2E2D2A" },
-      "ash": { "$type": "color", "$value": "#68645E" }
+      "darkBorder": { "$type": "color", "$value": "#2D2D37" },
+      "silver": { "$type": "color", "$value": "#CBD0D8" },
+      "silverDim": { "$type": "color", "$value": "#8E94A0" },
+      "lavender": { "$type": "color", "$value": "#B8ACD8" }
     },
-    "stroke": {
-      "hairline": { "$type": "color", "$value": "#D8D1C5" },
-      "stone": { "$type": "color", "$value": "#C4BBA9" }
+    "lightEnvironments": {
+      "alabaster": { "$type": "color", "$value": "#F6F3EC" },
+      "parchment": { "$type": "color", "$value": "#EBE5D9" },
+      "paper": { "$type": "color", "$value": "#FCFBF8" },
+      "rosewash": { "$type": "color", "$value": "#F3E4E6" },
+      "ink": { "$type": "color", "$value": "#2A2927" },
+      "ash": { "$type": "color", "$value": "#6A6761" },
+      "hairline": { "$type": "color", "$value": "#D8D1C5" }
     },
-    "accent": {
+    "accentsAndSemantic": {
       "burgundy": { "$type": "color", "$value": "#6B1D2F" },
-      "claret": { "$type": "color", "$value": "#8C273D" },
-      "mutedOrange": { "$type": "color", "$value": "#D96B38" },
-      "softAmber": { "$type": "color", "$value": "#E59467" },
-      "brass": { "$type": "color", "$value": "#A68446" },
-      "sage": { "$type": "color", "$value": "#2F5A46" }
+      "burgundyDeep": { "$type": "color", "$value": "#4B1120" },
+      "claret": { "$type": "color", "$value": "#912A42" },
+      "orange": { "$type": "color", "$value": "#D96B38" },
+      "amber": { "$type": "color", "$value": "#EA9465" },
+      "brass": { "$type": "color", "$value": "#B89552" },
+      "sage": { "$type": "color", "$value": "#2E6A52" }
     }
   },
   "typography": {
