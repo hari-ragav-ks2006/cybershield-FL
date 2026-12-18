@@ -90,4 +90,6 @@ export interface ObservatorySceneProps {
   reducedMotion: boolean
   cameraResetSignal: number
   selectedRoundSummary?: RoundMetric
+  variant?: 'observatory' | 'hero'
+  scrollProgress?: number
 }

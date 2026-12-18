@@ -3,6 +3,7 @@ import { ObservatoryShell } from './components/layout/ObservatoryShell'
 import { ClientsPage } from './pages/ClientsPage'
 import { ExperimentDetailPage } from './pages/ExperimentDetailPage'
 import { ExperimentsComparePage } from './pages/ExperimentsComparePage'
+import { LandingPage } from './pages/LandingPage'
 import { ModelsPage } from './pages/ModelsPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { PredictPage } from './pages/PredictPage'
@@ -12,7 +13,8 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<ObservatoryShell />}>
-          <Route path="/" element={<OverviewPage />} />
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/overview" element={<OverviewPage />} />
           <Route path="/experiments" element={<ExperimentsComparePage />} />
           <Route path="/experiments/:id" element={<ExperimentDetailPage />} />
           <Route path="/compare" element={<Navigate to="/experiments" replace />} />

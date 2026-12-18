@@ -38,6 +38,7 @@ import {
   ErrorNotice,
   LoadingSkeleton,
   MetricTile,
+  PageHeroHeader,
   RegimeBadge,
   SplitBadge,
   StatusPill,
@@ -117,93 +118,87 @@ export function OverviewPage() {
 
   return (
     <div className="space-y-8">
-      {/* Hero Section */}
-      <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="rounded-lg border border-obs-border bg-gradient-to-b from-obs-panel to-obs-base p-6 sm:p-8"
-      >
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-4 lg:col-span-8">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-obs-cyan">
-              <ShieldCheck className="h-4 w-4" />
-              <span>FEDERATED SECURITY OBSERVATORY · EDGE-IIOTSET</span>
-            </div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Collaborative Intrusion Detection Without Sharing Raw Network Traffic
-            </h1>
-            <p className="max-w-3xl text-sm leading-relaxed text-obs-muted sm:text-base">
-              CyberShield FL simulates five independent organizations collaboratively training a{' '}
-              <span className="font-mono text-white">48 → 256 → 128 → 64 → 1</span> PyTorch MLP via
-              Flower <span className="font-mono text-white">FedAvg</span>. Local telemetry stays inside
-              each organization while only aggregated model parameters move across the network.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                to="/clients"
-                className="inline-flex items-center gap-2 rounded bg-obs-cyan px-4 py-2.5 text-xs font-bold text-obs-void transition hover:bg-obs-ice"
-              >
-                <Network className="h-4 w-4" />
-                Explore 5-Client Topology
-              </Link>
-              <Link
-                to="/predict"
-                className="inline-flex items-center gap-2 rounded border border-obs-border bg-obs-panel px-4 py-2.5 text-xs font-semibold text-white transition hover:border-obs-cyan/60"
-              >
-                <Radar className="h-4 w-4 text-obs-cyan" />
-                Open Threat Analysis Workspace
-              </Link>
-              <button
-                type="button"
-                onClick={handleRefreshAll}
-                className="inline-flex items-center gap-1.5 rounded border border-obs-border px-3 py-2.5 text-xs font-medium text-obs-muted transition hover:text-white"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Refresh Status
-              </button>
-            </div>
+      <PageHeroHeader
+        eyebrow="Observatory Command · Live Telemetry"
+        title="System Overview & 3D Topology"
+        subtitle="Inspect five decentralized Edge-IIoT client partitions, Flower FedAvg round convergence, and real-time FastAPI inference health."
+        action={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/predict"
+              className="inline-flex items-center gap-2 rounded-full bg-cs-lime px-5 py-2.5 text-xs font-semibold text-cs-charcoal transition hover:brightness-95"
+            >
+              <Radar className="h-4 w-4" />
+              Score 48-Feature Payload
+            </Link>
+            <button
+              type="button"
+              onClick={handleRefreshAll}
+              className="inline-flex items-center gap-1.5 rounded-full border border-cs-border bg-cs-paper px-4 py-2.5 text-xs font-medium text-cs-charcoal transition hover:bg-cs-stone"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh Status
+            </button>
           </div>
+        }
+      />
 
-          {/* Live Backend Status Panel (Distinct from Historical Experiment Data) */}
-          <div className="rounded-lg border border-obs-border bg-obs-void/80 p-4 lg:col-span-4">
-            <div className="mb-3 flex items-center justify-between border-b border-obs-border pb-2">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-obs-muted">
-                Live Backend &amp; Store Status
-              </span>
-              <span className="tabular font-mono text-[10px] text-obs-dim">
-                {lastCheckedAt ?? 'Pending'}
-              </span>
-            </div>
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-obs-muted">
-                  <Cpu className="h-3.5 w-3.5 text-obs-cyan" />
-                  FastAPI Service
-                </span>
-                <StatusPill state={apiState} />
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-obs-muted">
-                  <Database className="h-3.5 w-3.5 text-obs-cyan" />
-                  Database ({dbHealth?.dialect ?? 'unverified'})
-                </span>
-                <StatusPill state={dbState} />
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-obs-muted">
-                  <Layers className="h-3.5 w-3.5 text-obs-cyan" />
-                  Checkpoints Ready
-                </span>
-                <span className="tabular font-mono font-semibold text-white">
-                  {availableModels.length} / {models.length}
-                </span>
-              </div>
-            </div>
-            <div className="mt-3 border-t border-obs-border pt-2.5 text-[11px] text-obs-dim">
-              {apiHealth ? `Service ${apiHealth.service} v${apiHealth.version}` : 'API unreachable'} ·{' '}
-              {experiments.length} historical runs loaded
-            </div>
+      {/* Live Backend Status Strip */}
+      <motion.section
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <div className="rounded-2xl border border-cs-border bg-cs-paper p-4 shadow-soft">
+          <div className="flex items-center justify-between text-xs text-cs-graphite">
+            <span className="flex items-center gap-1.5 font-mono uppercase">
+              <Cpu className="h-3.5 w-3.5 text-cs-forest" /> FastAPI Service
+            </span>
+            <StatusPill state={apiState} />
+          </div>
+          <div className="mt-2 font-mono text-xs text-cs-charcoal">
+            {apiHealth ? `${apiHealth.service} v${apiHealth.version}` : 'Service unreachable'}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-cs-border bg-cs-paper p-4 shadow-soft">
+          <div className="flex items-center justify-between text-xs text-cs-graphite">
+            <span className="flex items-center gap-1.5 font-mono uppercase">
+              <Database className="h-3.5 w-3.5 text-cs-forest" /> Database Store
+            </span>
+            <StatusPill state={dbState} />
+          </div>
+          <div className="mt-2 font-mono text-xs text-cs-charcoal">
+            Dialect: {dbHealth?.dialect ?? 'unverified'} (PostgreSQL schema target)
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-cs-border bg-cs-paper p-4 shadow-soft">
+          <div className="flex items-center justify-between text-xs text-cs-graphite">
+            <span className="flex items-center gap-1.5 font-mono uppercase">
+              <Layers className="h-3.5 w-3.5 text-cs-forest" /> Checkpoints Ready
+            </span>
+            <span className="rounded-full bg-cs-stone px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cs-charcoal">
+              {availableModels.length} / {models.length}
+            </span>
+          </div>
+          <div className="mt-2 font-mono text-xs text-cs-charcoal">
+            MLP (48 → 256 → 128 → 64 → 1)
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-cs-border bg-cs-paper p-4 shadow-soft">
+          <div className="flex items-center justify-between text-xs text-cs-graphite">
+            <span className="flex items-center gap-1.5 font-mono uppercase">
+              <Network className="h-3.5 w-3.5 text-cs-forest" /> Synced Runs
+            </span>
+            <span className="tabular font-mono text-xs font-semibold text-cs-forest">
+              {experiments.length} experiments
+            </span>
+          </div>
+          <div className="mt-2 font-mono text-xs text-cs-graphite">
+            Checked: {lastCheckedAt ?? 'Pending'}
           </div>
         </div>
       </motion.section>
@@ -216,7 +211,6 @@ export function OverviewPage() {
         />
       )}
 
-      {/* Signature 3D Interactive Observatory */}
       {loading ? (
         <LoadingSkeleton label="Loading 3D Federated Observatory and historical metrics..." />
       ) : (
@@ -233,18 +227,17 @@ export function OverviewPage() {
           )}
 
           {/* Top Historical Benchmark Metrics */}
-          <section className="space-y-3">
+          <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h2 className="font-display text-lg font-bold text-white">
-                  Historical Benchmark Leader (
-                  {bestF1Exp ? formatTypeLabel(bestF1Exp.experiment_type) : 'Unavailable'})
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-display text-xl font-bold text-cs-charcoal">
+                  Benchmark Leader ({bestF1Exp ? formatTypeLabel(bestF1Exp.experiment_type) : 'Unavailable'})
                 </h2>
                 <SplitBadge split="Test Split" />
               </div>
               <Link
                 to="/experiments"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-obs-cyan hover:text-obs-ice"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-cs-forest hover:underline"
               >
                 Compare All Regimes <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -265,80 +258,78 @@ export function OverviewPage() {
                 <MetricTile label="PR-AUC" value={formatPct(bestF1Exp.test_pr_auc)} />
               </div>
             ) : (
-              <SurfacePanel className="p-6 text-center text-xs text-obs-muted">
+              <SurfacePanel className="p-6 text-center text-xs text-cs-graphite">
                 No historical benchmark records found.
               </SurfacePanel>
             )}
           </section>
 
-          {/* Centralized vs IID vs Non-IID Comparison Preview */}
+          {/* Historical Experiment Runs Table */}
           <SurfacePanel className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-obs-border px-5 py-4">
-              <div className="flex items-center gap-2">
-                <h2 className="font-display text-base font-bold text-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cs-border px-6 py-4">
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-display text-lg font-bold text-cs-charcoal">
                   Historical Experiment Runs ({experiments.length})
                 </h2>
                 <SplitBadge split="Test Split" />
               </div>
-              <span className="font-mono text-[11px] text-obs-muted">
+              <span className="font-mono text-[11px] text-cs-graphite">
                 {experiments.filter((e) => isFederatedType(e.experiment_type)).length} federated ·{' '}
                 {experiments.filter((e) => !isFederatedType(e.experiment_type)).length} centralized
               </span>
             </div>
 
             {experiments.length === 0 ? (
-              <div className="p-8 text-center text-xs text-obs-muted">
+              <div className="p-8 text-center text-xs text-cs-graphite">
                 No persisted experiments returned by /api/experiments.
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-obs-border text-left text-xs">
-                  <thead className="bg-obs-base font-mono text-[11px] uppercase tracking-wider text-obs-muted">
+                <table className="min-w-full divide-y divide-cs-border text-left text-xs">
+                  <thead className="bg-cs-ivory font-mono text-[11px] uppercase tracking-wider text-cs-graphite">
                     <tr>
-                      <th className="px-4 py-3">Experiment</th>
-                      <th className="px-3 py-3">Regime</th>
-                      <th className="px-3 py-3 text-right">Acc</th>
-                      <th className="px-3 py-3 text-right">Prec</th>
-                      <th className="px-3 py-3 text-right">Rec</th>
-                      <th className="px-3 py-3 text-right">F1</th>
-                      <th className="px-3 py-3 text-right">ROC-AUC</th>
-                      <th className="px-3 py-3 text-right">PR-AUC</th>
-                      <th className="px-3 py-3 text-right">Loss</th>
-                      <th className="px-3 py-3 text-right">Time</th>
-                      <th className="px-4 py-3 text-right">Details</th>
+                      <th className="px-5 py-3.5">Experiment</th>
+                      <th className="px-3 py-3.5">Regime</th>
+                      <th className="px-3 py-3.5 text-right">Acc</th>
+                      <th className="px-3 py-3.5 text-right">Prec</th>
+                      <th className="px-3 py-3.5 text-right">Rec</th>
+                      <th className="px-3 py-3.5 text-right">F1</th>
+                      <th className="px-3 py-3.5 text-right">ROC-AUC</th>
+                      <th className="px-3 py-3.5 text-right">PR-AUC</th>
+                      <th className="px-3 py-3.5 text-right">Loss</th>
+                      <th className="px-3 py-3.5 text-right">Time</th>
+                      <th className="px-5 py-3.5 text-right">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="tabular divide-y divide-obs-border/70 font-mono">
+                  <tbody className="tabular divide-y divide-cs-border font-mono">
                     {experiments.map((exp) => (
-                      <tr key={exp.id} className="transition-colors hover:bg-obs-elevated/40">
-                        <td className="px-4 py-3 font-sans font-semibold text-white">
+                      <tr key={exp.id} className="transition-colors hover:bg-cs-ivory/70">
+                        <td className="px-5 py-3.5 font-semibold text-cs-charcoal">
                           {exp.experiment_name}
                         </td>
-                        <td className="px-3 py-3">
+                        <td className="px-3 py-3.5">
                           <RegimeBadge experimentType={exp.experiment_type} />
                         </td>
-                        <td className="px-3 py-3 text-right text-white">
-                          {formatPct(exp.test_accuracy)}
-                        </td>
-                        <td className="px-3 py-3 text-right">{formatPct(exp.test_precision)}</td>
-                        <td className="px-3 py-3 text-right">{formatPct(exp.test_recall)}</td>
-                        <td className="px-3 py-3 text-right font-semibold text-obs-cyan">
+                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_accuracy)}</td>
+                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_precision)}</td>
+                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_recall)}</td>
+                        <td className="px-3 py-3.5 text-right font-semibold text-cs-forest">
                           {formatPct(exp.test_f1)}
                         </td>
-                        <td className="px-3 py-3 text-right">{formatPct(exp.test_roc_auc)}</td>
-                        <td className="px-3 py-3 text-right">{formatPct(exp.test_pr_auc)}</td>
-                        <td className="px-3 py-3 text-right text-obs-muted">
+                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_roc_auc)}</td>
+                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_pr_auc)}</td>
+                        <td className="px-3 py-3.5 text-right text-cs-graphite">
                           {formatNum(exp.test_loss)}
                         </td>
-                        <td className="px-3 py-3 text-right text-obs-muted">
+                        <td className="px-3 py-3.5 text-right text-cs-graphite">
                           {formatDuration(exp.training_duration_seconds)}
                         </td>
-                        <td className="px-4 py-3 text-right font-sans">
+                        <td className="px-5 py-3.5 text-right">
                           <Link
                             to={`/experiments/${exp.id}`}
-                            className="font-semibold text-obs-cyan hover:underline"
+                            className="font-sans text-xs font-semibold text-cs-forest hover:underline"
                           >
-                            Inspect
+                            Inspect →
                           </Link>
                         </td>
                       </tr>
@@ -349,52 +340,59 @@ export function OverviewPage() {
             )}
           </SurfacePanel>
 
-          {/* Workflow & Honest Privacy Disclosure */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <SurfacePanel className="p-5 lg:col-span-7">
-              <h2 className="font-display text-base font-bold text-white">
-                How Federated Training Works Across Rounds
-              </h2>
+          {/* How FedAvg Works & Research Transparency Note */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <SurfacePanel className="p-6">
+              <div className="flex items-center gap-2 font-display text-base font-bold text-cs-charcoal">
+                <Lock className="h-4 w-4 text-cs-forest" />
+                <span>How Privacy-Preserving FedAvg Operates</span>
+              </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {FEDAVG_FLOW_PHASES.map((phase) => (
                   <div
                     key={phase.id}
-                    className="rounded border border-obs-border bg-obs-base p-3.5"
+                    className="rounded-2xl border border-cs-border bg-cs-ivory p-4 text-xs"
                   >
-                    <div className="font-mono text-xs font-semibold text-obs-cyan">
-                      Step {phase.step} · {phase.title}
+                    <div className="font-mono font-semibold text-cs-forest">
+                      STEP {phase.step} · {phase.title}
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-obs-muted">
-                      {phase.description}
-                    </p>
+                    <p className="mt-1.5 leading-relaxed text-cs-graphite">{phase.description}</p>
                   </div>
                 ))}
               </div>
             </SurfacePanel>
 
-            <SurfacePanel className="border-obs-warning/30 p-5 lg:col-span-5">
-              <div className="flex items-start gap-3">
-                <Lock className="mt-0.5 h-5 w-5 shrink-0 text-obs-warning" />
-                <div className="space-y-2">
-                  <h2 className="font-display text-base font-bold text-white">
-                    Privacy Boundaries &amp; Simulation Scope
-                  </h2>
-                  <p className="text-xs leading-relaxed text-obs-muted">
-                    While federated learning avoids transmitting raw Edge-IIoTset traffic records to
-                    a central store, ordinary <span className="font-mono text-white">FedAvg</span>{' '}
-                    does not guarantee complete privacy: exchanged gradient/parameter updates can
-                    still leak statistical information.
-                  </p>
-                  <div className="flex items-start gap-2 rounded border border-obs-border bg-obs-base p-2.5 text-[11px] text-obs-muted">
-                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-obs-warning" />
-                    <span>
-                      Differential Privacy, Secure Aggregation, and multi-host distributed execution
-                      are not currently implemented; results reflect an isolated five-client Flower
-                      simulation on a single machine.
-                    </span>
-                  </div>
-                </div>
+            <SurfacePanel className="p-6">
+              <div className="flex items-center gap-2 font-display text-base font-bold text-cs-charcoal">
+                <ShieldAlert className="h-4 w-4 text-cs-persimmon" />
+                <span>Research &amp; Deployment Scope Notice</span>
               </div>
+              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-cs-graphite">
+                <li className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cs-forest" />
+                  <span>
+                    Experiments evaluated centralized vs five-client IID and Non-IID Flower FedAvg
+                    across 10 communication rounds on preprocessed Edge-IIoTset features.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cs-forest" />
+                  <span>
+                    Database connectivity runs with{' '}
+                    <span className="font-mono font-medium text-cs-charcoal">
+                      {dbHealth?.dialect ?? 'unverified'}
+                    </span>{' '}
+                    in this environment; live PostgreSQL connectivity remains outside local sandbox.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cs-persimmon" />
+                  <span>
+                    Raw edge traffic stays partitioned across simulated clients; differential
+                    privacy noise or secure aggregation are not yet active.
+                  </span>
+                </li>
+              </ul>
             </SurfacePanel>
           </div>
         </>

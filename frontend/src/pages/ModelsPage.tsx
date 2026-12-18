@@ -69,7 +69,7 @@ export function ModelsPage() {
       {loading ? (
         <LoadingSkeleton />
       ) : models.length === 0 ? (
-        <SurfacePanel className="p-8 text-center text-xs text-obs-muted">
+        <SurfacePanel className="p-8 text-center text-xs text-cs-graphite">
           No trained models registered in the database.
         </SurfacePanel>
       ) : (
@@ -78,20 +78,20 @@ export function ModelsPage() {
             {models.map((model) => {
               const exp = expMap[model.experiment_id]
               return (
-                <SurfacePanel key={model.id} className="flex flex-col justify-between p-5">
+                <SurfacePanel key={model.id} className="flex flex-col justify-between p-6">
                   <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-2 border-b border-obs-border pb-3">
+                    <div className="flex items-start justify-between gap-2 border-b border-cs-border pb-3.5">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <RegimeBadge experimentType={model.model_type} />
                           {model.is_best && (
-                            <span className="inline-flex items-center gap-1 rounded border border-obs-cyan/40 bg-obs-cyan/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-obs-cyan">
-                              <Award className="h-3 w-3" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-cs-lime px-2.5 py-0.5 font-mono text-[10px] font-semibold text-cs-charcoal">
+                              <Award className="h-3 w-3 text-cs-forest" />
                               Best Checkpoint
                             </span>
                           )}
                         </div>
-                        <h2 className="mt-2 font-mono text-base font-bold text-white">
+                        <h2 className="mt-2.5 font-mono text-base font-bold text-cs-charcoal">
                           {model.model_name}
                         </h2>
                       </div>
@@ -100,66 +100,66 @@ export function ModelsPage() {
 
                     <dl className="space-y-2 text-xs">
                       <div className="flex items-start justify-between gap-3">
-                        <dt className="shrink-0 text-obs-muted">Architecture</dt>
-                        <dd className="break-all text-right font-mono text-white">
+                        <dt className="shrink-0 text-cs-graphite">Architecture</dt>
+                        <dd className="break-all text-right font-mono text-cs-charcoal">
                           {model.architecture}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-obs-muted">Input Features</dt>
-                        <dd className="tabular font-mono text-obs-cyan">
+                        <dt className="text-cs-graphite">Input Features</dt>
+                        <dd className="tabular font-mono font-semibold text-cs-forest">
                           {model.feature_count} float32
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-obs-muted">Experiment</dt>
+                        <dt className="text-cs-graphite">Experiment</dt>
                         <dd>
                           <Link
                             to={`/experiments/${model.experiment_id}`}
-                            className="font-mono text-white underline hover:text-obs-cyan"
+                            className="font-mono font-medium text-cs-charcoal underline hover:text-cs-forest"
                           >
                             {exp ? exp.experiment_name : `#${model.experiment_id}`}
                           </Link>
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-obs-muted">Training Status</dt>
-                        <dd className="font-mono text-white">
+                        <dt className="text-cs-graphite">Training Status</dt>
+                        <dd className="font-mono text-cs-charcoal">
                           {exp ? exp.status : 'Unavailable'}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-obs-muted">Registered</dt>
-                        <dd className="tabular font-mono text-obs-dim">
+                        <dt className="text-cs-graphite">Registered</dt>
+                        <dd className="tabular font-mono text-cs-graphite">
                           {new Date(model.created_at).toLocaleString()}
                         </dd>
                       </div>
                     </dl>
 
                     {exp && (
-                      <div className="border-t border-obs-border pt-3">
+                      <div className="border-t border-cs-border pt-3.5">
                         <div className="mb-2 flex items-center justify-between">
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-obs-muted">
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-cs-graphite">
                             Associated Run Performance
                           </span>
                           <SplitBadge split="Test Split" />
                         </div>
                         <div className="tabular grid grid-cols-3 gap-2 font-mono text-xs">
-                          <div className="rounded border border-obs-border bg-obs-base p-2">
-                            <div className="text-[10px] text-obs-muted">Acc</div>
-                            <div className="font-semibold text-white">
+                          <div className="rounded-xl border border-cs-border bg-cs-ivory p-2.5">
+                            <div className="text-[10px] text-cs-graphite">Acc</div>
+                            <div className="font-semibold text-cs-charcoal">
                               {formatPct(exp.test_accuracy)}
                             </div>
                           </div>
-                          <div className="rounded border border-obs-border bg-obs-base p-2">
-                            <div className="text-[10px] text-obs-muted">F1</div>
-                            <div className="font-semibold text-obs-cyan">
+                          <div className="rounded-xl border border-cs-border bg-cs-ivory p-2.5">
+                            <div className="text-[10px] text-cs-graphite">F1</div>
+                            <div className="font-semibold text-cs-forest">
                               {formatPct(exp.test_f1)}
                             </div>
                           </div>
-                          <div className="rounded border border-obs-border bg-obs-base p-2">
-                            <div className="text-[10px] text-obs-muted">ROC-AUC</div>
-                            <div className="font-semibold text-white">
+                          <div className="rounded-xl border border-cs-border bg-cs-ivory p-2.5">
+                            <div className="text-[10px] text-cs-graphite">ROC-AUC</div>
+                            <div className="font-semibold text-cs-charcoal">
                               {formatPct(exp.test_roc_auc)}
                             </div>
                           </div>
@@ -168,20 +168,20 @@ export function ModelsPage() {
                     )}
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-obs-border pt-3">
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-cs-border pt-4">
                     <button
                       type="button"
                       onClick={() => handleInspect(model.id)}
-                      className="rounded border border-obs-border bg-obs-base px-3 py-1.5 text-xs font-semibold text-white hover:border-obs-cyan/60"
+                      className="rounded-full border border-cs-border bg-cs-ivory px-4 py-1.5 text-xs font-semibold text-cs-charcoal transition hover:bg-cs-stone"
                     >
                       Inspect Metadata
                     </button>
                     <Link
                       to={`/predict?model=${encodeURIComponent(model.model_name)}`}
-                      className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                         model.is_available
-                          ? 'bg-obs-cyan text-obs-void hover:bg-obs-ice'
-                          : 'pointer-events-none bg-obs-elevated text-obs-dim'
+                          ? 'bg-cs-lime text-cs-charcoal hover:brightness-95'
+                          : 'pointer-events-none bg-cs-stone text-cs-graphite'
                       }`}
                     >
                       <Radar className="h-3.5 w-3.5" />
@@ -194,15 +194,15 @@ export function ModelsPage() {
           </div>
 
           {inspectedModel && (
-            <SurfacePanel className="border-obs-cyan/50 p-5">
-              <div className="flex items-center justify-between border-b border-obs-border pb-3">
-                <div className="flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-obs-cyan" />
+            <SurfacePanel className="border-cs-forest/40 p-6">
+              <div className="flex items-center justify-between border-b border-cs-border pb-3">
+                <div className="flex items-center gap-2.5">
+                  <Layers className="h-4 w-4 text-cs-forest" />
                   <div>
-                    <h3 className="font-display text-sm font-bold text-white">
+                    <h3 className="font-display text-base font-bold text-cs-charcoal">
                       Registry Record #{inspectedModel.id} — {inspectedModel.model_name}
                     </h3>
-                    <p className="font-mono text-[11px] text-obs-muted">
+                    <p className="font-mono text-[11px] text-cs-graphite">
                       GET /api/models/{inspectedModel.id} · checkpoint_path intentionally omitted
                     </p>
                   </div>
@@ -210,31 +210,31 @@ export function ModelsPage() {
                 <button
                   type="button"
                   onClick={() => setInspectedModel(null)}
-                  className="rounded border border-obs-border p-1.5 text-obs-muted hover:text-white"
+                  className="rounded-full border border-cs-border p-1.5 text-cs-graphite transition hover:bg-cs-stone hover:text-cs-charcoal"
                   aria-label="Close model metadata drawer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               {inspectLoading ? (
-                <p className="mt-3 text-xs text-obs-muted">Refreshing metadata...</p>
+                <p className="mt-3 text-xs text-cs-graphite">Refreshing metadata...</p>
               ) : (
                 <div className="mt-4 grid gap-4 font-mono text-xs sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <div className="font-sans text-obs-muted">Model Identifier</div>
-                    <div className="mt-1 font-semibold text-white">{inspectedModel.model_name}</div>
+                    <div className="font-sans text-cs-graphite">Model Identifier</div>
+                    <div className="mt-1 font-semibold text-cs-charcoal">{inspectedModel.model_name}</div>
                   </div>
                   <div>
-                    <div className="font-sans text-obs-muted">Experiment Type</div>
-                    <div className="mt-1 text-white">{inspectedModel.model_type}</div>
+                    <div className="font-sans text-cs-graphite">Experiment Type</div>
+                    <div className="mt-1 text-cs-charcoal">{inspectedModel.model_type}</div>
                   </div>
                   <div>
-                    <div className="font-sans text-obs-muted">Architecture</div>
-                    <div className="mt-1 text-white">{inspectedModel.architecture}</div>
+                    <div className="font-sans text-cs-graphite">Architecture</div>
+                    <div className="mt-1 text-cs-charcoal">{inspectedModel.architecture}</div>
                   </div>
                   <div>
-                    <div className="font-sans text-obs-muted">Availability / Best</div>
-                    <div className="mt-1 text-obs-cyan">
+                    <div className="font-sans text-cs-graphite">Availability / Best</div>
+                    <div className="mt-1 font-semibold text-cs-forest">
                       {inspectedModel.is_available ? 'Ready' : 'Missing'} · Best:{' '}
                       {inspectedModel.is_best ? 'Yes' : 'No'}
                     </div>

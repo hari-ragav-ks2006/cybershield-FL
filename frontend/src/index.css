@@ -1,10 +1,11 @@
-@import '@fontsource/space-grotesk/500.css';
-@import '@fontsource/space-grotesk/600.css';
-@import '@fontsource/space-grotesk/700.css';
-@import '@fontsource/manrope/400.css';
-@import '@fontsource/manrope/500.css';
-@import '@fontsource/manrope/600.css';
-@import '@fontsource/manrope/700.css';
+@import '@fontsource/syne/500.css';
+@import '@fontsource/syne/600.css';
+@import '@fontsource/syne/700.css';
+@import '@fontsource/syne/800.css';
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/600.css';
+@import '@fontsource/dm-sans/700.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@fontsource/ibm-plex-mono/600.css';
@@ -18,16 +19,20 @@
   body,
   #root {
     min-height: 100%;
-    background-color: #05080f;
-    color: #f1f5f9;
+    background-color: #f4f1e9;
+    color: #202522;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-family: 'Space Grotesk', sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: -0.025em;
   }
 
   .tabular {
@@ -35,7 +40,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #22d3ee;
+    outline: 2px solid #294b3a;
     outline-offset: 2px;
   }
 
@@ -45,24 +50,24 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #05080f;
+    background: #f4f1e9;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #1e2d47;
-    border-radius: 4px;
+    background: #d7d3c9;
+    border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #334b73;
+    background: #70766f;
   }
 }
 
-.observatory-grid {
+.editorial-grid {
   background-image:
-    linear-gradient(to right, rgba(34, 211, 238, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to right, rgba(32, 37, 34, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(32, 37, 34, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
 }
 
 @media (prefers-reduced-motion: reduce) {

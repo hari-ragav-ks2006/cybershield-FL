@@ -49,14 +49,14 @@ export function FederatedContributionTimeline({
 
   if (trainingRounds.length === 0 || clients.length === 0) {
     return (
-      <SurfacePanel className="p-5">
+      <SurfacePanel className="p-6">
         <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-obs-cyan" />
-          <h3 className="font-display text-sm font-bold text-white">
+          <Layers className="h-4 w-4 text-cs-forest" />
+          <h3 className="font-display text-base font-bold text-cs-charcoal">
             Federated Contribution Timeline
           </h3>
         </div>
-        <p className="mt-2 text-xs text-obs-muted">
+        <p className="mt-2 text-xs text-cs-graphite">
           Per-round client contribution records are unavailable for {experimentName}.
         </p>
       </SurfacePanel>
@@ -70,34 +70,37 @@ export function FederatedContributionTimeline({
   const roundZero = roundMap.get(0)
 
   return (
-    <SurfacePanel className="p-5">
-      <div className="flex flex-col gap-3 border-b border-obs-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <SurfacePanel className="p-6">
+      <div className="flex flex-col gap-3 border-b border-cs-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Layers className="h-4 w-4 text-obs-cyan" />
-            <h3 className="font-display text-base font-bold text-white">
+            <Layers className="h-4 w-4 text-cs-forest" />
+            <h3 className="font-display text-lg font-bold text-cs-charcoal">
               Federated Contribution Timeline
             </h3>
             <SplitBadge split="Train Client Split" />
           </div>
-          <p className="text-xs text-obs-muted">
+          <p className="text-xs text-cs-graphite">
             Actual FedAvg weight share (<span className="font-mono">n_k / N</span>) and local
             training sample counts across rounds for{' '}
-            <span className="font-mono text-white">{experimentName}</span>. Select any round column
-            to inspect its per-client breakdown.
+            <span className="font-mono font-medium text-cs-charcoal">{experimentName}</span>. Select
+            any round column to inspect its per-client breakdown.
           </p>
         </div>
-        <div className="tabular font-mono text-xs text-obs-cyan">
+        <div className="tabular font-mono text-xs font-medium text-cs-forest">
           {clients.length} clients × {trainingRounds.length} rounds
         </div>
       </div>
 
       {roundZero && (
-        <div className="mt-3 rounded border border-obs-border bg-obs-base/80 px-3 py-2 text-xs text-obs-muted">
-          <span className="font-semibold text-white">Round 0 (Pre-Training Initial Weights):</span>{' '}
+        <div className="mt-4 rounded-2xl border border-cs-border bg-cs-ivory px-4 py-2.5 text-xs text-cs-graphite">
+          <span className="font-semibold text-cs-charcoal">
+            Round 0 (Pre-Training Initial Weights):
+          </span>{' '}
           Global validation check prior to client updates (Val Loss{' '}
-          <span className="font-mono text-white">{formatNum(roundZero.validation_loss)}</span>, Val
-          Accuracy <span className="font-mono text-white">{formatPct(roundZero.accuracy)}</span>).
+          <span className="font-mono text-cs-charcoal">{formatNum(roundZero.validation_loss)}</span>
+          , Val Accuracy{' '}
+          <span className="font-mono text-cs-charcoal">{formatPct(roundZero.accuracy)}</span>).
           Timeline below begins at active training Round 1.
         </div>
       )}
@@ -105,12 +108,12 @@ export function FederatedContributionTimeline({
       {/* Horizontal Scrollable Client x Round Matrix */}
       <div className="mt-4 overflow-x-auto">
         <div
-          className="grid min-w-[660px] gap-px rounded border border-obs-border bg-obs-border"
+          className="grid min-w-[660px] gap-px overflow-hidden rounded-2xl border border-cs-border bg-cs-border"
           style={{
-            gridTemplateColumns: `116px repeat(${trainingRounds.length}, minmax(58px, 1fr))`,
+            gridTemplateColumns: `120px repeat(${trainingRounds.length}, minmax(58px, 1fr))`,
           }}
         >
-          <div className="bg-obs-base px-3 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-obs-muted">
+          <div className="bg-cs-stone px-3 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-cs-graphite">
             Client
           </div>
           {trainingRounds.map((rNum) => {
@@ -120,10 +123,10 @@ export function FederatedContributionTimeline({
                 key={rNum}
                 type="button"
                 onClick={() => setSelectedRound(rNum)}
-                className={`tabular px-2 py-2.5 text-center font-mono text-xs font-semibold transition-colors ${
+                className={`tabular px-2 py-2.5 text-center font-mono text-[11px] font-semibold transition-colors ${
                   isSelected
-                    ? 'bg-obs-cyan text-obs-void'
-                    : 'bg-obs-base text-obs-muted hover:bg-obs-elevated hover:text-white'
+                    ? 'bg-cs-lime text-cs-charcoal'
+                    : 'bg-cs-stone text-cs-graphite hover:bg-cs-ivory hover:text-cs-charcoal'
                 }`}
               >
                 R{rNum}
@@ -133,42 +136,48 @@ export function FederatedContributionTimeline({
 
           {clients.map((clientId) => (
             <div key={clientId} className="contents">
-              <div className="flex items-center bg-obs-panel px-3 py-2.5 font-mono text-xs font-semibold text-white">
+              <div className="bg-cs-paper px-3 py-3 font-mono text-xs font-semibold text-cs-charcoal">
                 {clientId}
               </div>
               {trainingRounds.map((rNum) => {
-                const metric = cellMap.get(`${clientId}::${rNum}`)
+                const cell = cellMap.get(`${clientId}::${rNum}`)
                 const isSelected = rNum === activeRound
-                if (!metric) {
-                  return (
-                    <div
-                      key={`${clientId}-${rNum}`}
-                      className="flex items-center justify-center bg-obs-void px-1 py-2 font-mono text-[11px] text-obs-dim"
-                    >
-                      —
-                    </div>
-                  )
-                }
-                const ratio = Math.min(1, Math.max(0.18, metric.aggregation_weight / maxWeight))
+                const intensity = cell
+                  ? Math.max(0.18, Math.min(0.95, cell.aggregation_weight / maxWeight))
+                  : 0.1
+
                 return (
                   <button
                     key={`${clientId}-${rNum}`}
                     type="button"
                     onClick={() => setSelectedRound(rNum)}
-                    aria-label={`${clientId} Round ${rNum}, aggregation weight ${(metric.aggregation_weight * 100).toFixed(1)} percent, ${metric.training_samples} samples`}
-                    className={`flex flex-col items-center justify-center px-1 py-2 text-center transition-colors ${
-                      isSelected ? 'ring-1 ring-inset ring-obs-cyan' : ''
+                    title={
+                      cell
+                        ? `${clientId} · Round ${rNum}: weight ${(cell.aggregation_weight * 100).toFixed(2)}%, ${cell.training_samples.toLocaleString()} samples`
+                        : `${clientId} · Round ${rNum}: no entry`
+                    }
+                    className={`group flex flex-col items-center justify-center px-1.5 py-2.5 transition-colors ${
+                      isSelected ? 'bg-cs-ivory ring-1 ring-inset ring-cs-forest/35' : 'bg-cs-paper'
                     }`}
-                    style={{
-                      backgroundColor: `rgba(34, 211, 238, ${(ratio * 0.22).toFixed(3)})`,
-                    }}
                   >
-                    <span className="tabular font-mono text-xs font-semibold text-white">
-                      {(metric.aggregation_weight * 100).toFixed(1)}%
-                    </span>
-                    <span className="tabular font-mono text-[10px] text-obs-muted">
-                      {(metric.training_samples / 1000).toFixed(0)}k
-                    </span>
+                    {cell ? (
+                      <>
+                        <span className="tabular font-mono text-[11px] font-medium text-cs-charcoal">
+                          {(cell.aggregation_weight * 100).toFixed(1)}%
+                        </span>
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-cs-stone">
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${Math.max(18, Math.round(intensity * 100))}%`,
+                              backgroundColor: isSelected ? '#C5ED70' : '#294B3A',
+                            }}
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <span className="font-mono text-[10px] text-cs-graphite">—</span>
+                    )}
                   </button>
                 )
               })}
@@ -177,46 +186,67 @@ export function FederatedContributionTimeline({
         </div>
       </div>
 
-      {/* Selected Round Snapshot */}
+      {/* Selected Round Inspector Drawer */}
       {activeRound !== null && (
-        <div className="mt-4 grid gap-4 border-t border-obs-border pt-4 lg:grid-cols-12">
-          <div className="space-y-2 lg:col-span-4">
-            <div className="font-mono text-xs font-semibold uppercase tracking-wider text-obs-cyan">
-              Round {activeRound} Global Metrics (Validation)
+        <div className="mt-5 rounded-2xl border border-cs-border bg-cs-ivory p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cs-border pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-full bg-cs-charcoal px-3 py-0.5 font-mono text-xs font-semibold text-cs-paper">
+                Round {activeRound} Inspector
+              </span>
+              <SplitBadge split="Validation Split" />
             </div>
-            <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs">
-              <dt className="text-obs-muted">Validation Loss</dt>
-              <dd className="text-right font-semibold text-white">
-                {formatNum(activeRoundSummary?.validation_loss)}
-              </dd>
-              <dt className="text-obs-muted">Validation F1</dt>
-              <dd className="text-right font-semibold text-obs-cyan">
-                {formatPct(activeRoundSummary?.f1_score)}
-              </dd>
-              <dt className="text-obs-muted">Validation Accuracy</dt>
-              <dd className="text-right text-white">{formatPct(activeRoundSummary?.accuracy)}</dd>
-              <dt className="text-obs-muted">Round Duration</dt>
-              <dd className="text-right text-white">
-                {formatDuration(activeRoundSummary?.duration_seconds)}
-              </dd>
-            </dl>
+            {activeRoundSummary && (
+              <div className="tabular flex flex-wrap gap-4 font-mono text-xs text-cs-graphite">
+                <span>
+                  Val Loss:{' '}
+                  <strong className="text-cs-charcoal">
+                    {formatNum(activeRoundSummary.validation_loss)}
+                  </strong>
+                </span>
+                <span>
+                  Val Acc:{' '}
+                  <strong className="text-cs-charcoal">
+                    {formatPct(activeRoundSummary.accuracy)}
+                  </strong>
+                </span>
+                <span>
+                  Val F1:{' '}
+                  <strong className="text-cs-forest">
+                    {formatPct(activeRoundSummary.f1_score)}
+                  </strong>
+                </span>
+                <span>
+                  Duration:{' '}
+                  <strong className="text-cs-charcoal">
+                    {formatDuration(activeRoundSummary.duration_seconds)}
+                  </strong>
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-5 lg:col-span-8">
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
             {activeRoundClients.map((c) => (
               <div
                 key={c.client_id}
-                className="rounded border border-obs-border bg-obs-base p-2.5 text-xs"
+                className="rounded-xl border border-cs-border bg-cs-paper p-3 text-xs"
               >
-                <div className="font-mono font-semibold text-white">{c.client_id}</div>
-                <div className="tabular mt-1 font-mono font-bold text-obs-cyan">
-                  {formatPct(c.aggregation_weight)}
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-semibold text-cs-charcoal">{c.client_id}</span>
+                  <span className="tabular rounded-full bg-cs-stone px-2 py-0.5 font-mono text-[11px] font-medium text-cs-forest">
+                    {formatPct(c.aggregation_weight)}
+                  </span>
                 </div>
-                <div className="tabular font-mono text-[10px] text-obs-muted">
-                  {formatInt(c.training_samples)} rows
-                </div>
-                <div className="tabular font-mono text-[10px] text-obs-dim">
-                  Loss {formatNum(c.training_loss)}
+                <div className="tabular mt-2 space-y-1 font-mono text-[11px] text-cs-graphite">
+                  <div className="flex justify-between">
+                    <span>Samples</span>
+                    <span className="text-cs-charcoal">{formatInt(c.training_samples)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Train Loss</span>
+                    <span className="text-cs-charcoal">{formatNum(c.training_loss)}</span>
+                  </div>
                 </div>
               </div>
             ))}

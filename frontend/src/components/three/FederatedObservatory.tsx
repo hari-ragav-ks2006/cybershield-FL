@@ -125,30 +125,30 @@ export function FederatedObservatory({
   return (
     <div
       ref={containerRef}
-      className="overflow-hidden rounded-lg border border-obs-border bg-obs-panel"
+      className="overflow-hidden rounded-3xl border border-cs-border bg-cs-paper shadow-soft"
     >
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-obs-border bg-obs-base px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-display text-sm font-bold text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cs-border bg-cs-ivory/70 px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="font-display text-sm font-bold text-cs-charcoal sm:text-base">
             Federated Network Topology
           </span>
           <SplitBadge split="Conceptual Flow" />
-          <span className="font-mono text-[11px] text-obs-muted">{experimentName}</span>
+          <span className="font-mono text-[11px] text-cs-graphite">{experimentName}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {onRegimeChange && (
-            <div className="inline-flex rounded border border-obs-border bg-obs-panel p-0.5">
+            <div className="inline-flex rounded-full border border-cs-border bg-cs-stone/70 p-0.5">
               {(['iid', 'non_iid'] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => onRegimeChange(r)}
-                  className={`rounded px-2.5 py-1 font-mono text-xs font-medium transition-colors ${
+                  className={`rounded-full px-3 py-1 font-mono text-xs font-medium transition-colors ${
                     regime === r
-                      ? 'bg-obs-cyan text-obs-void'
-                      : 'text-obs-muted hover:text-white'
+                      ? 'bg-cs-charcoal text-cs-paper'
+                      : 'text-cs-graphite hover:text-cs-charcoal'
                   }`}
                 >
                   {r === 'iid' ? 'IID' : 'Non-IID'}
@@ -162,7 +162,7 @@ export function FederatedObservatory({
               <button
                 type="button"
                 onClick={() => setIsPlaying((p) => !p)}
-                className="inline-flex items-center gap-1 rounded border border-obs-border bg-obs-panel px-2.5 py-1 text-xs font-medium text-white hover:border-obs-cyan/50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-cs-border bg-cs-paper px-3 py-1 text-xs font-medium text-cs-charcoal transition hover:bg-cs-lime"
                 aria-label={isPlaying ? 'Pause 3D flow animation' : 'Play 3D flow animation'}
               >
                 {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -173,7 +173,7 @@ export function FederatedObservatory({
                 <button
                   type="button"
                   onClick={() => setCameraResetSignal((s) => s + 1)}
-                  className="inline-flex items-center gap-1 rounded border border-obs-border bg-obs-panel px-2.5 py-1 text-xs font-medium text-white hover:border-obs-cyan/50"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-cs-border bg-cs-paper px-3 py-1 text-xs font-medium text-cs-charcoal transition hover:bg-cs-stone"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset View
@@ -183,7 +183,7 @@ export function FederatedObservatory({
               <button
                 type="button"
                 onClick={() => setForce2D((v) => !v)}
-                className="rounded border border-obs-border bg-obs-panel px-2.5 py-1 font-mono text-[11px] text-obs-muted hover:text-white"
+                className="rounded-full border border-cs-border bg-cs-paper px-3 py-1 font-mono text-[11px] text-cs-graphite transition hover:text-cs-charcoal"
               >
                 {force2D ? '3D View' : '2D View'}
               </button>
@@ -194,9 +194,9 @@ export function FederatedObservatory({
 
       {/* Main Split: 3D/2D Viewport + Synchronized Control & Measured Telemetry Drawer */}
       <div className="grid lg:grid-cols-12">
-        <div className="relative h-[320px] bg-obs-void sm:h-[380px] lg:col-span-7 lg:h-[420px]">
+        <div className="relative h-[320px] bg-cs-stone sm:h-[400px] lg:col-span-7 lg:h-[460px]">
           {nodes.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-xs text-obs-muted">
+            <div className="flex h-full items-center justify-center text-xs text-cs-graphite">
               No federated client partitions loaded.
             </div>
           ) : use2DFallback ? (
@@ -220,39 +220,39 @@ export function FederatedObservatory({
           )}
 
           {/* Non-intrusive Corner Caption */}
-          <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-obs-border/80 bg-obs-void/85 px-2.5 py-1 font-mono text-[10px] text-obs-muted">
+          <div className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-cs-border bg-cs-paper/90 px-3 py-1 font-mono text-[10px] text-cs-graphite shadow-sm">
             {use2DFallback
               ? isCompactViewport
-                ? 'Simplified 2D topology on compact screen'
+                ? 'Simplified 2D schematic on compact viewport'
                 : reducedMotion
                   ? 'Reduced-motion 2D mode'
-                  : '2D Topology Mode'
-              : 'Drag to orbit · Scroll to zoom · Click client node to inspect'}
+                  : '2D Schematic Mode'
+              : 'Drag to orbit · Scroll to zoom · Click client monolith to inspect'}
           </div>
         </div>
 
         {/* Synchronized Accessible HTML Controls & Measured Experiment Readout */}
-        <div className="flex flex-col justify-between border-t border-obs-border bg-obs-panel p-4 lg:col-span-5 lg:border-l lg:border-t-0">
+        <div className="flex flex-col justify-between border-t border-cs-border bg-cs-paper p-5 lg:col-span-5 lg:border-l lg:border-t-0">
           <div className="space-y-4">
             {/* FedAvg Round Selector */}
             {availableRoundNums.length > 0 && (
               <div>
-                <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-white">Federated Round</span>
-                  <span className="tabular font-mono text-obs-cyan">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-display font-bold text-cs-charcoal">Federated Round</span>
+                  <span className="tabular font-mono font-semibold text-cs-forest">
                     Round {activeRound ?? '—'} of {availableRoundNums.length}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {availableRoundNums.map((rNum) => (
                     <button
                       key={rNum}
                       type="button"
                       onClick={() => setSelectedRound(rNum)}
-                      className={`tabular rounded border px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+                      className={`tabular rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
                         activeRound === rNum
-                          ? 'border-obs-cyan bg-obs-cyan/15 text-obs-cyan'
-                          : 'border-obs-border bg-obs-base text-obs-muted hover:text-white'
+                          ? 'border-cs-forest bg-cs-lime text-cs-charcoal'
+                          : 'border-cs-border bg-cs-ivory text-cs-graphite hover:text-cs-charcoal'
                       }`}
                     >
                       R{rNum}
@@ -264,45 +264,45 @@ export function FederatedObservatory({
 
             {/* Conceptual Aggregation Flow Stepper */}
             <div>
-              <div className="mb-1.5 text-xs font-semibold text-white">
+              <div className="mb-2 font-display text-xs font-bold text-cs-charcoal">
                 FedAvg Protocol Phase (Conceptual Animation)
               </div>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-2">
                 {FEDAVG_FLOW_PHASES.map((phase) => (
                   <button
                     key={phase.id}
                     type="button"
                     onClick={() => setFlowPhase(phase.id)}
-                    className={`rounded border px-2.5 py-1.5 text-left text-[11px] transition-colors ${
+                    className={`rounded-2xl border px-3 py-2 text-left text-[11px] transition-colors ${
                       flowPhase === phase.id
-                        ? 'border-obs-cyan bg-obs-cyan/10 text-white'
-                        : 'border-obs-border bg-obs-base text-obs-muted hover:text-white'
+                        ? 'border-cs-forest bg-cs-stone text-cs-charcoal font-semibold'
+                        : 'border-cs-border bg-cs-ivory/60 text-cs-graphite hover:text-cs-charcoal'
                     }`}
                   >
-                    <span className="font-mono text-obs-cyan">{phase.step}</span> {phase.title}
+                    <span className="font-mono text-cs-forest">{phase.step}</span> {phase.title}
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-obs-muted">
+              <p className="mt-2 text-xs leading-relaxed text-cs-graphite">
                 {FEDAVG_FLOW_PHASES.find((p) => p.id === flowPhase)?.description}
               </p>
             </div>
 
             {/* Accessible Keyboard Client Selector */}
             <div>
-              <div className="mb-1.5 text-xs font-semibold text-white">
+              <div className="mb-2 font-display text-xs font-bold text-cs-charcoal">
                 Inspect Client Partition (Measured Data)
               </div>
-              <div className="grid grid-cols-5 gap-1">
+              <div className="grid grid-cols-5 gap-1.5">
                 {nodes.map((node) => (
                   <button
                     key={node.clientId}
                     type="button"
                     onClick={() => setSelectedClientId(node.clientId)}
-                    className={`rounded border px-1.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                    className={`rounded-full border px-2 py-1.5 font-mono text-[11px] font-medium transition-colors ${
                       selectedNode?.clientId === node.clientId
-                        ? 'border-obs-cyan bg-obs-cyan text-obs-void'
-                        : 'border-obs-border bg-obs-base text-obs-muted hover:text-white'
+                        ? 'border-cs-charcoal bg-cs-charcoal text-cs-paper'
+                        : 'border-cs-border bg-cs-ivory text-cs-graphite hover:text-cs-charcoal'
                     }`}
                   >
                     {node.clientId.replace('client_', 'C')}
@@ -314,40 +314,46 @@ export function FederatedObservatory({
 
           {/* Measured Node Readout */}
           {selectedNode && (
-            <div className="mt-4 rounded border border-obs-border bg-obs-base p-3">
-              <div className="flex items-center justify-between border-b border-obs-border pb-2">
+            <div className="mt-4 rounded-2xl border border-cs-border bg-cs-ivory p-4">
+              <div className="flex items-center justify-between border-b border-cs-border pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Server className="h-3.5 w-3.5 text-obs-cyan" />
-                  <span className="font-mono text-xs font-semibold text-white">
+                  <Server className="h-3.5 w-3.5 text-cs-forest" />
+                  <span className="font-mono text-xs font-semibold text-cs-charcoal">
                     {selectedNode.clientId}
                   </span>
                 </div>
-                <span className="tabular font-mono text-xs font-semibold text-obs-cyan">
+                <span className="tabular rounded-full bg-cs-lime px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cs-charcoal">
                   Weight {formatPct(selectedNode.aggregationWeight)}
                 </span>
               </div>
 
-              <dl className="tabular mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 font-mono text-xs">
-                <dt className="text-obs-muted">Samples</dt>
-                <dd className="text-right text-white">{formatInt(selectedNode.trainingSamples)}</dd>
-                <dt className="text-obs-muted">Benign / Malicious</dt>
-                <dd className="text-right text-white">
-                  <span className="text-obs-benign">{formatInt(selectedNode.benignCount)}</span>
-                  {' / '}
-                  <span className="text-obs-warning">{formatInt(selectedNode.maliciousCount)}</span>
+              <dl className="tabular mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs">
+                <dt className="text-cs-graphite">Samples</dt>
+                <dd className="text-right font-medium text-cs-charcoal">
+                  {formatInt(selectedNode.trainingSamples)}
                 </dd>
-                <dt className="text-obs-muted">Round {activeRound ?? '—'} Loss</dt>
-                <dd className="text-right text-white">{formatNum(selectedNode.trainingLoss)}</dd>
-                <dt className="text-obs-muted">Global Val F1 (R{activeRound ?? '—'})</dt>
-                <dd className="text-right text-obs-cyan">
+                <dt className="text-cs-graphite">Benign / Attack</dt>
+                <dd className="text-right font-medium text-cs-charcoal">
+                  <span className="text-cs-forest">{formatInt(selectedNode.benignCount)}</span>
+                  {' / '}
+                  <span className="text-cs-persimmon">
+                    {formatInt(selectedNode.maliciousCount)}
+                  </span>
+                </dd>
+                <dt className="text-cs-graphite">Round {activeRound ?? '—'} Loss</dt>
+                <dd className="text-right text-cs-charcoal">
+                  {formatNum(selectedNode.trainingLoss)}
+                </dd>
+                <dt className="text-cs-graphite">Global Val F1 (R{activeRound ?? '—'})</dt>
+                <dd className="text-right font-semibold text-cs-forest">
                   {formatPct(activeRoundSummary?.f1_score)}
                 </dd>
               </dl>
             </div>
           )}
 
-          <div className="mt-3 flex items-center gap-2 text-[11px] text-obs-dim">
-            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-obs-warning" />
+          <div className="mt-3 flex items-center gap-2 text-[11px] text-cs-graphite">
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-cs-persimmon" />
             <span>Single-host 5-client simulation; raw records never leave partitions.</span>
           </div>
         </div>

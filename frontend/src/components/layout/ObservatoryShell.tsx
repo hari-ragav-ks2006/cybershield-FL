@@ -19,11 +19,12 @@ import type { DatabaseHealthResponse, HealthResponse } from '../../types/api'
 import { StatusPill, type ServiceState } from '../common/ObservatoryUI'
 
 const navItems = [
-  { to: '/', label: 'Observatory', icon: ShieldCheck, end: true },
+  { to: '/', label: 'Home', icon: ShieldCheck, end: true },
+  { to: '/overview', label: 'Observatory', icon: Activity, end: true },
   { to: '/experiments', label: 'Comparison', icon: BarChart3, end: false },
-  { to: '/clients', label: 'Client Topology', icon: Network, end: false },
-  { to: '/models', label: 'Model Registry', icon: Layers, end: false },
-  { to: '/predict', label: 'Threat Analysis', icon: Radar, end: false },
+  { to: '/clients', label: 'Clients', icon: Network, end: false },
+  { to: '/models', label: 'Registry', icon: Layers, end: false },
+  { to: '/predict', label: 'Predict', icon: Radar, end: false },
 ]
 
 export interface ObservatoryOutletContext {
@@ -36,7 +37,8 @@ export interface ObservatoryOutletContext {
 }
 
 function resolveRouteTitle(pathname: string): string {
-  if (pathname === '/') return 'Overview'
+  if (pathname === '/') return 'Security Without Sharing'
+  if (pathname === '/overview') return 'Observatory Overview'
   if (pathname === '/experiments') return 'Experiment Comparison'
   if (pathname.startsWith('/experiments/')) return 'Experiment Details'
   if (pathname.startsWith('/clients')) return 'Federated Client Analysis'
@@ -83,198 +85,175 @@ export function ObservatoryShell() {
     return () => window.clearInterval(timer)
   }, [refreshTelemetry])
 
-  const SidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-obs-base">
-      <div>
-        <div className="flex items-center justify-between border-b border-obs-border px-5 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-obs-cyan/40 bg-obs-cyan/10 text-obs-cyan">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="font-display text-sm font-bold tracking-tight text-white">
-                CyberShield FL
-              </div>
-              <div className="text-[11px] text-obs-muted">Security Observatory</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(false)}
-            className="rounded p-1.5 text-obs-muted hover:bg-obs-elevated hover:text-white lg:hidden"
-            aria-label="Close navigation menu"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <nav aria-label="Primary navigation" className="space-y-1 p-3">
-          {navItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setDrawerOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-md border px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'border-obs-cyan/40 bg-obs-cyan/10 text-white'
-                      : 'border-transparent text-obs-muted hover:bg-obs-elevated/70 hover:text-white'
-                  }`
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-obs-cyan" />
-                <span>{item.label}</span>
-              </NavLink>
-            )
-          })}
-        </nav>
-      </div>
-
-      <div className="space-y-3 border-t border-obs-border p-4 text-xs">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold text-white">Live Service Status</span>
-          <button
-            type="button"
-            onClick={refreshTelemetry}
-            className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-obs-muted hover:bg-obs-elevated hover:text-white"
-            aria-label="Refresh backend status"
-          >
-            <RefreshCw className="h-3 w-3" />
-            Check
-          </button>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-obs-muted">
-              <Cpu className="h-3.5 w-3.5 text-obs-cyan" />
-              FastAPI
-            </span>
-            <StatusPill state={apiState} />
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-obs-muted">
-              <Database className="h-3.5 w-3.5 text-obs-cyan" />
-              DB {dbHealth?.dialect ? `(${dbHealth.dialect})` : ''}
-            </span>
-            <StatusPill state={dbState} />
-          </div>
-        </div>
-
-        <div className="border-t border-obs-border/80 pt-2 font-mono text-[10px] text-obs-dim">
-          <div className="truncate">{API_BASE_URL}</div>
-          <div className="tabular mt-0.5">
-            {lastCheckedAt ? `Checked ${lastCheckedAt}` : 'Waiting for check'}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+  useEffect(() => {
+    setDrawerOpen(false)
+  }, [location.pathname])
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen bg-obs-void text-obs-ink">
-        {/* Desktop Navigation Rail */}
-        <aside className="hidden w-64 shrink-0 border-r border-obs-border lg:block">
-          {SidebarContent}
-        </aside>
-
-        {/* Mobile / Tablet Slide-over Navigation */}
-        {drawerOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div
-              className="fixed inset-0 bg-black/75"
-              onClick={() => setDrawerOpen(false)}
-              aria-hidden="true"
-            />
-            <aside className="relative z-10 w-64 border-r border-obs-border bg-obs-base">
-              {SidebarContent}
-            </aside>
-          </div>
-        )}
-
-        {/* Main Workspace */}
-        <div className="flex min-w-0 flex-1 flex-col pb-16 lg:pb-0">
-          {/* Context Header Strip */}
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-obs-border bg-obs-base/95 px-4 py-3 backdrop-blur-sm sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                className="rounded border border-obs-border bg-obs-panel p-2 text-white hover:border-obs-cyan/50 lg:hidden"
-                aria-label="Open navigation menu"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-              <div className="flex items-center gap-2 text-xs">
-                <Activity className="h-3.5 w-3.5 text-obs-cyan" />
-                <span className="font-mono uppercase tracking-wider text-obs-muted">
-                  CyberShield FL
-                </span>
-                <span className="text-obs-dim">/</span>
-                <span className="font-medium text-white">
-                  {resolveRouteTitle(location.pathname)}
-                </span>
+      <div className="min-h-screen overflow-x-clip bg-cs-ivory text-cs-charcoal">
+        {/* Sticky Editorial Top Pill Header */}
+        <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 rounded-full border border-cs-border bg-cs-paper/90 px-4 py-2.5 shadow-soft backdrop-blur-md sm:px-6">
+            {/* Brand Signature */}
+            <NavLink to="/" className="flex items-center gap-3 focus-visible:rounded-full">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cs-forest text-cs-lime shadow-sm">
+                <ShieldCheck className="h-4.5 w-4.5" />
               </div>
-            </div>
+              <div className="leading-tight">
+                <div className="font-display text-sm font-bold tracking-tight text-cs-charcoal sm:text-base">
+                  CyberShield FL
+                </div>
+                <div className="hidden font-mono text-[10px] uppercase tracking-wider text-cs-graphite sm:block">
+                  Edge-IIoT · Flower FedAvg
+                </div>
+              </div>
+            </NavLink>
 
-            <div className="flex items-center gap-2">
-              <span className="hidden font-mono text-[11px] text-obs-muted sm:inline">
-                API:
-              </span>
-              <StatusPill state={apiState} />
-              <span className="hidden font-mono text-[11px] text-obs-muted md:inline">
-                DB{dbHealth?.dialect ? ` (${dbHealth.dialect})` : ''}:
-              </span>
-              <span className="hidden md:inline-flex">
-                <StatusPill state={dbState} />
-              </span>
-            </div>
-          </header>
-
-          <main className="observatory-grid mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <Outlet
-              context={
-                {
-                  apiState,
-                  dbState,
-                  apiHealth,
-                  dbHealth,
-                  lastCheckedAt,
-                  refreshTelemetry,
-                } satisfies ObservatoryOutletContext
-              }
-            />
-          </main>
-
-          {/* Deliberate Mobile Bottom Navigation Bar */}
-          <nav
-            aria-label="Mobile quick navigation"
-            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-obs-border bg-obs-base/95 backdrop-blur-sm lg:hidden"
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon
-              return (
+            {/* Primary Navigation Links */}
+            <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
+              {navItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium ${
-                      isActive ? 'text-obs-cyan' : 'text-obs-muted hover:text-white'
+                    `rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      isActive
+                        ? 'bg-cs-charcoal text-cs-paper'
+                        : 'text-cs-graphite hover:bg-cs-stone hover:text-cs-charcoal'
                     }`
                   }
                 >
-                  <Icon className="h-4 w-4" />
-                  <span className="truncate">{item.label.split(' ')[0]}</span>
+                  {item.label}
                 </NavLink>
-              )
-            })}
-          </nav>
-        </div>
+              ))}
+            </nav>
+
+            {/* Live Health Status & Action CTA */}
+            <div className="flex items-center gap-2.5">
+              <div className="hidden items-center gap-2 xl:flex">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-cs-border bg-cs-ivory px-2.5 py-1 font-mono text-[10px] text-cs-graphite">
+                  <Database className="h-3 w-3 text-cs-forest" />
+                  {dbHealth?.dialect ? dbHealth.dialect : 'Store'}
+                </span>
+                <StatusPill state={apiState} />
+              </div>
+
+              <button
+                type="button"
+                onClick={refreshTelemetry}
+                aria-label="Refresh backend status"
+                className="hidden h-8 w-8 items-center justify-center rounded-full border border-cs-border bg-cs-ivory text-cs-charcoal transition hover:bg-cs-lime sm:inline-flex"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </button>
+
+              <NavLink
+                to="/predict"
+                className="hidden rounded-full bg-cs-lime px-4 py-1.5 text-xs font-semibold text-cs-charcoal transition hover:brightness-95 md:inline-flex"
+              >
+                Score Traffic
+              </NavLink>
+
+              <button
+                type="button"
+                onClick={() => setDrawerOpen((v) => !v)}
+                aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cs-border bg-cs-ivory text-cs-charcoal lg:hidden"
+              >
+                {drawerOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Drawer */}
+          {drawerOpen && (
+            <div className="mx-auto mt-2 max-w-[1380px] rounded-3xl border border-cs-border bg-cs-paper p-4 shadow-editorial lg:hidden">
+              <nav aria-label="Mobile navigation" className="grid gap-1.5">
+                {navItems.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setDrawerOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition-colors ${
+                          isActive
+                            ? 'bg-cs-charcoal text-cs-paper'
+                            : 'text-cs-charcoal hover:bg-cs-stone'
+                        }`
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  )
+                })}
+              </nav>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-cs-border pt-3 text-xs">
+                <div className="flex items-center gap-2">
+                  <Cpu className="h-3.5 w-3.5 text-cs-forest" />
+                  <span className="font-mono text-cs-graphite">API</span>
+                  <StatusPill state={apiState} />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Database className="h-3.5 w-3.5 text-cs-forest" />
+                  <span className="font-mono text-cs-graphite">
+                    DB ({dbHealth?.dialect ?? 'n/a'})
+                  </span>
+                  <StatusPill state={dbState} />
+                </div>
+              </div>
+            </div>
+          )}
+        </header>
+
+        {/* Sub-bar context breadcrumb on interior routes */}
+        {location.pathname !== '/' && (
+          <div className="mx-auto flex max-w-[1380px] items-center justify-between px-4 pt-4 text-[11px] sm:px-6 lg:px-8">
+            <div className="flex items-center gap-2 font-mono text-cs-graphite">
+              <span className="h-1.5 w-1.5 rounded-full bg-cs-forest" />
+              <span className="uppercase tracking-wider">{resolveRouteTitle(location.pathname)}</span>
+            </div>
+            <div className="hidden font-mono text-cs-graphite sm:block">
+              FastAPI endpoint: {API_BASE_URL} · Checked {lastCheckedAt ?? 'just now'}
+            </div>
+          </div>
+        )}
+
+        {/* Main View Outlet */}
+        <main className="mx-auto max-w-[1380px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <Outlet
+            context={{
+              apiState,
+              dbState,
+              apiHealth,
+              dbHealth,
+              lastCheckedAt,
+              refreshTelemetry,
+            }}
+          />
+        </main>
+
+        {/* Architectural Footer */}
+        <footer className="mt-10 border-t border-cs-border bg-cs-stone/50 px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[1380px] flex-col gap-4 text-xs text-cs-graphite sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <span className="font-display font-bold text-cs-charcoal">CyberShield FL</span> ·
+              Privacy-preserving Edge-IIoT intrusion detection (PyTorch MLP 48→256→128→64→1 · Flower
+              FedAvg).
+            </div>
+            <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+              <span>Backend: {apiHealth ? `${apiHealth.service} v${apiHealth.version}` : apiState}</span>
+              <span>DB: {dbHealth?.dialect ?? dbState}</span>
+              <span>No raw edge traffic leaves local partitions</span>
+            </div>
+          </div>
+        </footer>
       </div>
     </MotionConfig>
   )

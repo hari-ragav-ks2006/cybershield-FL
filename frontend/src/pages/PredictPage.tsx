@@ -225,16 +225,18 @@ export function PredictPage() {
         subtitle="Select a trained model checkpoint, adjust the probability threshold, and score a 48-dimensional preprocessed telemetry vector via POST /api/predict."
       />
 
-      <SurfacePanel className="border-obs-cyan/30 bg-obs-cyan/5 p-4">
+      <SurfacePanel className="border-cs-lavender/60 bg-cs-lavender/20 p-5">
         <div className="flex items-start gap-3 text-xs">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-obs-cyan" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-cs-forest" />
           <div className="space-y-1">
-            <div className="font-semibold text-white">Preprocessed 48-Feature Model Input Only</div>
-            <p className="text-obs-muted">
-              Each prediction requires <strong className="text-white">48 finite float32</strong>{' '}
-              features matching the training preprocessing pipeline (32 standardized protocol metrics +
-              16 one-hot flags). Raw CSV files and packet captures are not uploaded or scaled in the
-              browser.
+            <div className="font-display font-bold text-cs-charcoal">
+              Preprocessed 48-Feature Model Input Only
+            </div>
+            <p className="text-cs-graphite">
+              Each prediction requires <strong className="text-cs-charcoal">48 finite float32</strong>{' '}
+              features matching the training preprocessing pipeline (32 standardized protocol
+              metrics + 16 one-hot flags). Raw CSV files and packet captures are not uploaded or
+              scaled in the browser.
             </p>
           </div>
         </div>
@@ -249,12 +251,12 @@ export function PredictPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Structured Analysis Form */}
-          <SurfacePanel className="p-5 lg:col-span-8">
+          <SurfacePanel className="p-6 lg:col-span-8">
             <form onSubmit={handleSubmit} noValidate className="space-y-6">
               {/* Model & Threshold */}
-              <div className="grid gap-4 border-b border-obs-border pb-5 sm:grid-cols-2">
+              <div className="grid gap-4 border-b border-cs-border pb-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="model-select" className="block text-xs font-semibold text-white">
+                  <label htmlFor="model-select" className="block text-xs font-semibold text-cs-charcoal">
                     Trained Model Checkpoint
                   </label>
                   <select
@@ -262,7 +264,7 @@ export function PredictPage() {
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
                     disabled={availableModels.length === 0}
-                    className="mt-1.5 w-full rounded border border-obs-border bg-obs-base px-3 py-2 font-mono text-xs text-white focus:border-obs-cyan focus:outline-none disabled:opacity-50"
+                    className="mt-1.5 w-full rounded-2xl border border-cs-border bg-cs-ivory px-3.5 py-2.5 font-mono text-xs text-cs-charcoal focus:border-cs-forest focus:outline-none disabled:opacity-50"
                   >
                     {availableModels.length === 0 ? (
                       <option value="">No available models in registry</option>
@@ -278,9 +280,11 @@ export function PredictPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="threshold-range" className="block text-xs font-semibold text-white">
+                  <label htmlFor="threshold-range" className="block text-xs font-semibold text-cs-charcoal">
                     Classification Threshold:{' '}
-                    <span className="tabular font-mono text-obs-cyan">{threshold.toFixed(2)}</span>
+                    <span className="tabular font-mono font-bold text-cs-forest">
+                      {threshold.toFixed(2)}
+                    </span>
                   </label>
                   <input
                     id="threshold-range"
@@ -290,7 +294,7 @@ export function PredictPage() {
                     step={0.05}
                     value={threshold}
                     onChange={(e) => setThreshold(Number(e.target.value))}
-                    className="mt-3 w-full accent-obs-cyan"
+                    className="mt-3.5 w-full accent-cs-forest"
                   />
                 </div>
               </div>
@@ -298,22 +302,22 @@ export function PredictPage() {
               {/* Quick Sample Vectors & Bulk JSON/CSV Input */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-white">
+                  <span className="text-xs font-semibold text-cs-charcoal">
                     Quick Sample Vectors &amp; Validation Tests
                   </span>
-                  <div className="flex gap-2 text-xs">
+                  <div className="flex gap-2.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setAllGroups(true)}
-                      className="text-obs-cyan hover:underline"
+                      className="font-medium text-cs-forest hover:underline"
                     >
                       Expand All 48 Fields
                     </button>
-                    <span className="text-obs-dim">|</span>
+                    <span className="text-cs-border">|</span>
                     <button
                       type="button"
                       onClick={() => setAllGroups(false)}
-                      className="text-obs-muted hover:text-white"
+                      className="text-cs-graphite hover:text-cs-charcoal"
                     >
                       Collapse Groups
                     </button>
@@ -324,21 +328,21 @@ export function PredictPage() {
                   <button
                     type="button"
                     onClick={() => applyVectorPreset(ZERO_VECTOR_48)}
-                    className="rounded border border-obs-border bg-obs-base px-3 py-1.5 text-xs font-medium text-white hover:border-obs-cyan/50"
+                    className="rounded-full border border-cs-border bg-cs-ivory px-3.5 py-1.5 text-xs font-medium text-cs-charcoal transition hover:bg-cs-stone"
                   >
                     Zero Vector (48)
                   </button>
                   <button
                     type="button"
                     onClick={() => applyVectorPreset(SAMPLE_HTTP_GET_SCALED_48)}
-                    className="rounded border border-obs-border bg-obs-base px-3 py-1.5 text-xs font-medium text-white hover:border-obs-cyan/50"
+                    className="rounded-full border border-cs-border bg-cs-ivory px-3.5 py-1.5 text-xs font-medium text-cs-charcoal transition hover:bg-cs-lime"
                   >
                     Sample: Scaled HTTP GET
                   </button>
                   <button
                     type="button"
                     onClick={() => applyVectorPreset(SAMPLE_SYN_BURST_SCALED_48)}
-                    className="rounded border border-obs-border bg-obs-base px-3 py-1.5 text-xs font-medium text-white hover:border-obs-cyan/50"
+                    className="rounded-full border border-cs-border bg-cs-ivory px-3.5 py-1.5 text-xs font-medium text-cs-charcoal transition hover:bg-cs-persimmon/30"
                   >
                     Sample: Scaled TCP SYN Burst
                   </button>
@@ -350,21 +354,21 @@ export function PredictPage() {
                       setFieldStrings(copy)
                       setValidationError(null)
                     }}
-                    className="rounded border border-obs-malicious/40 bg-obs-malicious/10 px-3 py-1.5 text-xs font-medium text-obs-malicious hover:bg-obs-malicious/20"
+                    className="rounded-full border border-cs-persimmon/45 bg-cs-persimmon/15 px-3.5 py-1.5 text-xs font-medium text-cs-charcoal transition hover:bg-cs-persimmon/30"
                   >
                     Simulate Missing Field [0]
                   </button>
                 </div>
 
-                <div className="rounded border border-obs-border bg-obs-base p-3">
+                <div className="rounded-2xl border border-cs-border bg-cs-ivory p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label htmlFor="bulk-vector" className="text-xs font-medium text-obs-muted">
+                    <label htmlFor="bulk-vector" className="text-xs font-medium text-cs-graphite">
                       Paste 48-Value JSON Array or Comma-Separated Vector
                     </label>
                     <button
                       type="button"
                       onClick={applyBulkPaste}
-                      className="rounded border border-obs-cyan/50 bg-obs-cyan/10 px-2.5 py-1 text-xs font-semibold text-obs-cyan hover:bg-obs-cyan/20"
+                      className="rounded-full border border-cs-forest/30 bg-cs-lime px-3.5 py-1 text-xs font-semibold text-cs-charcoal transition hover:brightness-95"
                     >
                       Apply to 48 Fields
                     </button>
@@ -375,14 +379,14 @@ export function PredictPage() {
                     value={bulkInput}
                     onChange={(e) => setBulkInput(e.target.value)}
                     placeholder="e.g. [0, 0, -0.2, ...] or 48 comma-separated numbers"
-                    className="mt-2 w-full rounded border border-obs-border bg-obs-void px-3 py-1.5 font-mono text-xs text-white focus:border-obs-cyan focus:outline-none"
+                    className="mt-2.5 w-full rounded-xl border border-cs-border bg-cs-paper px-3.5 py-2 font-mono text-xs text-cs-charcoal focus:border-cs-forest focus:outline-none"
                   />
-                  {bulkError && <p className="mt-1.5 text-xs text-obs-malicious">{bulkError}</p>}
+                  {bulkError && <p className="mt-1.5 text-xs font-medium text-cs-persimmon">{bulkError}</p>}
                 </div>
               </div>
 
               {/* Logical Protocol Groups (48 Structured Fields Total) */}
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {FEATURE_GROUPS.map((group) => {
                   const isOpen = expandedGroups[group.id] ?? false
                   const indices = Array.from(
@@ -392,38 +396,38 @@ export function PredictPage() {
                   return (
                     <div
                       key={group.id}
-                      className="overflow-hidden rounded border border-obs-border bg-obs-base/70"
+                      className="overflow-hidden rounded-2xl border border-cs-border bg-cs-ivory/75"
                     >
                       <button
                         type="button"
                         onClick={() => toggleGroup(group.id)}
                         aria-expanded={isOpen}
-                        className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-obs-elevated/40"
+                        className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-cs-stone/60"
                       >
                         <div>
-                          <div className="font-display text-xs font-bold text-white">
+                          <div className="font-display text-xs font-bold text-cs-charcoal sm:text-sm">
                             {group.title}{' '}
-                            <span className="font-mono font-normal text-obs-cyan">
+                            <span className="font-mono font-normal text-cs-forest">
                               [{String(group.startIndex).padStart(2, '0')}–
                               {String(group.endIndex).padStart(2, '0')}]
                             </span>
                           </div>
-                          <div className="mt-0.5 text-[11px] text-obs-muted">{group.description}</div>
+                          <div className="mt-0.5 text-[11px] text-cs-graphite">{group.description}</div>
                         </div>
                         {isOpen ? (
-                          <ChevronUp className="h-4 w-4 shrink-0 text-obs-muted" />
+                          <ChevronUp className="h-4 w-4 shrink-0 text-cs-graphite" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 shrink-0 text-obs-muted" />
+                          <ChevronDown className="h-4 w-4 shrink-0 text-cs-graphite" />
                         )}
                       </button>
 
                       {isOpen && (
-                        <div className="grid gap-2.5 border-t border-obs-border p-4 sm:grid-cols-2 md:grid-cols-3">
+                        <div className="grid gap-3 border-t border-cs-border bg-cs-paper p-4 sm:grid-cols-2 md:grid-cols-3">
                           {indices.map((idx) => (
                             <div key={idx}>
                               <label
                                 htmlFor={`feature-${idx}`}
-                                className="tabular block truncate font-mono text-[11px] text-obs-muted"
+                                className="tabular block truncate font-mono text-[11px] text-cs-graphite"
                                 title={FEATURE_NAMES[idx]}
                               >
                                 [{String(idx).padStart(2, '0')}] {FEATURE_NAMES[idx]}
@@ -434,7 +438,7 @@ export function PredictPage() {
                                 inputMode="decimal"
                                 value={fieldStrings[idx] ?? ''}
                                 onChange={(e) => handleFieldChange(idx, e.target.value)}
-                                className="tabular mt-1 w-full rounded border border-obs-border bg-obs-void px-2.5 py-1.5 font-mono text-xs text-white focus:border-obs-cyan focus:outline-none"
+                                className="tabular mt-1 w-full rounded-xl border border-cs-border bg-cs-ivory px-3 py-1.5 font-mono text-xs text-cs-charcoal focus:border-cs-forest focus:outline-none"
                               />
                             </div>
                           ))}
@@ -448,18 +452,18 @@ export function PredictPage() {
               {validationError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded border border-obs-malicious/50 bg-obs-malicious/10 px-3 py-2.5 text-xs text-white"
+                  className="flex items-start gap-2 rounded-2xl border border-cs-persimmon/50 bg-cs-persimmon/15 px-4 py-3 text-xs text-cs-charcoal"
                 >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-obs-malicious" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-cs-persimmon" />
                   <span>{validationError}</span>
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-3 border-t border-obs-border pt-4">
+              <div className="flex flex-wrap items-center gap-3 border-t border-cs-border pt-4">
                 <button
                   type="submit"
                   disabled={submitting || availableModels.length === 0}
-                  className="inline-flex items-center gap-2 rounded bg-obs-cyan px-5 py-2.5 text-xs font-bold text-obs-void transition hover:bg-obs-ice disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-full bg-cs-lime px-6 py-3 text-xs font-bold text-cs-charcoal shadow-soft transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Radar className="h-4 w-4" />
                   {submitting ? 'Scoring Vector...' : 'Submit Prediction'}
@@ -471,7 +475,7 @@ export function PredictPage() {
                     setBulkInput('')
                     setResult(null)
                   }}
-                  className="inline-flex items-center gap-1.5 rounded border border-obs-border bg-obs-panel px-4 py-2.5 text-xs font-semibold text-white hover:border-obs-cyan/50"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-cs-border bg-cs-ivory px-4 py-3 text-xs font-semibold text-cs-charcoal transition hover:bg-cs-stone"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset Vector
@@ -481,10 +485,12 @@ export function PredictPage() {
           </SurfacePanel>
 
           {/* Classification Result Panel */}
-          <SurfacePanel className="h-fit p-5 lg:col-span-4">
-            <div className="border-b border-obs-border pb-3">
-              <h2 className="font-display text-sm font-bold text-white">Threat Assessment Output</h2>
-              <p className="font-mono text-[11px] text-obs-muted">
+          <SurfacePanel className="h-fit p-6 lg:col-span-4">
+            <div className="border-b border-cs-border pb-3.5">
+              <h2 className="font-display text-base font-bold text-cs-charcoal">
+                Threat Assessment Output
+              </h2>
+              <p className="font-mono text-[11px] text-cs-graphite">
                 Live inference from POST /api/predict
               </p>
             </div>
@@ -492,28 +498,28 @@ export function PredictPage() {
             {result ? (
               <div className="mt-4 space-y-5">
                 <div
-                  className={`rounded-lg border p-5 ${
+                  className={`rounded-2xl border p-5 ${
                     result.predicted_class === 1
-                      ? 'border-obs-malicious/50 bg-obs-malicious/10'
-                      : 'border-obs-benign/50 bg-obs-benign/10'
+                      ? 'border-cs-persimmon/55 bg-cs-persimmon/20'
+                      : 'border-cs-forest/25 bg-cs-lime/35'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-obs-muted">
+                  <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-cs-charcoal">
                     {result.predicted_class === 1 ? (
-                      <ShieldAlert className="h-4 w-4 text-obs-malicious" />
+                      <ShieldAlert className="h-4 w-4 text-cs-persimmon" />
                     ) : (
-                      <CheckCircle2 className="h-4 w-4 text-obs-benign" />
+                      <CheckCircle2 className="h-4 w-4 text-cs-forest" />
                     )}
                     Classification Verdict
                   </div>
                   <div
                     className={`mt-2 font-display text-3xl font-bold ${
-                      result.predicted_class === 1 ? 'text-obs-malicious' : 'text-obs-benign'
+                      result.predicted_class === 1 ? 'text-cs-charcoal' : 'text-cs-forest'
                     }`}
                   >
                     {result.classification_label}
                   </div>
-                  <div className="tabular mt-1 font-mono text-xs text-white">
+                  <div className="tabular mt-1 font-mono text-xs text-cs-charcoal">
                     Class {result.predicted_class} (
                     {result.predicted_class === 1 ? 'Malicious Intrusion' : 'Benign Flow'})
                   </div>
@@ -522,51 +528,50 @@ export function PredictPage() {
                 {/* Probability Meter */}
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-obs-muted">Malicious Probability</span>
-                    <span className="tabular font-mono text-base font-bold text-white">
+                    <span className="text-cs-graphite">Malicious Probability</span>
+                    <span className="tabular font-mono text-base font-bold text-cs-charcoal">
                       {formatPct(result.malicious_probability)}
                     </span>
                   </div>
-                  <div className="relative h-3 w-full overflow-hidden rounded border border-obs-border bg-obs-base">
+                  <div className="relative h-3.5 w-full overflow-hidden rounded-full border border-cs-border bg-cs-stone">
                     <div
-                      className={`h-full ${
-                        result.predicted_class === 1 ? 'bg-obs-malicious' : 'bg-obs-benign'
-                      }`}
+                      className="h-full rounded-full transition-all"
                       style={{
                         width: `${Math.min(100, Math.max(0, result.malicious_probability * 100))}%`,
+                        backgroundColor: result.predicted_class === 1 ? '#E98262' : '#294B3A',
                       }}
                     />
                   </div>
-                  <div className="tabular flex justify-between font-mono text-[10px] text-obs-dim">
+                  <div className="tabular flex justify-between font-mono text-[10px] text-cs-graphite">
                     <span>0.00</span>
                     <span>Threshold {result.threshold_used.toFixed(2)}</span>
                     <span>1.00</span>
                   </div>
                 </div>
 
-                <dl className="divide-y divide-obs-border border-t border-obs-border font-mono text-xs">
+                <dl className="divide-y divide-cs-border border-t border-cs-border font-mono text-xs">
                   <div className="flex items-center justify-between py-2.5">
-                    <dt className="font-sans text-obs-muted">Selected Model</dt>
-                    <dd className="font-semibold text-white">{result.model_name}</dd>
+                    <dt className="font-sans text-cs-graphite">Selected Model</dt>
+                    <dd className="font-semibold text-cs-charcoal">{result.model_name}</dd>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
-                    <dt className="font-sans text-obs-muted">Regime</dt>
+                    <dt className="font-sans text-cs-graphite">Regime</dt>
                     <dd>
                       <RegimeBadge experimentType={result.model_type} />
                     </dd>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
-                    <dt className="font-sans text-obs-muted">Features Scored</dt>
-                    <dd className="tabular text-white">{result.feature_count}</dd>
+                    <dt className="font-sans text-cs-graphite">Features Scored</dt>
+                    <dd className="tabular text-cs-charcoal">{result.feature_count}</dd>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
-                    <dt className="font-sans text-obs-muted">Status</dt>
-                    <dd className="text-obs-benign">Completed (HTTP 200)</dd>
+                    <dt className="font-sans text-cs-graphite">Status</dt>
+                    <dd className="font-semibold text-cs-forest">Completed (HTTP 200)</dd>
                   </div>
                 </dl>
               </div>
             ) : (
-              <div className="mt-4 rounded border border-dashed border-obs-border bg-obs-base p-6 text-center text-xs text-obs-muted">
+              <div className="mt-4 rounded-2xl border border-dashed border-cs-border bg-cs-ivory p-6 text-center text-xs text-cs-graphite">
                 Submit 48 validated numerical features to classify network traffic. Predictions are
                 never simulated offline.
               </div>
