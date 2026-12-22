@@ -36,20 +36,16 @@ Bundled locally via `@fontsource/*` with zero external CDN dependencies (CSP `fo
 
 ---
 
-## 3. Architectural Astrolabe 3D & Fallback Specification
+## 3. Sculptural Landing Installation vs. Architectural Astrolabe
 
-Implemented in `frontend/src/components/three/ObservatoryCanvas3D.tsx`, `FederatedObservatory.tsx`, and `ObservatoryFallback2D.tsx`:
+Implemented cleanly with strict separation between decorative brand art on `/` and technical topology inside the application routes:
 
-- **Central FedAvg Coordinator (`AstrolabeCoordinatorCore`):** Four counter-rotating precision gimbal rings rendered in Silver (`#CBD0D8`), Aged Brass (`#B89552`), Claret (`#912A42`), and Muted Lavender (`#B8ACD8`) surrounding a faceted octahedron crystal illuminated by a dynamic phase point light.
-- **Five Client Spires (`ClientAstrolabeSpire`):** Positioned pentagonally (`R = 3.6`) around the horizon shader plate, height-scaled dynamically by FedAvg sample share (`w_k = n_k / N`, e.g. `53.3%` on `client_1` vs `7.2%` on `client_3` in Non-IID). Hovering or clicking a spire selects that client in the inspector HUD.
-- **Meridian Conduits (`MeridianConduits`):** `InstancedMesh` rendering 50 transmission packets (10 per client) animated cleanly along each client–coordinator vector across four phases (`01 Local Training`, `02 Update Transmission`, `03 Weighted FedAvg`, `04 Global Broadcast`).
-- **Horizon Meridian Shader (`AstrolabeHorizonShader`):** Custom GLSL shader rendering concentric astrolabe calibration rings, 24-division dial ticks, and phase-modulated pulses.
-- **Camera & Scroll Rig (`InteractiveCameraRig`):** Pointer lerp parallax, scroll elevation interpolation on the `/` hero, OrbitControls (`minDistance 4.8`, `maxDistance 12.0`), and `preserveDrawingBuffer: true`.
-- **Performance & Accessibility Safeguards:**
-  - `React.lazy` dynamic split chunk (`ObservatoryCanvas3D`).
-  - `IntersectionObserver` pauses `frameloop` (`always` -> `demand`) when scrolled off-screen.
-  - WebGL probe disposes its test context immediately via `WEBGL_lose_context`.
-  - Automatic graceful fallback to `ObservatoryFallback2D` SVG blueprint on compact viewports (`< 1024px` hero / `< 768px` observatory), `prefers-reduced-motion: reduce` (verified 0 `<canvas>` mounted), WebGL-disabled browsers, or explicit user `2D Schematic` toggle.
+- **Landing Page Centerpiece (`LandingSculpture3D.tsx` & `LandingSculptureFallback2D.tsx`):**
+  - Purely abstract, decorative kinetic studio sculpture — zero client spires, network links, FedAvg choreography overlays, or federated learning labels.
+  - **Procedural Studio Environment (`Environment` + `Lightformer`):** Offline cube-mapped studio reflections using soft ivory `#F6F3EC`, claret burgundy `#912A42`, amber `#EA9465`, and cool lavender `#B8ACD8` lightformers (zero external CDN HDRI requests).
+  - **Materials & Layered Forms:** Smoked mirror-chrome trefoil (`TorusKnotGeometry(1.02, 0.22, 260, 48, 2, 3)`, `clearcoat=1.0`, subtle `iridescence`), clearcoat iridescent optical burgundy ribbon (`CatmullRomCurve3` spatial harmonic `TubeGeometry`), breathing mirror-silver core sphere (`#E6E9EF`), and dual inclined precision satin-silver/copper hairline orbits (`TorusGeometry`).
+  - **Motion & Tactile Controls:** `THREE.MathUtils.damp` layered pointer parallax, scroll elevation transformation, damped drag orbit (`OrbitControls`), minimal bottom-right `Harmonic` / `Poised` kinetic tempo toggle + `Reset Angle` control, and an abstract curved SVG fallback (`LandingSculptureFallback2D.tsx`) for `< 1024px` viewports and `prefers-reduced-motion: reduce`.
+- **Observatory Topology Canvas (`/overview` & `/clients` — `ObservatoryCanvas3D.tsx`, `ObservatoryFallback2D.tsx`):** Preserved intact for inspecting the 5 client partitions, FedAvg round weights (`R1..R10`), and communication choreography on interior observatory views.
 
 ---
 

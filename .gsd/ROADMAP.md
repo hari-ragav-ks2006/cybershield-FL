@@ -6,7 +6,7 @@ updated: 2026-12-03T09:30:00+05:30
 
 # Roadmap
 
-> **Current Phase:** 7 - Dramatic Multi-Environment Editorial × Astrolabe Frontend Redesign
+> **Current Phase:** 7B - Landing Page Kinetic Sculpture & Interaction Refinement
 > **Status:** complete
 
 ## Must-Haves (from SPEC)
@@ -105,6 +105,16 @@ updated: 2026-12-03T09:30:00+05:30
 
 ---
 
+### Phase 7B: Landing Page Abstract Kinetic Sculpture & Interaction Refinement
+**Status:** ✅ Complete (`phase-7-landing-interaction-refinement`)
+**Objective:** Replace the landing hero's project-topology diagram with an abstract, sculptural liquid-chrome and translucent optical burgundy-glass kinetic installation (`LandingSculpture3D.tsx`, `LandingSculptureFallback2D.tsx`) with procedural HDRI reflections (`Environment` + `Lightformer`), damped pointer parallax, scroll transformation, kinetic tempo controls, and spring micro-interactions (`layoutId` nav & segmented pills) while strictly preserving the palette, fonts, other routes, and 2D/3D observatory visualizations.
+**Depends on:** Phase 7
+
+**Plans:**
+- [x] Plan 7.2: Abstract sculptural landing 3D centerpiece, abstract 2D responsive fallback, tactile Framer Motion pill/hover micro-interactions, full Chromium WebGL QA, and GitHub synchronization on `phase-7-landing-interaction-refinement`
+
+---
+
 ## Progress Summary
 
 | Phase | Status | Plans | Complete |
@@ -116,4 +126,4 @@ updated: 2026-12-03T09:30:00+05:30
 | 4 | ✅ | 1/1 | 2026-12-03 |
 | 5 | ✅ | 5/5 | 2026-12-18 |
 | 6 | ✅ | 1/1 | 2026-12-18 |
-| 7 | ✅ | 1/1 | 2026-12-18 |
+| 7 | ✅ | 2/2 | 2026-12-22 |

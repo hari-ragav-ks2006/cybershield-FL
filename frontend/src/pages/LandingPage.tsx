@@ -10,6 +10,7 @@ import {
   Lock,
   Network,
   Radar,
+  RotateCcw,
   ShieldCheck,
 } from 'lucide-react'
 import {
@@ -42,15 +43,14 @@ import {
 } from '../utils/webgl'
 import type { ObservatoryOutletContext } from '../components/layout/ObservatoryShell'
 import { AnimatedCounter, RegimeBadge, StatusPill } from '../components/common/ObservatoryUI'
-import { ObservatoryFallback2D } from '../components/three/ObservatoryFallback2D'
+import { LandingSculptureFallback2D } from '../components/three/LandingSculptureFallback2D'
+import type { SculptureMotionMode } from '../components/three/LandingSculpture3D'
 import {
-  FEDAVG_FLOW_PHASES,
   buildRoundClientNodes,
   type ClientNodeTelemetry,
-  type FlowPhaseId,
 } from '../components/three/observatoryTypes'
 
-const LazyObservatoryCanvas3D = lazy(() => import('../components/three/ObservatoryCanvas3D'))
+const LazyLandingSculpture3D = lazy(() => import('../components/three/LandingSculpture3D'))
 
 class HeroWebGLErrorBoundary extends Component<
   { fallback: ReactNode; children: ReactNode },
@@ -86,9 +86,8 @@ export function LandingPage() {
   const [models, setModels] = useState<ModelRegistryItem[]>([])
   const [clientsResp, setClientsResp] = useState<ExperimentClientsResponse | null>(null)
   const [liveNodes, setLiveNodes] = useState<ClientNodeTelemetry[]>(DEFAULT_TOPOLOGY_PREVIEW)
-  const [selectedClientId, setSelectedClientId] = useState<string | null>('client_1')
-  const [flowPhase, setFlowPhase] = useState<FlowPhaseId>('upload')
-  const [autoCycle, setAutoCycle] = useState(true)
+  const [motionMode, setMotionMode] = useState<SculptureMotionMode>('harmonic')
+  const [resetSignal, setResetSignal] = useState(0)
   const [scrollProgress, setScrollProgress] = useState(0)
   const [isHeroVisible, setIsHeroVisible] = useState(true)
 
@@ -113,9 +112,7 @@ export function LandingPage() {
             .then((cli) => {
               if (!mounted || cli.clients.length === 0) return
               setClientsResp(cli)
-              const built = buildRoundClientNodes(cli.clients, cli.round_metrics, null)
-              setLiveNodes(built)
-              setSelectedClientId(built[0]?.clientId ?? 'client_1')
+              setLiveNodes(buildRoundClientNodes(cli.clients, cli.round_metrics, null))
             })
             .catch(() => {})
         }
@@ -136,15 +133,6 @@ export function LandingPage() {
   }, [reducedMotion])
 
   useEffect(() => {
-    if (reducedMotion || !isHeroVisible || !autoCycle) return
-    const phases: FlowPhaseId[] = ['local_training', 'upload', 'aggregation', 'broadcast']
-    const timer = window.setInterval(() => {
-      setFlowPhase((prev) => phases[(phases.indexOf(prev) + 1) % phases.length])
-    }, 3400)
-    return () => window.clearInterval(timer)
-  }, [reducedMotion, isHeroVisible, autoCycle])
-
-  useEffect(() => {
     const el = heroStageRef.current
     if (!el || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(
@@ -155,17 +143,9 @@ export function LandingPage() {
     return () => observer.disconnect()
   }, [])
 
-  const selectedNode = liveNodes.find((n) => n.clientId === selectedClientId) ?? liveNodes[0]
   const use2D = !webglAvailable || isCompactViewport || reducedMotion
 
-  const renderFallback = (
-    <ObservatoryFallback2D
-      nodes={liveNodes}
-      selectedClientId={selectedClientId}
-      onSelectClient={setSelectedClientId}
-      flowPhase={flowPhase}
-    />
-  )
+  const renderFallback = <LandingSculptureFallback2D />
 
   const chartData = (comparison?.experiments ?? []).map((exp) => ({
     regime: formatTypeLabel(exp.experiment_type),
@@ -191,48 +171,43 @@ export function LandingPage() {
   return (
     <div className="w-full">
       {/* =====================================================================
-          ENVIRONMENT 1: FULL-BLEED DARK OBSIDIAN 3D ASTROLABE HERO (100vh)
+          ENVIRONMENT 1: FULL-BLEED DARK OBSIDIAN KINETIC SCULPTURE HERO (100vh)
          ===================================================================== */}
       <section
         ref={heroStageRef}
         className="relative flex min-h-[calc(100vh-64px)] w-full flex-col justify-between overflow-hidden bg-ed-obsidian cosmos-grid"
       >
-        {/* Full-Viewport 3D Scientific Astrolabe Canvas (Desktop WebGL only; compact/reduced-motion uses framed 2D blueprint) */}
+        {/* Full-Viewport Abstract Sculptural WebGL Stage (Desktop WebGL; compact/reduced-motion uses clean 2D artwork) */}
         {!use2D && (
           <div className="absolute inset-0 z-0">
             <HeroWebGLErrorBoundary fallback={renderFallback}>
               <Suspense fallback={renderFallback}>
-                <LazyObservatoryCanvas3D
-                  nodes={liveNodes}
-                  selectedClientId={selectedClientId}
-                  onSelectClient={setSelectedClientId}
-                  flowPhase={flowPhase}
-                  isPlaying={true}
+                <LazyLandingSculpture3D
+                  motionMode={motionMode}
+                  scrollProgress={scrollProgress}
                   isVisible={isHeroVisible}
                   reducedMotion={reducedMotion}
-                  cameraResetSignal={0}
-                  variant="hero"
-                  scrollProgress={scrollProgress}
+                  resetSignal={resetSignal}
                 />
               </Suspense>
             </HeroWebGLErrorBoundary>
-            {/* Subtle Directional Contrast Scrim for Crisp Text Readability */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ed-obsidian/90 via-ed-obsidian/45 to-transparent lg:w-[68%]" />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ed-obsidian to-transparent" />
+            {/* Subtle Directional Contrast Scrim for Crisp Editorial Text Readability */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ed-obsidian/92 via-ed-obsidian/50 to-transparent lg:w-[64%]" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-ed-obsidian to-transparent" />
           </div>
         )}
 
-        {/* Hero Asymmetric Foreground Editorial Copy */}
+        {/* Hero Asymmetric Foreground Editorial Copy + Unobstructed Sculpture Framing */}
         <div className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 items-center px-4 py-10 sm:px-6 lg:grid-cols-12 lg:px-10 lg:py-14">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-6 lg:col-span-6"
           >
             <div className="inline-flex items-center gap-2.5 rounded-full border border-ed-claret/60 bg-ed-burgundyDeep/80 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-ed-amber backdrop-blur-md">
               <span className="h-2 w-2 rounded-full bg-ed-orange" />
-              <span>Federated Astrolabe · Edge-IIoTset · 5 Sites</span>
+              <span>CyberShield FL · Edge-IIoTset · Privacy Research</span>
             </div>
 
             <h1 className="font-display text-4xl font-extrabold leading-[0.98] tracking-tight text-ed-alabaster sm:text-6xl xl:text-[68px]">
@@ -248,85 +223,78 @@ export function LandingPage() {
             </h1>
 
             <p className="max-w-lg text-base leading-relaxed text-ed-silver sm:text-lg">
-              Move your pointer or click any orbital client spire. CyberShield FL unifies five
-              independent industrial enclaves into one PyTorch MLP detector via Flower FedAvg—with
-              zero raw packet exchange.
+              CyberShield FL pairs collaborative intrusion detection with localized data
+              sovereignty—training PyTorch neural detectors across independent sites without
+              centralizing raw network traffic.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <Link
                 to="/overview"
-                className="inline-flex items-center gap-2.5 rounded-full bg-ed-burgundy px-7 py-3.5 font-sans text-sm font-bold text-ed-paper shadow-glowBurgundy transition hover:bg-ed-claret"
+                className="group inline-flex items-center gap-2.5 rounded-full bg-ed-burgundy px-7 py-3.5 font-sans text-sm font-bold text-ed-paper shadow-glowBurgundy transition-all duration-300 hover:-translate-y-0.5 hover:bg-ed-claret"
               >
                 <span>Explore the Observatory</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
 
               <a
                 href="#architecture"
-                className="inline-flex items-center gap-2 rounded-full border border-ed-silver/25 bg-ed-graphite/80 px-6 py-3.5 font-sans text-sm font-semibold text-ed-alabaster backdrop-blur-md transition hover:border-ed-amber hover:text-ed-amber"
+                className="group inline-flex items-center gap-2 rounded-full border border-ed-silver/25 bg-ed-graphite/80 px-6 py-3.5 font-sans text-sm font-semibold text-ed-alabaster backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-ed-amber hover:text-ed-amber"
               >
                 <span>Understand the Architecture</span>
-                <ArrowDownRight className="h-4 w-4 text-ed-amber" />
+                <ArrowDownRight className="h-4 w-4 text-ed-amber transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
               </a>
             </div>
           </motion.div>
 
-          {/* Right Live Interactive Astrolabe HUD Inspector (plus clean framed 2D blueprint on compact/reduced-motion) */}
-          <div className="mt-8 flex flex-col items-stretch justify-end gap-5 lg:col-span-6 lg:mt-0 lg:items-end">
+          {/* Right Gallery Area: Framed 2D Sculpture on compact/reduced-motion, or Unobstructed Minimal Control Pill on Desktop */}
+          <div className="mt-8 flex flex-col items-stretch justify-end gap-4 self-end lg:col-span-6 lg:mt-0 lg:items-end">
             {use2D && (
-              <div className="h-[290px] w-full overflow-hidden rounded-2xl border border-ed-darkBorder bg-ed-graphite/70 shadow-editorial sm:h-[340px]">
+              <div className="h-[270px] w-full overflow-hidden rounded-2xl border border-ed-darkBorder bg-ed-graphite/50 shadow-editorial sm:h-[320px]">
                 {renderFallback}
               </div>
             )}
+
             <motion.div
-              initial={{ opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.12 }}
-              className="w-full max-w-sm rounded-2xl border border-ed-darkBorder bg-ed-obsidian/85 p-5 shadow-editorial backdrop-blur-xl"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.16 }}
+              className="inline-flex w-fit flex-wrap items-center gap-2.5 self-end rounded-full border border-ed-darkBorder bg-ed-obsidian/80 px-3.5 py-2 shadow-editorial backdrop-blur-xl"
             >
-              <div className="flex items-center justify-between border-b border-ed-darkBorder pb-3">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ed-silverDim">
-                  ASTROLABE CHOREOGRAPHY
-                </span>
-                <StatusPill state={apiState} dark />
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-1.5">
-                {FEDAVG_FLOW_PHASES.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setAutoCycle(false)
-                      setFlowPhase(p.id)
-                    }}
-                    className={`rounded-xl border px-2.5 py-2 text-left font-mono text-[10px] font-bold transition ${
-                      flowPhase === p.id
-                        ? 'border-ed-orange bg-ed-burgundy text-ed-paper'
-                        : 'border-ed-darkBorder bg-ed-graphite/80 text-ed-silverDim hover:text-ed-alabaster'
-                    }`}
+              <StatusPill state={apiState} dark />
+              {!use2D && (
+                <>
+                  <span className="h-3.5 w-px bg-ed-darkBorder" aria-hidden="true" />
+                  <div
+                    role="group"
+                    aria-label="Kinetic sculpture motion tempo"
+                    className="inline-flex rounded-full border border-ed-darkBorder bg-ed-graphite p-0.5"
                   >
-                    {p.step} {p.title}
+                    {(['harmonic', 'poised'] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={motionMode === mode}
+                        onClick={() => setMotionMode(mode)}
+                        className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                          motionMode === mode
+                            ? 'bg-ed-burgundy text-ed-paper'
+                            : 'text-ed-silverDim hover:text-ed-alabaster'
+                        }`}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setResetSignal((s) => s + 1)}
+                    aria-label="Reset sculpture angle"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ed-darkBorder bg-ed-graphite text-ed-silverDim transition hover:border-ed-amber hover:text-ed-amber"
+                  >
+                    <RotateCcw className="h-3 w-3" />
                   </button>
-                ))}
-              </div>
-
-              {selectedNode && (
-                <div className="mt-4 rounded-xl border border-ed-darkBorder bg-ed-graphite/90 p-3.5 font-mono text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-ed-amber">{selectedNode.clientId}</span>
-                    <span className="text-ed-silver">
-                      {(selectedNode.aggregationWeight * 100).toFixed(1)}% weight
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-ed-silverDim">
-                    <span>{formatInt(selectedNode.trainingSamples)} samples</span>
-                    <span className="text-ed-lavender">
-                      Non-IID {((selectedNode.maliciousCount / Math.max(1, selectedNode.trainingSamples)) * 100).toFixed(1)}% attack
-                    </span>
-                  </div>
-                </div>
+                </>
               )}
             </motion.div>
           </div>
@@ -480,7 +448,13 @@ export function LandingPage() {
 
           {/* Animated Scroll Counters */}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-ed-hairline bg-ed-paper p-6 shadow-plate">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.4, delay: 0 }}
+              className="rounded-2xl border border-ed-hairline bg-ed-paper p-6 shadow-plate transition-transform duration-300 hover:-translate-y-0.5"
+            >
               <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-ed-ash">
                 Centralized Accuracy
               </div>
@@ -488,9 +462,15 @@ export function LandingPage() {
                 <AnimatedCounter value={bestAcc * 100} suffix="%" />
               </div>
               <div className="mt-2 text-xs text-ed-ash">Upper-bound single-host MLP reference</div>
-            </div>
+            </motion.div>
 
-            <div className="rounded-2xl border border-ed-hairline bg-ed-paper p-6 shadow-plate">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.4, delay: 0.06 }}
+              className="rounded-2xl border border-ed-hairline bg-ed-paper p-6 shadow-plate transition-transform duration-300 hover:-translate-y-0.5"
+            >
               <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-ed-ash">
                 Non-IID Accuracy
               </div>
@@ -498,9 +478,15 @@ export function LandingPage() {
                 <AnimatedCounter value={nonIidAcc * 100} suffix="%" />
               </div>
               <div className="mt-2 text-xs text-ed-ash">Within 0.43 pts despite extreme skew</div>
-            </div>
+            </motion.div>
 
-            <div className="rounded-2xl border border-ed-hairline bg-ed-paper p-6 shadow-plate">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.4, delay: 0.12 }}
+              className="rounded-2xl border border-ed-hairline bg-ed-paper p-6 shadow-plate transition-transform duration-300 hover:-translate-y-0.5"
+            >
               <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-ed-ash">
                 Peak ROC-AUC
               </div>
@@ -508,9 +494,15 @@ export function LandingPage() {
                 <AnimatedCounter value={bestRoc * 100} suffix="%" />
               </div>
               <div className="mt-2 text-xs text-ed-ash">High discrimination on 340,231 test flows</div>
-            </div>
+            </motion.div>
 
-            <div className="rounded-2xl border border-ed-hairline bg-ed-paper p-6 shadow-plate">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.4, delay: 0.18 }}
+              className="rounded-2xl border border-ed-hairline bg-ed-paper p-6 shadow-plate transition-transform duration-300 hover:-translate-y-0.5"
+            >
               <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-ed-ash">
                 Model Footprint
               </div>
@@ -518,7 +510,7 @@ export function LandingPage() {
                 <AnimatedCounter value={54657} decimals={0} />
               </div>
               <div className="mt-2 text-xs text-ed-ash">Lightweight parameters across 48 features</div>
-            </div>
+            </motion.div>
           </div>
 
           {/* Live Recharts Benchmark Chart */}
@@ -675,7 +667,7 @@ export function LandingPage() {
                   <Link
                     key={e.id}
                     to={`/experiments/${e.id}`}
-                    className="rounded-2xl border border-ed-darkBorder bg-ed-panelDark p-4 transition hover:border-ed-amber"
+                    className="rounded-2xl border border-ed-darkBorder bg-ed-panelDark p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-ed-amber"
                   >
                     <RegimeBadge experimentType={e.experiment_type} />
                     <div className="mt-2 font-mono text-xs font-bold text-ed-alabaster">

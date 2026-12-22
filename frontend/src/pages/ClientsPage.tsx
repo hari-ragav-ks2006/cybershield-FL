@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { motion } from 'motion/react'
 import {
   Bar,
   BarChart,
@@ -151,13 +152,20 @@ export function ClientsPage() {
                   key={exp.id}
                   type="button"
                   onClick={() => setSelectedId(exp.id)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                  className={`relative rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
                     selectedId === exp.id
-                      ? 'bg-ed-orange text-ed-obsidian'
+                      ? 'text-ed-obsidian'
                       : 'text-ed-rosewash hover:text-ed-paper'
                   }`}
                 >
-                  {formatTypeLabel(exp.experiment_type)}
+                  {selectedId === exp.id && (
+                    <motion.span
+                      layoutId="clients-regime-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 z-0 rounded-full bg-ed-orange"
+                    />
+                  )}
+                  <span className="relative z-10">{formatTypeLabel(exp.experiment_type)}</span>
                 </button>
               ))}
             </div>

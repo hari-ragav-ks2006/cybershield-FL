@@ -120,14 +120,25 @@ export function ObservatoryShell() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold transition-colors ${
+                    `relative rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold transition-colors ${
                       isActive
-                        ? 'bg-ed-burgundy text-ed-paper shadow-sm'
+                        ? 'text-ed-paper'
                         : 'text-ed-silverDim hover:bg-ed-panelDark hover:text-ed-alabaster'
                     }`
                   }
                 >
-                  {item.label}
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <motion.span
+                          layoutId="primary-nav-active-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 z-0 rounded-full bg-ed-burgundy shadow-sm"
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </>
+                  )}
                 </NavLink>
               ))}
             </nav>
