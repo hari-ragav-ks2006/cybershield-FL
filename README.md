@@ -9,6 +9,41 @@
 
 ---
 
+## Run the dashboard
+
+CyberShield FL compares a centralized intrusion detector with two FedAvg experiments across five simulated clients. Scroll through the shield on the landing page, then open the dashboard to inspect training rounds, compare clients and score a sample.
+
+From the repository root, with Node.js and npm installed, run
+
+```powershell
+npm.cmd ci --prefix frontend
+npm.cmd run dev --prefix frontend -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Open the [dashboard](http://127.0.0.1:5173/overview). **Recorded results** uses a snapshot of the completed experiments. **Connected** reads the imported results through FastAPI. Neither mode starts a new training run.
+
+### Connect PostgreSQL and run predictions
+
+1. Set up the Python environment in section 5. Use a dedicated PostgreSQL database and a role that owns it. Follow the [database setup guide](docs/DATABASE_AND_API_GUIDE.md) to configure the local ignored `.env` file. Check the target before initializing it.
+2. From the repository root in a second terminal, initialize the new database once and start the API. The importer reads the existing experiment summaries and registers checkpoint paths.
+
+```powershell
+.\.venv\Scripts\python.exe -m database.scripts.init_db --migrate
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+3. Check [database health](http://127.0.0.1:8000/api/health/database) and [model availability](http://127.0.0.1:8000/api/models). A fresh clone includes the architecture, training code and evaluation reports. The datasets, credentials, database and trained weights stay local. For inference, supply at least one matching, trusted checkpoint at its registered path.
+
+| Run | Local checkpoint path |
+| --- | --- |
+| Centralized | `ml/models/checkpoints/baseline_best.pt` |
+| Federated IID | `ml/experiments/federated/iid/global_best.pt` or `global_final.pt` in the same folder |
+| Federated non-IID | `ml/experiments/federated/non_iid/global_best.pt` or `global_final.pt` in the same folder |
+
+4. In [Predictions](http://127.0.0.1:5173/predict), select an available model, choose **Sample: Scaled HTTP GET** and click **Submit Prediction**. Custom inputs require 48 preprocessed numbers in [feature order](ml/preprocessing/artifacts/feature_names.json). The displayed probability and threshold determine the binary classification. Sample vectors are illustrative.
+
+---
+
 ## 1. Project Overview & Problem Statement
 
 Modern enterprise networks, Industrial Internet of Things (IIoT), and cyber-physical systems are continuously targeted by sophisticated, distributed attacks (e.g., Distributed Denial-of-Service, SQL injection, MITM, ransomware). Traditional Intrusion Detection Systems (IDS) rely on centralized data collection, requiring distributed edge nodes to transmit raw packet captures (PCAP) to a single repository.
@@ -43,9 +78,9 @@ This centralized paradigm creates severe challenges:
 | **Federated Learning**| Flower (`flwr`) | `>= 1.8.0` | Client/server federated orchestration, communication, FedAvg |
 | **Aggregation Strategy**| Federated Averaging | `FedAvg` | Weighted model parameter aggregation |
 | **Data Processing** | NumPy, Pandas, Scikit-learn | Latest stable | Tabular cleaning, feature scaling, evaluation metrics |
-| **Backend API** | FastAPI + Uvicorn | `fastapi >= 0.110.0` | Asynchronous REST service for metrics, status, inference (Future Phase) |
-| **Database & ORM** | PostgreSQL + SQLAlchemy | `SQLAlchemy >= 2.0` | Round metrics and client telemetry persistence (Future Phase) |
-| **Frontend UI** | React + Vite + Tailwind CSS| Node.js / React 18 | Interactive training dashboard and confusion matrix (Future Phase) |
+| **Backend API** | FastAPI + Uvicorn | `fastapi >= 0.110.0` | Asynchronous REST service for metrics, status, inference |
+| **Database & ORM** | PostgreSQL + SQLAlchemy | `SQLAlchemy >= 2.0` | Round metrics and client telemetry persistence |
+| **Frontend UI** | React + Vite + Tailwind CSS| Node.js / React 18 | Interactive training dashboard and confusion matrix |
 | **Dataset** | Edge-IIoTset | 2022 Release | Realistic IoT/IIoT cybersecurity dataset (~2.21M records) |
 
 ---
@@ -55,7 +90,7 @@ This centralized paradigm creates severe challenges:
 ```text
 CyberShield-FL/
 │
-├── backend/                        # FastAPI REST API (Deferred to future phase)
+├── backend/                        # FastAPI REST API
 │   ├── app/
 │   │   ├── api/                    # Route endpoints
 │   │   ├── core/                   # Configuration & security
@@ -66,7 +101,7 @@ CyberShield-FL/
 │   ├── tests/                      # Backend tests
 │   └── requirements.txt            # Backend dependencies
 │
-├── frontend/                       # React + Vite + Tailwind CSS (Deferred to future phase)
+├── frontend/                       # React + Vite + Tailwind CSS
 │
 ├── ml/                             # Machine Learning Core
 │   ├── data/
@@ -119,7 +154,8 @@ CyberShield-FL/
 
 ```powershell
 # 1. Clone repository and navigate to project directory
-cd "d:\Cybershield FL PBL"
+git clone https://github.com/hari-ragav-ks2006/cybershield-FL.git
+Set-Location cybershield-FL
 
 # 2. Create an isolated virtual environment
 python -m venv .venv
@@ -127,14 +163,11 @@ python -m venv .venv
 # 3. Activate the virtual environment
 .\.venv\Scripts\Activate.ps1
 
-# Note: If PowerShell reports script execution policy restrictions, run:
-# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-
 # 4. Upgrade pip and packaging tools
 python -m pip install --upgrade pip setuptools wheel
 
 # 5. Install dependencies
-pip install -r requirements.txt
+python -m pip install -r requirements.txt -r backend/requirements.txt
 ```
 
 ### 5.3 Verify Installation & Hardware
@@ -176,29 +209,16 @@ The script inspects row counts, null values, class distributions (`Attack_label`
 
 ---
 
-## 7. Implementation Roadmap
+## 7. Results on the held-out test set
 
-```text
-[X] Phase 0: Environment Audit, Project Scaffolding & ML Foundation (Current)
-[ ] Phase 1: Dataset Acquisition, Preprocessing & 5-Client Partitioning
-[ ] Phase 2: Centralized Baseline Training & Benchmark Metrics (F1, Accuracy, ROC-AUC)
-[ ] Phase 3: Federated Learning Implementation (Flower + FedAvg across 5 Clients)
-[ ] Phase 4: Backend API Development (FastAPI + PostgreSQL Telemetry)
-[ ] Phase 5: Interactive Web Dashboard (React + Vite + Tailwind CSS)
-```
+All three runs used the same 340,231 test samples and a classification threshold of 0.5. Recall and F1 refer to the malicious class.
 
----
+| Training setup | Accuracy | Recall | F1 | Best epoch or round |
+| --- | ---: | ---: | ---: | ---: |
+| Centralized MLP | 90.52% | 72.90% | 0.8082 | Epoch 7 |
+| FedAvg, IID | 87.87% | 76.46% | 0.7755 | Round 10 |
+| FedAvg, non-IID | 90.09% | 71.05% | 0.7971 | Round 5 |
 
-## 8. Current Implementation Status
+The IID model detected the largest share of malicious samples. The centralized model had the highest overall accuracy. See the [comparison report](ml/experiments/federated_comparison_report.md) for false positives, confusion matrices and per-client weights.
 
-| Component | Status | Details |
-| :--- | :--- | :--- |
-| **Directory Scaffolding** | **Complete** | Full modular directory structure with `.gitignore` and `.env.example` |
-| **Virtual Environment** | **Complete** | Python 3.12 `.venv` created and configured |
-| **ML Architecture** | **Complete** | Configurable PyTorch `MLPClassifier` with checkpointing and logits output |
-| **Trainer & Evaluation** | **Complete** | `CentralizedTrainer` with early stopping and multi-metric evaluation |
-| **Dataset Inspector** | **Complete** | `scripts/inspect_dataset.py` with automated data leakage detection |
-| **Documentation Suite** | **Complete** | `README.md`, `PROJECT_ARCHITECTURE.md`, `DATASET_DOCUMENTATION.md`, `DEVELOPMENT_LOG.md` |
-| **FastAPI Backend** | *Planned (Phase 4)* | Intentionally deferred to follow sequential engineering phases |
-| **Flower Federated Engine** | *Planned (Phase 3)* | Intentionally deferred until baseline dataset is prepared and benchmarked |
-| **React UI Dashboard** | *Planned (Phase 5)* | Intentionally deferred |
+This project simulates five clients on one machine. Clients share model updates during aggregation. These experiments use standard FedAvg without secure aggregation or differential privacy.

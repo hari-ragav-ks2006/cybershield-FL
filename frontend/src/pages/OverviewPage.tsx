@@ -1,431 +1,138 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { motion } from 'motion/react'
-import {
-  ArrowRight,
-  Cpu,
-  Database,
-  Layers,
-  Lock,
-  Network,
-  Radar,
-  RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react'
-import {
-  extractErrorMessage,
-  getExperimentClients,
-  getExperimentRounds,
-  getExperiments,
-  getModels,
-} from '../services/api'
-import type {
-  ExperimentClientsResponse,
-  ExperimentSummary,
-  ModelRegistryItem,
-  RoundMetric,
-} from '../types/api'
-import {
-  formatDuration,
-  formatNum,
-  formatPct,
-  formatTypeLabel,
-  isFederatedType,
-} from '../constants/features'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight, Download, ShieldCheck } from 'lucide-react'
 import type { ObservatoryOutletContext } from '../components/layout/ObservatoryShell'
-import {
-  ErrorNotice,
-  LoadingSkeleton,
-  MetricTile,
-  PageHeroHeader,
-  RegimeBadge,
-  SplitBadge,
-  StatusPill,
-  SurfacePanel,
-} from '../components/common/ObservatoryUI'
-import { FederatedObservatory } from '../components/three/FederatedObservatory'
-import { FEDAVG_FLOW_PHASES } from '../components/three/observatoryTypes'
+import { ClientGlobe } from '../components/three/ClientGlobe'
+import { RoundChart, type ChartMetric } from '../components/common/RoundChart'
+import { ErrorNotice, LoadingSkeleton } from '../components/common/ObservatoryUI'
+import { formatDuration, formatNum, formatPct, formatTypeLabel } from '../constants/features'
+import { useReportQuery, useResearch } from '../services/useResearch'
+import { extractErrorMessage } from '../services/api'
+import type { ExperimentClientsResponse, ExperimentSummary, RoundMetric } from '../types/api'
+
+const indicators = [
+  ['test_accuracy','Accuracy','accuracy'],
+  ['test_precision','Precision','precision'],
+  ['test_recall','Recall','recall'],
+  ['test_f1','F1 score','f1_score'],
+] as const
+
+function Dial({value}:{value:number}) {
+  return <svg className="db-dial" viewBox="0 0 70 60" aria-hidden="true">
+    {Array.from({length:41},(_,i)=><path key={i} transform={'rotate('+(-130+i*6.5)+' 35 35)'}
+      stroke={i/41<value ? 'currentColor' : '#d8d1c5'} strokeWidth={i%5===0?2.3:1.75} d={i%5===0?'M35 2V13':'M35 3V10'}/>)}
+    <circle cx="35" cy="35" r="3" fill="currentColor"/>
+    <path d="M33 35L35 16L37 35Z" fill="currentColor" style={{transformOrigin:'35px 35px', transform:'rotate('+(-130+value*260)+'deg)',transition:'transform .6s ease'}}/>
+  </svg>
+}
+
+function downloadReport(experiments:ExperimentSummary[], recorded:boolean) {
+  const fields=['experiment_type','total_clients','total_rounds','best_round','test_accuracy','test_precision','test_recall','test_f1','test_roc_auc','test_pr_auc','test_loss','training_duration_seconds'] as const
+  const csv=[fields.join(','),...experiments.map(e=>fields.map(k=>String(e[k]??'').replace(/[^a-zA-Z0-9_.-]/g,'')).join(','))].join('\r\n')
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+  link.download='CyberShield-'+(recorded?'recorded':'connected')+'-experiments.csv'
+  link.click()
+  window.setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+
+const typeOf=(e:ExperimentSummary)=>e.experiment_type.replace(/^federated_/,'')
+type History={id:number; clients:ExperimentClientsResponse; rounds:RoundMetric[]}
 
 export function OverviewPage() {
-  const { apiState, dbState, apiHealth, dbHealth, lastCheckedAt, refreshTelemetry } =
-    useOutletContext<ObservatoryOutletContext>()
-
-  const [experiments, setExperiments] = useState<ExperimentSummary[]>([])
-  const [models, setModels] = useState<ModelRegistryItem[]>([])
-  const [obsRegime, setObsRegime] = useState<'iid' | 'non_iid'>('iid')
-  const [clientsMap, setClientsMap] = useState<Record<string, ExperimentClientsResponse>>({})
-  const [roundsMap, setRoundsMap] = useState<Record<string, RoundMetric[]>>({})
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  const loadData = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [expRes, modRes] = await Promise.all([getExperiments({ limit: 50 }), getModels()])
-      setExperiments(expRes.items)
-      setModels(modRes.items)
-
-      const fed = expRes.items.filter((e) => e.total_clients > 1)
-      if (fed.length > 0) {
-        const loaded = await Promise.all(
-          fed.map(async (e) => {
-            const [cli, rnd] = await Promise.all([
-              getExperimentClients(e.id, { limit: 200 }),
-              getExperimentRounds(e.id, { limit: 100 }),
-            ])
-            const key =
-              e.experiment_type === 'non_iid' || e.experiment_type === 'federated_non_iid'
-                ? 'non_iid'
-                : 'iid'
-            return { key, cli, rounds: rnd.items }
-          })
-        )
-        const cMap: Record<string, ExperimentClientsResponse> = {}
-        const rMap: Record<string, RoundMetric[]> = {}
-        for (const item of loaded) {
-          cMap[item.key] = item.cli
-          rMap[item.key] = item.rounds
-        }
-        setClientsMap(cMap)
-        setRoundsMap(rMap)
-      }
-    } catch (err) {
-      setError(extractErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    loadData()
-  }, [loadData])
-
-  const handleRefreshAll = async () => {
-    await Promise.all([refreshTelemetry(), loadData()])
-  }
-
-  const bestF1Exp = experiments.reduce<ExperimentSummary | null>((best, curr) => {
-    if (curr.test_f1 === null) return best
-    if (!best || (best.test_f1 ?? -1) < curr.test_f1) return curr
-    return best
-  }, null)
-
-  const availableModels = models.filter((m) => m.is_available)
-  const activeObsClients = clientsMap[obsRegime]
-  const activeObsRounds = roundsMap[obsRegime] ?? []
-
-  return (
-    <div className="space-y-8">
-      <PageHeroHeader
-        tone="dark"
-        eyebrow="Observatory Command · Live Telemetry"
-        title="System Overview &"
-        serifAccent="Astrolabe Topology"
-        subtitle="Inspect five decentralized Edge-IIoT client partitions, Flower FedAvg round convergence, and real-time FastAPI security health."
-        action={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              to="/predict"
-              className="inline-flex items-center gap-2 rounded-full bg-ed-orange px-5 py-2.5 text-xs font-bold text-ed-obsidian transition hover:bg-ed-amber"
-            >
-              <Radar className="h-4 w-4" />
-              Score 48-Feature Payload
-            </Link>
-            <button
-              type="button"
-              onClick={handleRefreshAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-ed-darkBorder bg-ed-panelDark px-4 py-2.5 text-xs font-semibold text-ed-alabaster transition hover:border-ed-amber"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh Status
-            </button>
-          </div>
-        }
-      />
-
-      {/* Dark Obsidian Status Telemetry Strip */}
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <div className="rounded-2xl border border-ed-darkBorder bg-ed-panelDark p-4 shadow-editorial">
-          <div className="flex items-center justify-between text-xs text-ed-silverDim">
-            <span className="flex items-center gap-1.5 font-mono uppercase">
-              <Cpu className="h-3.5 w-3.5 text-ed-amber" /> FastAPI Service
-            </span>
-            <StatusPill state={apiState} dark />
-          </div>
-          <div className="mt-2 font-mono text-xs text-ed-alabaster">
-            {apiHealth ? `${apiHealth.service} v${apiHealth.version}` : 'Service unreachable'}
-          </div>
+  const source=useResearch()
+  const query=useReportQuery()
+  const {recorded}=useOutletContext<ObservatoryOutletContext>()
+  const [runs,setRuns]=useState<ExperimentSummary[]|null>(null)
+  const [split,changeSplit]=useState('non_iid')
+  const [history,setHistory]=useState<History|null>(null)
+  const [chart,changeChart]=useState<ChartMetric>('accuracy')
+  const [index,select]=useState(0)
+  const [error,fail]=useState('')
+  const [version,retry]=useState(0)
+  const selected=runs?.find(e=>typeOf(e)===split)
+  const baseline=runs?.find(e=>typeOf(e)==='centralized')
+  useEffect(()=>{
+    let active=true
+    fail('')
+    source.getExperiments({limit:50}).then(({items})=>{
+      if(!active) return
+      setRuns(items)
+      const first = items.find(e=>e.total_clients>1)
+      if (first) changeSplit(s=>items.some(e=>typeOf(e)===s)?s:typeOf(first))
+    }).catch(err=>{if(active) fail(extractErrorMessage(err))})
+    return ()=>{active=false}
+  },[source,version])
+  useEffect(()=>{
+    if(!selected) return
+    let active=true
+    fail('')
+    Promise.all([source.getExperimentClients(selected.id,{limit:200}),source.getExperimentRounds(selected.id,{limit:200})])
+      .then(([clients,{items}])=>{
+        if(!active) return
+        const rounds=items.filter(r=>r.round_number>0).sort((a,b)=>a.round_number-b.round_number)
+        select(Math.max(0,rounds.length-1))
+        setHistory({id:selected.id,clients,rounds})
+      }).catch(err=>{if(active) fail(extractErrorMessage(err))})
+    return ()=>{ active=false }
+  },[selected,source,version])
+  const loaded=history && selected?.id===history.id ? history : null
+  return <div className="db-overview">
+    <div className="db-title">
+      <div>
+        <span className="db-kicker">Edge-IIoTset &nbsp; / &nbsp; Federated learning</span>
+        <h1>Model <em>overview</em></h1>
+      </div>
+      <div className="db-toolbar">
+        <div className="db-segment" role="group" aria-label="Client distribution">
+          {['non_iid','iid'].map(key=><button key={key} disabled={!runs?.some(e=>typeOf(e)===key)}
+            aria-pressed={key===split} onClick={()=>changeSplit(key)}>{key==='iid'?'IID':'Non-IID'}</button>)}
         </div>
-
-        <div className="rounded-2xl border border-ed-darkBorder bg-ed-panelDark p-4 shadow-editorial">
-          <div className="flex items-center justify-between text-xs text-ed-silverDim">
-            <span className="flex items-center gap-1.5 font-mono uppercase">
-              <Database className="h-3.5 w-3.5 text-ed-amber" /> Database Store
-            </span>
-            <StatusPill state={dbState} dark />
-          </div>
-          <div className="mt-2 font-mono text-xs text-ed-alabaster">
-            Dialect: {dbHealth?.dialect ?? 'unverified'} (PostgreSQL target)
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-ed-claret/50 bg-ed-burgundyDeep p-4 shadow-glowBurgundy">
-          <div className="flex items-center justify-between text-xs text-ed-rosewash">
-            <span className="flex items-center gap-1.5 font-mono uppercase">
-              <Layers className="h-3.5 w-3.5 text-ed-amber" /> Checkpoints Ready
-            </span>
-            <span className="rounded-full bg-ed-burgundy px-2.5 py-0.5 font-mono text-[11px] font-bold text-ed-paper">
-              {availableModels.length} / {models.length}
-            </span>
-          </div>
-          <div className="mt-2 font-mono text-xs text-ed-alabaster">
-            weights_only=True · MLP 48→256→128→64→1
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-ed-darkBorder bg-ed-panelDark p-4 shadow-editorial">
-          <div className="flex items-center justify-between text-xs text-ed-silverDim">
-            <span className="flex items-center gap-1.5 font-mono uppercase">
-              <Network className="h-3.5 w-3.5 text-ed-lavender" /> Synced Runs
-            </span>
-            <span className="tabular font-mono text-xs font-bold text-ed-amber">
-              {experiments.length} experiments
-            </span>
-          </div>
-          <div className="mt-2 font-mono text-xs text-ed-silverDim">
-            Checked: {lastCheckedAt ?? 'Pending'}
-          </div>
-        </div>
-      </motion.section>
-
-      {error && (
-        <ErrorNotice
-          title="Unable to fetch backend experiment telemetry"
-          message={error}
-          onRetry={loadData}
-        />
-      )}
-
-      {loading ? (
-        <LoadingSkeleton label="Loading Cosmic Astrolabe and historical metrics..." />
-      ) : (
-        <>
-          {activeObsClients && (
-            <FederatedObservatory
-              regime={obsRegime}
-              onRegimeChange={setObsRegime}
-              experimentName={activeObsClients.experiment_name}
-              clients={activeObsClients.clients}
-              roundMetrics={activeObsClients.round_metrics}
-              rounds={activeObsRounds}
-            />
-          )}
-
-          {/* Deep Burgundy Benchmark Leader Strip */}
-          <SurfacePanel tone="burgundy" className="p-6 sm:p-7">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-4">
-              <div className="flex items-center gap-2.5">
-                <h2 className="font-display text-xl font-bold text-ed-paper">
-                  Benchmark Leader:{' '}
-                  <span className="font-serif text-[1.12em] font-normal italic text-ed-amber">
-                    {bestF1Exp ? formatTypeLabel(bestF1Exp.experiment_type) : 'Unavailable'}
-                  </span>
-                </h2>
-                <SplitBadge split="Test Split" dark />
-              </div>
-              <Link
-                to="/experiments"
-                className="inline-flex items-center gap-1 font-mono text-xs font-bold text-ed-amber hover:underline"
-              >
-                Compare All Regimes <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            {bestF1Exp ? (
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-                <MetricTile
-                  surface="burgundy"
-                  label="Test Accuracy"
-                  value={formatPct(bestF1Exp.test_accuracy)}
-                />
-                <MetricTile
-                  surface="burgundy"
-                  label="Precision"
-                  value={formatPct(bestF1Exp.test_precision)}
-                />
-                <MetricTile
-                  surface="burgundy"
-                  label="Recall"
-                  value={formatPct(bestF1Exp.test_recall)}
-                />
-                <MetricTile
-                  surface="burgundy"
-                  label="F1 Score"
-                  value={formatPct(bestF1Exp.test_f1)}
-                  tone="cyan"
-                  sublabel="Best F1 regime"
-                />
-                <MetricTile
-                  surface="burgundy"
-                  label="ROC-AUC"
-                  value={formatPct(bestF1Exp.test_roc_auc)}
-                />
-                <MetricTile
-                  surface="burgundy"
-                  label="PR-AUC"
-                  value={formatPct(bestF1Exp.test_pr_auc)}
-                />
-              </div>
-            ) : (
-              <div className="p-4 text-center text-xs text-ed-rosewash">
-                No historical benchmark records found.
-              </div>
-            )}
-          </SurfacePanel>
-
-          {/* Contrasting Bright Warm Off-White Historical Experiment Runs Ledger */}
-          <SurfacePanel tone="light" className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ed-hairline bg-ed-alabaster px-6 py-4">
-              <div className="flex items-center gap-2.5">
-                <h2 className="font-display text-lg font-bold text-ed-charcoal">
-                  Historical Experiment Ledger ({experiments.length})
-                </h2>
-                <SplitBadge split="Test Split" />
-              </div>
-              <span className="font-mono text-[11px] text-ed-ash">
-                {experiments.filter((e) => isFederatedType(e.experiment_type)).length} federated ·{' '}
-                {experiments.filter((e) => !isFederatedType(e.experiment_type)).length} centralized
-              </span>
-            </div>
-
-            {experiments.length === 0 ? (
-              <div className="p-8 text-center text-xs text-ed-ash">
-                No persisted experiments returned by /api/experiments.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-ed-hairline text-left text-xs">
-                  <thead className="bg-ed-parchment font-mono text-[11px] uppercase tracking-wider text-ed-ash">
-                    <tr>
-                      <th className="px-5 py-3.5">Experiment</th>
-                      <th className="px-3 py-3.5">Regime</th>
-                      <th className="px-3 py-3.5 text-right">Acc</th>
-                      <th className="px-3 py-3.5 text-right">Prec</th>
-                      <th className="px-3 py-3.5 text-right">Rec</th>
-                      <th className="px-3 py-3.5 text-right">F1</th>
-                      <th className="px-3 py-3.5 text-right">ROC-AUC</th>
-                      <th className="px-3 py-3.5 text-right">PR-AUC</th>
-                      <th className="px-3 py-3.5 text-right">Loss</th>
-                      <th className="px-3 py-3.5 text-right">Time</th>
-                      <th className="px-5 py-3.5 text-right">Details</th>
-                    </tr>
-                  </thead>
-                  <tbody className="tabular divide-y divide-ed-hairline font-mono">
-                    {experiments.map((exp) => (
-                      <tr key={exp.id} className="transition-colors hover:bg-ed-rosewash/40">
-                        <td className="px-5 py-3.5 font-bold text-ed-charcoal">
-                          {exp.experiment_name}
-                        </td>
-                        <td className="px-3 py-3.5">
-                          <RegimeBadge experimentType={exp.experiment_type} />
-                        </td>
-                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_accuracy)}</td>
-                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_precision)}</td>
-                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_recall)}</td>
-                        <td className="px-3 py-3.5 text-right font-bold text-ed-burgundy">
-                          {formatPct(exp.test_f1)}
-                        </td>
-                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_roc_auc)}</td>
-                        <td className="px-3 py-3.5 text-right">{formatPct(exp.test_pr_auc)}</td>
-                        <td className="px-3 py-3.5 text-right text-ed-ash">
-                          {formatNum(exp.test_loss)}
-                        </td>
-                        <td className="px-3 py-3.5 text-right text-ed-ash">
-                          {formatDuration(exp.training_duration_seconds)}
-                        </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <Link
-                            to={`/experiments/${exp.id}`}
-                            className="font-sans text-xs font-bold text-ed-burgundy hover:underline"
-                          >
-                            Inspect →
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </SurfacePanel>
-
-          {/* How FedAvg Works & Research Transparency Note */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            <SurfacePanel tone="dark" className="p-6">
-              <div className="flex items-center gap-2 font-display text-base font-bold text-ed-alabaster">
-                <Lock className="h-4 w-4 text-ed-amber" />
-                <span>FedAvg Protocol Phases</span>
-              </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {FEDAVG_FLOW_PHASES.map((phase) => (
-                  <div
-                    key={phase.id}
-                    className="rounded-xl border border-ed-darkBorder bg-ed-obsidian p-4 text-xs"
-                  >
-                    <div className="font-mono font-bold text-ed-amber">
-                      STEP {phase.step} · {phase.title}
-                    </div>
-                    <p className="mt-1.5 leading-relaxed text-ed-silverDim">
-                      {phase.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </SurfacePanel>
-
-            <SurfacePanel tone="dark" className="p-6">
-              <div className="flex items-center gap-2 font-display text-base font-bold text-ed-alabaster">
-                <ShieldAlert className="h-4 w-4 text-ed-orange" />
-                <span>Research &amp; Security Posture Notice</span>
-              </div>
-              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-ed-silverDim">
-                <li className="flex items-start gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  <span>
-                    Experiments evaluated centralized vs five-client IID and Non-IID Flower FedAvg
-                    across 10 communication rounds on preprocessed Edge-IIoTset features.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  <span>
-                    Database store runs with{' '}
-                    <span className="font-mono font-bold text-ed-alabaster">
-                      {dbHealth?.dialect ?? 'unverified'}
-                    </span>{' '}
-                    for local preview; PostgreSQL TLS (`sslmode=require` in production) and
-                    RBAC/rate-limit middleware protect API surfaces.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ed-orange" />
-                  <span>
-                    Raw edge traffic stays partitioned across simulated clients; differential
-                    privacy noise or secure aggregation are not yet enabled in training.
-                  </span>
-                </li>
-              </ul>
-            </SurfacePanel>
-          </div>
-        </>
-      )}
+        <button className="db-download" disabled={!runs?.length} onClick={()=>runs && downloadReport(runs,recorded)}><Download size={16}/> Export CSV</button>
+      </div>
     </div>
-  )
+    {error && <ErrorNotice message={error} onRetry={()=>retry(v=>v+1)}/>}
+    {!runs && !error && <LoadingSkeleton/>}
+    {runs && !selected && <div className="db-panel db-empty">No federated experiments are available. Choose recorded results from the connection menu to explore the published runs.</div>}
+    {selected && <>
+      <section className="db-indicators" aria-label="Test scores compared with the centralized baseline">
+        {indicators.map(([key,label,metric])=>{
+          const value=selected[key], comparison=baseline?.[key]
+          const diff=comparison!=null && value!=null ? (value-comparison)*100 : null
+          return <button key={key} onClick={()=>changeChart(metric)} aria-pressed={chart===metric}
+            title={'Show validation '+label.toLowerCase()+' by round. Differences are in percentage points against centralized training.'}>
+            <span className="db-tilelabel">{label}<span>Test</span></span>
+            <strong>{formatPct(value)}</strong>
+            {value!=null && <Dial value={value}/>}
+            <small>{diff!=null ? <><b data-up={diff>=0}>{diff>=0?<ArrowUpRight size={14}/>:<ArrowDownRight size={14}/>}{Math.abs(diff).toFixed(2)} pp</b> vs centralized</>:'Test split'}</small>
+          </button>
+        })}
+      </section>
+      {loaded?<div className="db-focus">
+        <ClientGlobe data={loaded.clients} split={split} round={loaded.rounds[index]?.round_number ?? selected.total_rounds}/>
+        <RoundChart key={selected.id} rounds={loaded.rounds} metric={chart} changeMetric={changeChart} selected={index} select={select}/>
+      </div>:!error && <LoadingSkeleton/>}
+    </>}
+    {runs && runs.length>0 && <section className="db-ledger db-panel">
+      <div className="db-panelhead"><h2>Experiment results</h2>
+        <Link to="/experiments">Compare runs <ArrowRight size={16}/></Link>
+      </div>
+      <div className="db-scroll">
+        <table>
+          <thead><tr><th>Experiment</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 score</th><th>ROC-AUC</th><th>PR-AUC</th><th>Loss</th><th>Duration</th><th aria-label="Details"/></tr></thead>
+          <tbody>{runs.map(run=><tr key={run.id} data-active={run.id===selected?.id}>
+            <th scope="row"><Link to={'/experiments/'+run.id+query} title={run.experiment_name}>
+              <i data-split={typeOf(run)}/>{formatTypeLabel(run.experiment_type)}{runs.filter(e=>e.experiment_type===run.experiment_type).length>1?' #'+run.id:''}
+            </Link></th>
+            <td>{formatPct(run.test_accuracy)}</td><td>{formatPct(run.test_precision)}</td>
+            <td>{formatPct(run.test_recall)}</td><td>{formatNum(run.test_f1)}</td>
+            <td>{formatNum(run.test_roc_auc)}</td><td>{formatNum(run.test_pr_auc)}</td>
+            <td>{formatNum(run.test_loss)}</td><td>{formatDuration(run.training_duration_seconds)}</td>
+            <td><Link to={'/experiments/'+run.id+query} aria-label={'Open '+run.experiment_name}><ChevronRight size={16}/></Link></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </section>}
+    <p className="db-note"><ShieldCheck size={19}/> Training records stayed on each simulated client. These runs used FedAvg without secure aggregation or differential privacy.</p>
+  </div>
 }

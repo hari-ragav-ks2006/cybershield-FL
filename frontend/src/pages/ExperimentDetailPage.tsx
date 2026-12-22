@@ -1,3 +1,4 @@
+import { useResearch, useReportQuery } from '../services/useResearch'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
@@ -10,13 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import {
-  extractErrorMessage,
-  getExperimentClients,
-  getExperimentDetail,
-  getExperimentRounds,
-  getExperiments,
-} from '../services/api'
+import { extractErrorMessage } from '../services/api'
 import type {
   ExperimentClientsResponse,
   ExperimentDetail,
@@ -83,6 +78,8 @@ function extractConfigMetadata(detail: ExperimentDetail): ExtractedConfig {
 }
 
 export function ExperimentDetailPage() {
+  const { getExperiments, getExperimentDetail, getExperimentRounds, getExperimentClients } = useResearch()
+  const query = useReportQuery()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
@@ -122,7 +119,7 @@ export function ExperimentDetailPage() {
     return () => {
       active = false
     }
-  }, [id])
+  }, [id, getExperiments])
 
   const loadDetail = useCallback(async () => {
     if (!selectedId || Number.isNaN(selectedId)) {
@@ -150,7 +147,7 @@ export function ExperimentDetailPage() {
     } finally {
       setLoading(false)
     }
-  }, [selectedId])
+  }, [selectedId, getExperimentDetail, getExperimentRounds, getExperimentClients])
 
   useEffect(() => {
     loadDetail()
@@ -179,10 +176,10 @@ export function ExperimentDetailPage() {
     <div className="space-y-8">
       <PageHeroHeader
         tone="dark"
-        eyebrow={`02B · Experiment Explorer${detail ? ` · Run #${detail.id}` : ''}`}
-        title={detail ? detail.experiment_name : 'Experiment Details'}
-        serifAccent={detail ? `(${formatTypeLabel(detail.experiment_type)})` : undefined}
-        subtitle="Inspect hyperparameters, Round 0 baseline vs. training progression, isolated test confusion matrix, and Federated Contribution Timeline."
+        eyebrow={`Experiment details${detail ? ` · Run #${detail.id}` : ''}`}
+        title={detail ? formatTypeLabel(detail.experiment_type) : 'Experiment'}
+        serifAccent="results"
+        subtitle="Follow the training history and inspect the selected checkpoint’s results on the held-out test set."
         action={
           experiments.length > 0 ? (
             <select
@@ -191,13 +188,13 @@ export function ExperimentDetailPage() {
               onChange={(e) => {
                 const nextId = Number(e.target.value)
                 setSelectedId(nextId)
-                navigate(`/experiments/${nextId}`)
+                navigate(`/experiments/${nextId}${query}`)
               }}
               className="rounded-full border border-ed-darkBorder bg-ed-panelDark px-4 py-2 font-mono text-xs text-ed-alabaster focus:border-ed-amber focus:outline-none"
             >
               {experiments.map((exp) => (
                 <option key={exp.id} value={exp.id}>
-                  #{exp.id} — {exp.experiment_name} ({formatTypeLabel(exp.experiment_type)})
+                  #{exp.id} — {exp.experiment_name}
                 </option>
               ))}
             </select>

@@ -1,3 +1,4 @@
+import { useResearch } from '../services/useResearch'
 import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import {
@@ -11,12 +12,7 @@ import {
   YAxis,
 } from 'recharts'
 import { Server } from 'lucide-react'
-import {
-  extractErrorMessage,
-  getExperimentClients,
-  getExperimentRounds,
-  getExperiments,
-} from '../services/api'
+import { extractErrorMessage } from '../services/api'
 import type { ExperimentClientsResponse, ExperimentSummary, RoundMetric } from '../types/api'
 import { formatDuration, formatInt, formatNum, formatPct, formatTypeLabel } from '../constants/features'
 import {
@@ -49,6 +45,8 @@ const LIGHT_TOOLTIP = {
 }
 
 export function ClientsPage() {
+  const { getExperiments, getExperimentRounds, getExperimentClients } = useResearch()
+  const [initialSplit] = useState(() => new URLSearchParams(window.location.search).get('split'))
   const [federatedExperiments, setFederatedExperiments] = useState<ExperimentSummary[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [clientsMap, setClientsMap] = useState<Record<number, ExperimentClientsResponse>>({})
@@ -82,14 +80,14 @@ export function ClientsPage() {
         }
         setClientsMap(cMap)
         setRoundsMap(rMap)
-        setSelectedId((prev) => (prev && fed.some((e) => e.id === prev) ? prev : fed[0].id))
+        setSelectedId((prev) => (prev && fed.some((e) => e.id === prev) ? prev : (fed.find(e => e.experiment_type.replace(/^federated_/, "") === initialSplit) ?? fed[0]).id))
       }
     } catch (err) {
       setError(extractErrorMessage(err))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [getExperiments, getExperimentClients, getExperimentRounds, initialSplit])
 
   useEffect(() => {
     loadClients()
@@ -140,10 +138,10 @@ export function ClientsPage() {
     <div className="space-y-8">
       <PageHeroHeader
         tone="burgundy"
-        eyebrow="03 · Federated Client Analysis"
-        title="Five-Organization"
-        serifAccent="Data Heterogeneity"
-        subtitle="Explore how sample volumes, attack imbalances, and sample-count FedAvg weights differ between IID and Non-IID partitions."
+        eyebrow="Federated training"
+        title="Client"
+        serifAccent="network"
+        subtitle="Inspect client contributions, local losses and the mix of traffic at each training site."
         action={
           federatedExperiments.length > 0 ? (
             <div className="inline-flex rounded-full border border-white/25 bg-ed-burgundy p-1">

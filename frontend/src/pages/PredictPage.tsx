@@ -221,10 +221,10 @@ export function PredictPage() {
     <div className="space-y-8">
       <PageHeroHeader
         tone="burgundy"
-        eyebrow="05 · Threat Analysis Workspace"
-        title="Live Intrusion"
-        serifAccent="Detection Inference"
-        subtitle="Select a trained model checkpoint, adjust the probability threshold, and score a 48-dimensional preprocessed telemetry vector via POST /api/predict."
+        eyebrow="Threat analysis"
+        title="Intrusion"
+        serifAccent="prediction"
+        subtitle="Choose a checkpoint, set the decision threshold and classify a network traffic sample."
       />
 
       <SurfacePanel tone="dark" className="border-ed-amber/30 p-5">
@@ -232,20 +232,17 @@ export function PredictPage() {
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-ed-amber" />
           <div className="space-y-1">
             <div className="font-display font-bold text-ed-alabaster">
-              Preprocessed 48-Feature Model Input Only
+              Input format
             </div>
             <p className="text-ed-silverDim">
-              Each prediction requires{' '}
-              <strong className="text-ed-alabaster">48 finite float32</strong> features matching
-              the training preprocessing pipeline (32 standardized protocol metrics + 16 one-hot
-              flags). Requests pass strict rate-limit &amp; 64 KB body size guards.
+              Enter 48 preprocessed values in training order. The model uses 32 standardized measurements and 16 one-hot flags.
             </p>
           </div>
         </div>
       </SurfacePanel>
 
       {apiError && (
-        <ErrorNotice title="Prediction request failed" message={apiError} onRetry={loadModels} />
+        <ErrorNotice title={availableModels.length ? "Prediction unavailable" : "Model service unavailable"} message={availableModels.length ? apiError : 'Connect to the model service to run predictions. You can prepare your inputs here.'} onRetry={loadModels} />
       )}
 
       {loadingModels ? (
@@ -303,7 +300,7 @@ export function PredictPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-ed-alabaster">
-                    Quick Sample Vectors &amp; Validation Tests
+                    Sample inputs
                   </span>
                   <div className="flex gap-2.5 text-xs">
                     <button
@@ -498,14 +495,14 @@ export function PredictPage() {
                   result && result.predicted_class === 1 ? 'text-ed-paper' : 'text-ed-charcoal'
                 }`}
               >
-                Threat Assessment Output
+                Prediction result
               </h2>
               <p
                 className={`font-mono text-[11px] ${
                   result && result.predicted_class === 1 ? 'text-ed-rosewash/80' : 'text-ed-ash'
                 }`}
               >
-                Live inference from POST /api/predict
+                Model output
               </p>
             </div>
 

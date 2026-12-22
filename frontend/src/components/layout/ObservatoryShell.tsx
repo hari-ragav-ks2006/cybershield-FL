@@ -1,50 +1,22 @@
-import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import {
-  Activity,
-  BarChart3,
-  Cpu,
-  Database,
-  Layers,
-  Menu,
-  Network,
-  Radar,
-  RefreshCw,
-  ShieldCheck,
-  X,
-} from 'lucide-react'
-import { API_BASE_URL, getDatabaseHealth, getHealth } from '../../services/api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { MotionConfig, motion } from 'motion/react'
+import { ArrowUpRight, ChevronDown, Menu, RefreshCw, X } from 'lucide-react'
+import { getDatabaseHealth, getHealth } from '../../services/api'
 import type { DatabaseHealthResponse, HealthResponse } from '../../types/api'
-import { StatusPill, type ServiceState } from '../common/ObservatoryUI'
+import type { ServiceState } from '../common/ObservatoryUI'
+import '../../pages/dashboard.css'
 
-const navItems = [
-  { to: '/', label: 'Astrolabe', icon: ShieldCheck, end: true },
-  { to: '/overview', label: 'Observatory', icon: Activity, end: true },
-  { to: '/experiments', label: 'Comparison', icon: BarChart3, end: false },
-  { to: '/clients', label: 'Clients', icon: Network, end: false },
-  { to: '/models', label: 'Registry', icon: Layers, end: false },
-  { to: '/predict', label: 'Predict', icon: Radar, end: false },
-]
+const sections = [['/overview', 'Overview'], ['/experiments', 'Experiments'], ['/clients', 'Clients'], ['/models', 'Models']]
 
 export interface ObservatoryOutletContext {
+  recorded: boolean
   apiState: ServiceState
   dbState: ServiceState
   apiHealth: HealthResponse | null
   dbHealth: DatabaseHealthResponse | null
   lastCheckedAt: string | null
   refreshTelemetry: () => Promise<void>
-}
-
-function resolveRouteTitle(pathname: string): string {
-  if (pathname === '/') return 'Federated Astrolabe'
-  if (pathname === '/overview') return 'Observatory Command'
-  if (pathname === '/experiments') return 'Experiment Comparison'
-  if (pathname.startsWith('/experiments/')) return 'Experiment Details'
-  if (pathname.startsWith('/clients')) return 'Federated Client Analysis'
-  if (pathname.startsWith('/models')) return 'Model Registry'
-  if (pathname.startsWith('/predict')) return 'Intrusion Prediction'
-  return 'Observatory'
 }
 
 export function ObservatoryShell() {
@@ -57,13 +29,25 @@ export function ObservatoryShell() {
   const [dbHealth, setDbHealth] = useState<DatabaseHealthResponse | null>(null)
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null)
 
+
+  const navigate = useNavigate()
+  const [revision, setRevision] = useState(0)
+  const [manualReport, setManualReport] = useState(false)
+  const [updating, setUpdating] = useState(false)
+  const status = useRef<HTMLDetailsElement>(null)
+  const isDetail = location.pathname.startsWith('/experiments/')
+  const canReplay = !['/models', '/predict'].includes(location.pathname)
+  const connected = apiState === 'Connected' && dbState === 'Connected'
+  const recorded = canReplay && (isDetail
+    ? new URLSearchParams(location.search).get('source') === 'report'
+    : manualReport || !connected)
+
   const refreshTelemetry = useCallback(async () => {
     setApiState((prev) => (prev === 'Connected' ? 'Connected' : 'Checking'))
     try {
       const h = await getHealth()
       setApiHealth(h)
       setApiState(h.status === 'ok' ? 'Connected' : 'Unavailable')
-      setLastCheckedAt(new Date().toLocaleTimeString())
       try {
         const db = await getDatabaseHealth()
         setDbHealth(db)
@@ -77,212 +61,92 @@ export function ObservatoryShell() {
       setDbHealth(null)
       setApiState('Disconnected')
       setDbState('Unavailable')
+    } finally {
+      setLastCheckedAt(new Date().toLocaleTimeString())
     }
   }, [])
 
   useEffect(() => {
+    if (isLanding) return
     refreshTelemetry()
     const timer = window.setInterval(refreshTelemetry, 30000)
     return () => window.clearInterval(timer)
-  }, [refreshTelemetry])
+  }, [refreshTelemetry, isLanding])
 
   useEffect(() => {
     setDrawerOpen(false)
+    if (status.current) status.current.open = false
+    if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' })
   }, [location.pathname])
 
-  return (
-    <MotionConfig reducedMotion="user">
-      <div className="min-h-screen overflow-x-clip bg-ed-obsidian text-ed-alabaster">
-        {/* Obsidian & Burgundy Masthead Bar */}
-        <header className="sticky top-0 z-50 border-b border-ed-darkBorder bg-ed-obsidian/90 backdrop-blur-lg">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10">
-            <NavLink to="/" className="flex items-center gap-3 focus-visible:rounded-lg">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-ed-claret/60 bg-ed-burgundy text-ed-paper shadow-glowBurgundy">
-                <ShieldCheck className="h-4.5 w-4.5" />
+
+  useEffect(() => {
+    function outside(e: PointerEvent) {
+      if (status.current && !status.current.contains(e.target as Node)) status.current.open = false
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [])
+  async function reconnect() {
+    setUpdating(true)
+    await refreshTelemetry()
+    setManualReport(false)
+    setRevision(n => n+1)
+    setUpdating(false)
+  }
+  if (isLanding) return <MotionConfig reducedMotion="user"><Outlet /></MotionConfig>
+  return <MotionConfig reducedMotion="user">
+    <div className="db-root">
+      <header className="db-head" onKeyDown={e => {
+        if (e.key === 'Escape') {
+          setDrawerOpen(false)
+          if (status.current) status.current.open = false
+        }
+      }}>
+        <div className="db-width db-nav">
+          <Link to="/" className="db-logo" aria-label="CyberShield FL home">
+            <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true" fill="currentColor">
+      <path d="M18 1 35 7v8q0 15-17 24Q1 30 1 15V7Zm0 4L5 9.6V15q0 12.2 13 19.6Q31 27.2 31 15V9.6Z" fillRule="evenodd"/>
+      <path d="M18 8 28 11.5v4q0 9.5-10 16-10-6.5-10-16v-4Zm0 4-6.4 2.3q0 8 6.4 12.6Z" fillRule="evenodd"/>
+    </svg>
+            <span>CyberShield <i>FL</i></span>
+          </Link>
+          <nav id="dashboard-navigation" aria-label="Dashboard" data-open={drawerOpen}>
+            {sections.map(([path,label]) => <NavLink to={path} key={path} onClick={() => setDrawerOpen(false)}>
+              {({isActive}) => <>{label}{isActive && <motion.i layoutId="dashboard-tab" />}</>}
+            </NavLink>)}
+            <Link className="db-mobile-predict" to="/predict">Prediction <ArrowUpRight size={16}/></Link>
+          </nav>
+          <div className="db-utilities">
+            <details ref={status} className="db-status" onToggle={e => {if (e.currentTarget.open) setDrawerOpen(false)}}>
+              <summary><i data-live={!recorded && connected}/>{recorded ? 'Recorded results' : connected ? 'Connected' : apiState === 'Checking' ? 'Connecting' : 'Offline'} <ChevronDown size={13}/></summary>
+              <div className="db-popover">
+                <strong>{recorded ? 'Experiment report' : 'Service status'}</strong>
+                {recorded && <p>Showing the recorded Edge-IIoTset runs from 3 December 2026.</p>}
+                <dl>
+                  <div><dt>API</dt><dd>{apiState}</dd></div>
+                  <div><dt>Database</dt><dd>{dbHealth?.dialect ?? dbState}</dd></div>
+                  <div><dt>Last check</dt><dd>{lastCheckedAt ?? 'Pending'}</dd></div>
+                </dl>
+                <button disabled={updating} onClick={reconnect}><RefreshCw size={14} className={updating ? 'animate-spin' : ''}/> {updating ? 'Checking…' : 'Refresh connection'}</button>
+                {canReplay && connected && <button onClick={() => {
+                  setManualReport(!recorded)
+                  if (isDetail) navigate('/experiments')
+                  if (status.current) status.current.open = false
+                }}>{recorded ? 'Use connected experiments' : 'View recorded results'}</button>}
+                {isDetail && !connected && !recorded && <Link to="/experiments">View recorded experiments</Link>}
               </div>
-              <div className="leading-tight">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="font-display text-sm font-bold tracking-tight text-ed-alabaster sm:text-base">
-                    CyberShield
-                  </span>
-                  <span className="font-serif text-lg italic text-ed-amber">FL</span>
-                </div>
-                <div className="hidden font-mono text-[9px] uppercase tracking-[0.18em] text-ed-silverDim sm:block">
-                  Astrolabe Research Platform
-                </div>
-              </div>
-            </NavLink>
-
-            <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `relative rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold transition-colors ${
-                      isActive
-                        ? 'text-ed-paper'
-                        : 'text-ed-silverDim hover:bg-ed-panelDark hover:text-ed-alabaster'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && (
-                        <motion.span
-                          layoutId="primary-nav-active-pill"
-                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 z-0 rounded-full bg-ed-burgundy shadow-sm"
-                        />
-                      )}
-                      <span className="relative z-10">{item.label}</span>
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </nav>
-
-            <div className="flex items-center gap-2.5">
-              <div className="hidden items-center gap-2 xl:flex">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-ed-darkBorder bg-ed-graphite px-2.5 py-1 font-mono text-[10px] text-ed-silver">
-                  <Database className="h-3 w-3 text-ed-amber" />
-                  {dbHealth?.dialect ?? 'Store'}
-                </span>
-                <StatusPill state={apiState} dark />
-              </div>
-
-              <button
-                type="button"
-                onClick={refreshTelemetry}
-                aria-label="Refresh backend status"
-                className="hidden h-8 w-8 items-center justify-center rounded-full border border-ed-darkBorder bg-ed-graphite text-ed-silver transition hover:border-ed-amber hover:text-ed-amber sm:inline-flex"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-              </button>
-
-              <NavLink
-                to="/predict"
-                className="hidden rounded-full bg-ed-orange px-4 py-1.5 font-sans text-xs font-bold text-ed-obsidian transition hover:bg-ed-amber md:inline-flex"
-              >
-                Score Payload
-              </NavLink>
-
-              <button
-                type="button"
-                onClick={() => setDrawerOpen((v) => !v)}
-                aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ed-darkBorder bg-ed-graphite text-ed-alabaster lg:hidden"
-              >
-                {drawerOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-              </button>
-            </div>
+            </details>
+            <NavLink className="db-action" to="/predict">Try prediction <ArrowUpRight size={16}/></NavLink>
+            <button className="db-menu" aria-expanded={drawerOpen} aria-label="Toggle navigation" aria-controls="dashboard-navigation" onClick={() => setDrawerOpen(!drawerOpen)}>{drawerOpen ? <X/> : <Menu/>}</button>
           </div>
-
-          {drawerOpen && (
-            <div className="border-t border-ed-darkBorder bg-ed-graphite px-4 py-4 shadow-editorial lg:hidden">
-              <nav aria-label="Mobile navigation" className="grid gap-1.5">
-                {navItems.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.end}
-                      onClick={() => setDrawerOpen(false)}
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
-                          isActive
-                            ? 'bg-ed-burgundy text-ed-paper'
-                            : 'text-ed-silver hover:bg-ed-panelDark hover:text-ed-alabaster'
-                        }`
-                      }
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  )
-                })}
-              </nav>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ed-darkBorder pt-3 text-xs">
-                <div className="flex items-center gap-2">
-                  <Cpu className="h-3.5 w-3.5 text-ed-amber" />
-                  <span className="font-mono text-ed-silverDim">API</span>
-                  <StatusPill state={apiState} dark />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Database className="h-3.5 w-3.5 text-ed-amber" />
-                  <span className="font-mono text-ed-silverDim">
-                    DB ({dbHealth?.dialect ?? 'n/a'})
-                  </span>
-                  <StatusPill state={dbState} dark />
-                </div>
-              </div>
-            </div>
-          )}
-        </header>
-
-        {/* Sub-bar context breadcrumb on interior routes */}
-        {!isLanding && (
-          <div className="border-b border-ed-darkBorder/60 bg-ed-graphite/60">
-            <div className="mx-auto flex max-w-[1400px] items-center justify-between px-4 py-2.5 text-[11px] sm:px-6 lg:px-10">
-              <div className="flex items-center gap-2 font-mono text-ed-silver">
-                <span className="h-1.5 w-1.5 rounded-full bg-ed-orange" />
-                <span className="uppercase tracking-widest">
-                  {resolveRouteTitle(location.pathname)}
-                </span>
-              </div>
-              <div className="hidden font-mono text-ed-silverDim sm:block">
-                API: {API_BASE_URL} · Synced {lastCheckedAt ?? 'just now'}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Active Route Surface */}
-        <AnimatePresence mode="wait">
-          <motion.main
-            key={location.pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            className={
-              isLanding
-                ? 'w-full'
-                : 'mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10'
-            }
-          >
-            <Outlet
-              context={{
-                apiState,
-                dbState,
-                apiHealth,
-                dbHealth,
-                lastCheckedAt,
-                refreshTelemetry,
-              }}
-            />
-          </motion.main>
-        </AnimatePresence>
-
-        {/* Contrasting Deep Charcoal Technical Footer */}
-        <footer className="border-t border-ed-darkBorder bg-ed-obsidian px-4 py-10 sm:px-6 lg:px-10">
-          <div className="mx-auto flex max-w-[1400px] flex-col gap-4 text-xs text-ed-silverDim sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <span className="font-display font-bold text-ed-alabaster">CyberShield</span>{' '}
-              <span className="font-serif italic text-ed-amber">FL</span> · Privacy-preserving
-              Edge-IIoT intrusion detection (PyTorch MLP 48→256→128→64→1 · Flower FedAvg).
-            </div>
-            <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
-              <span>Backend: {apiHealth ? `${apiHealth.service} v${apiHealth.version}` : apiState}</span>
-              <span>DB: {dbHealth?.dialect ?? dbState}</span>
-              <span>Raw telemetry isolated per edge client</span>
-            </div>
-          </div>
-        </footer>
-      </div>
-    </MotionConfig>
-  )
+        </div>
+      </header>
+      <main className="db-width db-page">
+        <Outlet key={location.pathname + String(recorded) + (canReplay ? revision : 0)}
+          context={{ apiState, dbState, apiHealth, dbHealth, lastCheckedAt, refreshTelemetry, recorded }} />
+      </main>
+      <footer className="db-width db-footer"><Link to="/">CyberShield FL</Link><span>Edge-IIoTset · Federated intrusion detection</span></footer>
+    </div>
+  </MotionConfig>
 }

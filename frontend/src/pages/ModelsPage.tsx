@@ -1,3 +1,4 @@
+import { reportRuns } from '../services/reportData'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Award, Layers, Radar, X } from 'lucide-react'
@@ -13,6 +14,35 @@ import {
   StatusPill,
   SurfacePanel,
 } from '../components/common/ObservatoryUI'
+
+function RecordedModels({retry}: {retry:()=>void}) {
+  const columns=[48,256,128,64,1]
+  const schematic=[6,10,8,6,1].map((count,i)=>Array.from({length:count},(_,j)=>({
+    x:24+i*90, y:105+(j-(count-1)/2)*19,
+  })))
+  return <>
+    <section className="db-panel db-archive">
+      <div>
+        <h2>Checkpoint service offline</h2>
+        <p>Reconnect to inspect available checkpoints or run predictions. The recorded experiments below used the same 48-input neural network with 54,657 parameters.</p>
+        <button onClick={retry}>Retry connection</button>
+      </div>
+      <svg role="img" aria-label="Network layers with 48 inputs, 256, 128 and 64 hidden units and one output" viewBox="0 0 408 232">
+        {schematic.map((nodes,i)=><g key={i}>
+          {nodes.flatMap((point,j)=>schematic[i+1]?.map((next,k)=><line key={j+'-'+k} x1={point.x} y1={point.y} x2={next.x} y2={next.y} stroke="#b89552" strokeOpacity=".4" strokeWidth=".85"/>))}
+          {nodes.map((point,j)=><circle key={j} cx={point.x} cy={point.y} r={i===4?9:5} fill={i===4?'#ea9465':'#4b1120'} stroke="#f6f3ec"/>)}
+          <text x={nodes[0].x} y="222" textAnchor="middle">{columns[i]}</text>
+        </g>)}
+      </svg>
+    </section>
+    <section className="db-panel db-ledger">
+      <div className="db-panelhead"><h2>Recorded training runs</h2></div>
+      {reportRuns.map((run,i)=><Link key={run.type} to={'/experiments/'+(i+1)+'?source=report'}>
+        {run.name}<span>Best {i===0?'epoch':'round'} {run.best} ↗</span>
+      </Link>)}
+    </section>
+  </>
+}
 
 export function ModelsPage() {
   const [models, setModels] = useState<ModelRegistryItem[]>([])
@@ -34,7 +64,7 @@ export function ModelsPage() {
       }
       setExpMap(map)
     } catch (err) {
-      setError(extractErrorMessage(err))
+      setError(err instanceof Error && !("response" in err && err.response) ? "Connect to the model service to see registered checkpoints." : extractErrorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -60,17 +90,17 @@ export function ModelsPage() {
     <div className="space-y-8">
       <PageHeroHeader
         tone="dark"
-        eyebrow="04 · Model Registry"
-        title="Trained Intrusion"
-        serifAccent="Checkpoints"
-        subtitle="Inspect registered Centralized and Federated PyTorch MLP checkpoints loaded via weights_only=True containment. Internal server paths are never exposed."
+        eyebrow="Model registry"
+        title="Model"
+        serifAccent="checkpoints"
+        subtitle="Review the best and final checkpoints for each run, then choose an available model for prediction."
       />
 
-      {error && <ErrorNotice message={error} onRetry={loadRegistry} />}
+      {error && models.length > 0 && <ErrorNotice message={error} onRetry={loadRegistry} />}
 
       {loading ? (
         <LoadingSkeleton />
-      ) : models.length === 0 ? (
+      ) : error && !models.length ? <RecordedModels retry={loadRegistry}/> : models.length === 0 ? (
         <SurfacePanel tone="dark" className="p-8 text-center text-xs text-ed-silverDim">
           No trained models registered in the database.
         </SurfacePanel>

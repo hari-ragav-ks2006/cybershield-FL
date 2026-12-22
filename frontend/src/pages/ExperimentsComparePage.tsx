@@ -1,3 +1,4 @@
+import { useResearch, useReportQuery } from '../services/useResearch'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -11,7 +12,7 @@ import {
   YAxis,
 } from 'recharts'
 import { ArrowRight, Scale } from 'lucide-react'
-import { extractErrorMessage, getExperimentComparison } from '../services/api'
+import { extractErrorMessage } from '../services/api'
 import type { ComparisonRow, ExperimentCompareResponse } from '../types/api'
 import { formatDuration, formatInt, formatNum, formatPct, formatTypeLabel } from '../constants/features'
 import {
@@ -48,6 +49,7 @@ const LIGHT_TOOLTIP = {
 }
 
 function ConfusionMatrixPanel({ row }: { row: ComparisonRow }) {
+  const query = useReportQuery()
   const cm = row.confusion_matrix
   return (
     <SurfacePanel tone="burgundy" className="p-5">
@@ -101,7 +103,7 @@ function ConfusionMatrixPanel({ row }: { row: ComparisonRow }) {
           Test Loss: <strong className="text-ed-paper">{formatNum(row.test_loss)}</strong>
         </span>
         <Link
-          to={`/experiments/${row.experiment_id}`}
+          to={`/experiments/${row.experiment_id}${query}`}
           className="inline-flex items-center gap-1 font-bold text-ed-amber hover:underline"
         >
           Round Details <ArrowRight className="h-3.5 w-3.5" />
@@ -112,6 +114,8 @@ function ConfusionMatrixPanel({ row }: { row: ComparisonRow }) {
 }
 
 export function ExperimentsComparePage() {
+  const { getExperimentComparison } = useResearch()
+  const query = useReportQuery()
   const [data, setData] = useState<ExperimentCompareResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -128,7 +132,7 @@ export function ExperimentsComparePage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [getExperimentComparison])
 
   useEffect(() => {
     loadComparison()
@@ -151,10 +155,10 @@ export function ExperimentsComparePage() {
     <div className="space-y-8">
       <PageHeroHeader
         tone="burgundy"
-        eyebrow="02 · Experiment Comparison"
+        eyebrow="Edge-IIoTset · Test results"
         title="Centralized vs."
-        serifAccent="Federated Performance"
-        subtitle="Controlled evaluation on the isolated Edge-IIoTset test split comparing Centralized baseline, Federated IID, and Federated Non-IID."
+        serifAccent="federated learning"
+        subtitle="Compare detection quality, false alarms and missed attacks across all three training methods."
         action={
           <button
             type="button"
@@ -211,7 +215,7 @@ export function ExperimentsComparePage() {
                     <tr key={row.experiment_id} className="transition-colors hover:bg-ed-rosewash/40">
                       <td className="px-5 py-3.5 font-sans">
                         <Link
-                          to={`/experiments/${row.experiment_id}`}
+                          to={`/experiments/${row.experiment_id}${query}`}
                           className="font-bold text-ed-charcoal hover:text-ed-burgundy hover:underline"
                         >
                           {row.experiment_name}

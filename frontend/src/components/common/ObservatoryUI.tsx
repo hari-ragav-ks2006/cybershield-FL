@@ -140,7 +140,7 @@ export function PageHeroHeader({
 
   return (
     <header
-      className={`flex flex-col gap-5 rounded-3xl border px-6 py-7 shadow-editorial sm:px-8 sm:py-8 md:flex-row md:items-end md:justify-between ${wrapperClass}`}
+      className={`db-subhead flex flex-col gap-5 rounded-3xl border px-6 py-7 shadow-editorial sm:px-8 sm:py-8 md:flex-row md:items-end md:justify-between ${wrapperClass}`}
     >
       <div className="space-y-2.5">
         <div
@@ -316,7 +316,7 @@ export function MetricTile({
   )
 }
 
-export function LoadingSkeleton({ label = 'Loading telemetry from FastAPI...' }: { label?: string }) {
+export function LoadingSkeleton({ label = 'Loading results…' }: { label?: string }) {
   return (
     <div className="space-y-4 rounded-2xl border border-ed-darkBorder bg-ed-graphite p-6 text-ed-alabaster">
       <div className="flex items-center gap-3 text-xs font-medium text-ed-silver">
@@ -336,7 +336,7 @@ export function LoadingSkeleton({ label = 'Loading telemetry from FastAPI...' }:
 }
 
 export function ErrorNotice({
-  title = 'Backend Request Failed',
+  title = 'Unable to load data',
   message,
   onRetry,
 }: {
