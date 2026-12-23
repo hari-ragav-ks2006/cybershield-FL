@@ -20,7 +20,8 @@ router = APIRouter(
 
 def _to_public_model(record: ModelRegistry) -> ModelRegistryResponse:
     try:
-        ckpt_available = inference_service.resolve_checkpoint_path(record.checkpoint_path).is_file()
+        inference_service.verified_snapshot(record)
+        ckpt_available = True
     except CheckpointUnavailableError:
         ckpt_available = False
 
@@ -33,6 +34,7 @@ def _to_public_model(record: ModelRegistry) -> ModelRegistryResponse:
         architecture=record.architecture,
         is_best=record.is_best,
         is_available=ckpt_available,
+        integrity_verified=ckpt_available,
         created_at=record.created_at,
     )
 

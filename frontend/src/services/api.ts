@@ -13,9 +13,12 @@ import type {
   RoundListResponse,
 } from '../types/api'
 
+// Hosted demos must never query a visitor's local API by default.
+const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
 export const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
-  'http://127.0.0.1:8000'
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '') ||
+  (local ? 'http://127.0.0.1:8000' : '')
+export const reportOnly = !API_BASE_URL
 
 const http = axios.create({
   baseURL: API_BASE_URL,
@@ -24,6 +27,12 @@ const http = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+if (reportOnly) {
+  http.interceptors.request.use(() => {
+    throw new Error('This preview only includes recorded experiments.')
+  })
+}
 
 export function extractErrorMessage(err: unknown): string {
   if (err instanceof AxiosError) {

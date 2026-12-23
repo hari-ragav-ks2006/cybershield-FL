@@ -71,6 +71,17 @@ class SecurityAlert:
     message: str
 
 
+def _recent_window(windows: dict[str, deque[float]], client_ip: str) -> deque[float]:
+    # Bound both the number of tracked addresses and the events per address.
+    window = windows.pop(client_ip, None)
+    if window is None:
+        if len(windows) >= 4096:
+            del windows[next(iter(windows))]
+        window = deque(maxlen=101)
+    windows[client_ip] = window
+    return window
+
+
 class SecurityAuditStore:
     """Thread-safe bounded ring buffer for security telemetry and anomaly alerts."""
 
@@ -129,7 +140,7 @@ class SecurityAuditStore:
     ) -> None:
         cutoff = now_ts - 60.0
         if event_type == "AUTH_FAILED":
-            dq = self._auth_failures_by_ip.setdefault(client_ip, deque())
+            dq = _recent_window(self._auth_failures_by_ip, client_ip)
             dq.append(now_ts)
             while dq and dq[0] < cutoff:
                 dq.popleft()
@@ -146,7 +157,7 @@ class SecurityAuditStore:
                 security_logger.error("CRITICAL_ALERT %s", json.dumps(asdict(alert)))
 
         elif event_type == "RATE_LIMIT_EXCEEDED":
-            dq = self._rate_hits_by_ip.setdefault(client_ip, deque())
+            dq = _recent_window(self._rate_hits_by_ip, client_ip)
             dq.append(now_ts)
             while dq and dq[0] < cutoff:
                 dq.popleft()

@@ -1,6 +1,16 @@
 # CyberShield FL — Security Architecture, Threat Model & Remediation Report
 
-> **Important Scope Notice:** This document reflects the actual security controls implemented and verified in the repository. No internet-facing deployment has occurred, no differential privacy / secure aggregation is active in Flower training, and PostgreSQL TLS runtime behavior remains unverified until a local/managed PostgreSQL server is connected. Zero security system is 100% immune; residual risks are explicitly listed below.
+## Release safeguards
+
+The API verifies a bounded snapshot of each checkpoint against a separate SHA-256 manifest. It loads the same bytes with PyTorch's restricted weights loader. Every prediction verifies the file even when the model is cached. The registry exposes the result as `integrity_verified`. The dashboard omits unverified files from the prediction selector. The hashes describe the original local files and require independent review when weights change.
+
+In production the service requires authentication, distinct role credentials, rate limiting, HTTPS requests and exact HTTPS browser origins. It disables interactive docs and rejects database settings that allow plaintext PostgreSQL. Set `POSTGRES_SSLMODE=verify-full` and provision trusted certificates for hosted deployments. Only trust proxy headers from your gateway. The browser has no embedded service credentials.
+
+JSON requests have both a declared length check and a bounded stream reader. Prediction fields must match the request schema. Responses under `/api/` use no-store caching. The audit collector bounds address history and retains limited in-process event history.
+
+The local demonstration runs on loopback with a read-only database account. No public deployment or independent penetration test was performed. PostgreSQL backup recovery and production TLS still require separate validation.
+
+Reference guidance includes [OWASP REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) and [OWASP HTTP Headers](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html).
 
 ---
 

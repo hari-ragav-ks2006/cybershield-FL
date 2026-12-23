@@ -6,8 +6,11 @@ from functools import lru_cache
 import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
-from pydantic import field_validator
+from sqlalchemy.engine import make_url
+
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
@@ -18,6 +21,8 @@ _WEAK_SECRET_MARKERS = (
     "dev-only",
     "replace_with",
     "cybershield_secret",
+    "your_strong_local_password",
+    "placeholder",
 )
 
 
@@ -28,6 +33,7 @@ class Settings(BaseSettings):
         env_file=str(PROJECT_ROOT / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     # Application
@@ -50,10 +56,10 @@ class Settings(BaseSettings):
     API_ADMIN_KEY: str | None = None
     API_OPERATOR_KEY: str | None = None
     API_READER_KEY: str | None = None
-    MAX_REQUEST_BODY_BYTES: int = 65536
+    MAX_REQUEST_BODY_BYTES: int = Field(default=65536, ge=1, le=1048576)
     RATE_LIMIT_ENABLED: bool = True
-    RATE_LIMIT_REQUESTS_PER_MINUTE: int = 120
-    RATE_LIMIT_PREDICT_PER_MINUTE: int = 30
+    RATE_LIMIT_REQUESTS_PER_MINUTE: int = Field(default=120, ge=1, le=10000)
+    RATE_LIMIT_PREDICT_PER_MINUTE: int = Field(default=30, ge=1, le=10000)
 
     # Database (PostgreSQL by default in production; overridable via DATABASE_URL)
     POSTGRES_USER: str = "cybershield"
@@ -155,6 +161,43 @@ class Settings(BaseSettings):
             raise ValueError(
                 "POSTGRES_PASSWORD must be a strong non-placeholder credential in staging/production."
             )
+
+        if not self.effective_auth_required:
+            raise ValueError("API authentication is mandatory in staging and production.")
+        credentials = [key for key in (
+            self.API_ADMIN_KEY, self.API_OPERATOR_KEY, self.API_READER_KEY
+        ) if key is not None]
+        for key in credentials:
+            if (not 24 <= len(key) <= 512 or not key.isascii() or not key.isprintable()
+                    or " " in key or any(m in key.lower() for m in _WEAK_SECRET_MARKERS)):
+                raise ValueError("Use non-placeholder, printable API keys of 24 to 512 characters.")
+        if len(set(credentials + [self.SECRET_KEY])) != len(credentials) + 1:
+            raise ValueError("Each role and the application secret require distinct credentials.")
+
+        if self.ENVIRONMENT == "production":
+            if not self.RATE_LIMIT_ENABLED:
+                raise ValueError("Rate limiting is required in production.")
+            if self.effective_docs_enabled:
+                raise ValueError("Disable interactive API documentation in production.")
+            for origin in self.CORS_ORIGINS:
+                parsed = urlsplit(origin)
+                if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+                        or parsed.path or parsed.query or parsed.fragment or "*" in origin):
+                    raise ValueError("Configure exact HTTPS origins in production.")
+            if self.database_dialect != "postgresql" or self.effective_sslmode not in {
+                "require", "verify-ca", "verify-full"
+            }:
+                raise ValueError("Production requires PostgreSQL with TLS.")
+            if self.DATABASE_URL:
+                url = make_url(self.DATABASE_URL)
+                password = url.password
+                if (not password or len(password) < 16
+                        or any(m in password.lower() for m in _WEAK_SECRET_MARKERS)):
+                    raise ValueError("Configure a unique database credential of at least 16 characters.")
+                if "sslmode" in url.query and url.query["sslmode"] != self.effective_sslmode:
+                    raise ValueError("DATABASE_URL and POSTGRES_SSLMODE must agree.")
+            elif len(self.POSTGRES_PASSWORD) < 16:
+                raise ValueError("Configure a database credential of at least 16 characters.")
 
 
 @lru_cache(maxsize=1)

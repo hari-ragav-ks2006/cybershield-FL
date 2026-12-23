@@ -311,3 +311,83 @@ def test_database_backup_sha256_verification_and_restore(sec_client) -> None:
     assert verify_backup(bkp_path) is False
     with pytest.raises(ValueError, match="integrity verification failed"):
         restore_backup(bkp_path, database_url=target_url)
+
+def test_release_integrity_and_cached_prediction(sec_client, monkeypatch) -> None:
+    """Verify a temporary copy, then ensure a changed copy cannot use the warm cache."""
+    client, _, _, tmp_path = sec_client
+    rows = client.get("/api/models").json()["items"]
+    assert len(rows) == 5 and all(row["integrity_verified"] for row in rows)
+    original = PROJECT_ROOT / "ml" / "models" / "checkpoints" / "baseline_best.pt"
+    isolated = tmp_path / "baseline_best.pt"
+    isolated.write_bytes(original.read_bytes())
+    monkeypatch.setattr(inference_service, "resolve_checkpoint_path", lambda _: isolated)
+    payload = {"model_name": "baseline_best", "features": [0.0] * 48}
+    assert client.post("/api/predict", json=payload).status_code == 200
+    isolated.write_bytes(b"test-only replacement")
+    response = client.post("/api/predict", json=payload)
+    assert response.status_code == 503
+    assert str(tmp_path) not in response.text
+    assert all(not row["is_available"] and not row["integrity_verified"]
+               for row in client.get("/api/models").json()["items"])
+
+
+def test_body_limits_and_content_type(sec_client) -> None:
+    client, _, _, _ = sec_client
+    assert client.post("/api/predict", content=b"{}",
+                       headers={"content-type": "text/plain"}).status_code == 415
+    oversized = iter([b" " * 4096, b" " * 4096, b" "])
+    response = client.post("/api/predict", content=oversized,
+                           headers={"content-type": "application/json"})
+    assert response.status_code == 413
+    assert "no-store" in response.headers["cache-control"]
+    assert "no-store" in client.get("/api/models").headers["cache-control"]
+
+
+def test_strict_prediction_contract(sec_client) -> None:
+    client, _, _, _ = sec_client
+    valid = {"features": [0] * 48}
+    for payload in (
+        {**valid, "threshold": True},
+        {**valid, "threshold": "0.2"},
+        {**valid, "unexpected_field": 123},
+        {"features": [10**400] + [0] * 47},
+    ):
+        response = client.post("/api/predict", json=payload)
+        assert response.status_code == 422
+        assert "unexpected_field" not in response.text
+
+
+def test_ambiguous_authentication_headers_are_rejected(sec_client) -> None:
+    client, _, cfg, _ = sec_client
+    response = client.get("/api/security/audit", headers={
+        "X-API-Key": cfg.API_ADMIN_KEY, "Authorization": "Bearer " + cfg.API_READER_KEY,
+    })
+    assert response.status_code == 401
+
+
+def test_production_policy() -> None:
+    import secrets
+
+    config = dict(
+        ENVIRONMENT="production", CORS_ORIGINS=["https://demo.example.org"],
+        SECRET_KEY=secrets.token_hex(32), API_ADMIN_KEY=secrets.token_hex(32),
+        API_OPERATOR_KEY=secrets.token_hex(32), API_READER_KEY=secrets.token_hex(32),
+        POSTGRES_PASSWORD=secrets.token_hex(32), DATABASE_URL=None,
+        ENABLE_DOCS=False, RATE_LIMIT_ENABLED=True, API_AUTH_REQUIRED=True,
+        POSTGRES_SSLMODE="verify-full",
+    )
+    for change in (
+        {"API_AUTH_REQUIRED": False}, {"RATE_LIMIT_ENABLED": False},
+        {"API_READER_KEY": config["API_ADMIN_KEY"]}, {"API_OPERATOR_KEY": "short"},
+        {"CORS_ORIGINS": ["http://demo.example.org"]}, {"ENABLE_DOCS": True},
+        {"POSTGRES_SSLMODE": "disable"}, {"MAX_REQUEST_BODY_BYTES": 0},
+    ):
+        with pytest.raises(ValueError):
+            create_app(Settings(_env_file=None, **{**config, **change}))
+
+    app = create_app(Settings(_env_file=None, **config))
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 400
+        assert client.get("https://testserver/api/health").status_code == 200
+        assert client.get("https://testserver/docs").status_code == 404
+        assert client.get("https://testserver/api/models").status_code == 401

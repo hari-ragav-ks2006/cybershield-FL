@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { MotionConfig, motion } from 'motion/react'
 import { ArrowUpRight, ChevronDown, Menu, RefreshCw, X } from 'lucide-react'
-import { getDatabaseHealth, getHealth } from '../../services/api'
+import { getDatabaseHealth, getHealth, reportOnly } from '../../services/api'
 import type { DatabaseHealthResponse, HealthResponse } from '../../types/api'
 import type { ServiceState } from '../common/ObservatoryUI'
 import '../../pages/dashboard.css'
@@ -10,6 +10,7 @@ import '../../pages/dashboard.css'
 const sections = [['/overview', 'Overview'], ['/experiments', 'Experiments'], ['/clients', 'Clients'], ['/models', 'Models']]
 
 export interface ObservatoryOutletContext {
+  revision: number
   recorded: boolean
   apiState: ServiceState
   dbState: ServiceState
@@ -23,8 +24,8 @@ export function ObservatoryShell() {
   const location = useLocation()
   const isLanding = location.pathname === '/'
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [apiState, setApiState] = useState<ServiceState>('Checking')
-  const [dbState, setDbState] = useState<ServiceState>('Checking')
+  const [apiState, setApiState] = useState<ServiceState>(reportOnly ? 'Disconnected' : 'Checking')
+  const [dbState, setDbState] = useState<ServiceState>(reportOnly ? 'Unavailable' : 'Checking')
   const [apiHealth, setApiHealth] = useState<HealthResponse | null>(null)
   const [dbHealth, setDbHealth] = useState<DatabaseHealthResponse | null>(null)
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null)
@@ -39,7 +40,7 @@ export function ObservatoryShell() {
   const canReplay = !['/models', '/predict'].includes(location.pathname)
   const connected = apiState === 'Connected' && dbState === 'Connected'
   const recorded = canReplay && (isDetail
-    ? new URLSearchParams(location.search).get('source') === 'report'
+    ? reportOnly || new URLSearchParams(location.search).get('source') === 'report'
     : manualReport || !connected)
 
   const refreshTelemetry = useCallback(async () => {
@@ -67,7 +68,7 @@ export function ObservatoryShell() {
   }, [])
 
   useEffect(() => {
-    if (isLanding) return
+    if (isLanding || reportOnly) return
     refreshTelemetry()
     const timer = window.setInterval(refreshTelemetry, 30000)
     return () => window.clearInterval(timer)
@@ -119,16 +120,18 @@ export function ObservatoryShell() {
           </nav>
           <div className="db-utilities">
             <details ref={status} className="db-status" onToggle={e => {if (e.currentTarget.open) setDrawerOpen(false)}}>
-              <summary><i data-live={!recorded && connected}/>{recorded ? 'Recorded results' : connected ? 'Connected' : apiState === 'Checking' ? 'Connecting' : 'Offline'} <ChevronDown size={13}/></summary>
+              <summary><i data-live={!recorded && connected}/>{recorded ? 'Recorded results' : connected ? 'Connected' : reportOnly ? 'Report preview' : apiState === 'Checking' ? 'Connecting' : 'Offline'} <ChevronDown size={13}/></summary>
               <div className="db-popover">
                 <strong>{recorded ? 'Experiment report' : 'Service status'}</strong>
                 {recorded && <p>Showing the recorded Edge-IIoTset runs from 3 December 2026.</p>}
+                {reportOnly ? <p>Live predictions require a configured API and trained checkpoints.</p> : <>
                 <dl>
                   <div><dt>API</dt><dd>{apiState}</dd></div>
                   <div><dt>Database</dt><dd>{dbHealth?.dialect ?? dbState}</dd></div>
                   <div><dt>Last check</dt><dd>{lastCheckedAt ?? 'Pending'}</dd></div>
                 </dl>
                 <button disabled={updating} onClick={reconnect}><RefreshCw size={14} className={updating ? 'animate-spin' : ''}/> {updating ? 'Checking…' : 'Refresh connection'}</button>
+                </>}
                 {canReplay && connected && <button onClick={() => {
                   setManualReport(!recorded)
                   if (isDetail) navigate('/experiments')
@@ -143,8 +146,8 @@ export function ObservatoryShell() {
         </div>
       </header>
       <main className="db-width db-page">
-        <Outlet key={location.pathname + String(recorded) + (canReplay ? revision : 0)}
-          context={{ apiState, dbState, apiHealth, dbHealth, lastCheckedAt, refreshTelemetry, recorded }} />
+        <Outlet key={location.pathname + String(recorded) + (location.pathname === '/predict' ? 0 : revision)}
+          context={{ revision, apiState, dbState, apiHealth, dbHealth, lastCheckedAt, refreshTelemetry, recorded }} />
       </main>
       <footer className="db-width db-footer"><Link to="/">CyberShield FL</Link><span>Edge-IIoTset · Federated intrusion detection</span></footer>
     </div>

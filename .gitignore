@@ -36,9 +36,17 @@ venv.bak/
 
 # Environment Variables & Secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.env
+*.dump
+*.key
+*.pem
+*.pfx
+*.p12
+backups/
+.pgpass
+pgpass.conf
 
 # Machine Learning Data & Large Files (DO NOT COMMIT RAW OR PROCESSED DATA)
 ml/data/raw/*

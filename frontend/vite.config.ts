@@ -15,7 +15,7 @@ export default defineConfig({
           vendor_react: ['react', 'react-dom', 'react-router-dom'],
           vendor_charts: ['recharts'],
           vendor_motion: ['motion'],
-          vendor_three: ['three', '@react-three/fiber', '@react-three/drei'],
+          vendor_three: ['three'],
         },
       },
     },

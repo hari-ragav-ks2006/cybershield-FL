@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test:preview": "node tests/dashboard.mjs",
+    "test:live": "node tests/dashboard.mjs --live",
     "preview": "vite preview"
   },
   "dependencies": {

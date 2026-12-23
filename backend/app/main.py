@@ -15,7 +15,7 @@ from backend.app.api.models import router as models_router
 from backend.app.api.predict import router as predict_router
 from backend.app.api.security import router as security_router
 from backend.app.core.config import Settings, get_settings
-from backend.app.core.middleware import RequestGuardMiddleware, SecurityHeadersMiddleware
+from backend.app.core.middleware import BoundedBodyMiddleware, RequestGuardMiddleware, SecurityHeadersMiddleware
 from backend.app.core.security_audit import redact_sensitive
 
 logger = logging.getLogger("cybershield.api")
@@ -51,6 +51,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     app.state.settings = active_settings
 
     # Layer 2 & 3: Request body-size cap, probe detection, rate limit & security headers
+    app.add_middleware(BoundedBodyMiddleware, max_bytes=active_settings.MAX_REQUEST_BODY_BYTES)
     app.add_middleware(RequestGuardMiddleware, settings_provider=settings_provider)
     app.add_middleware(SecurityHeadersMiddleware, settings_provider=settings_provider)
 
@@ -77,11 +78,11 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         # Sanitize validation errors: strip reflected `input` / raw ctx objects
         safe_errors = [
             {
-                "loc": err.get("loc"),
+                "loc": list(err.get("loc", ()))[:1],
                 "msg": err.get("msg"),
                 "type": err.get("type"),
             }
-            for err in exc.errors()
+            for err in exc.errors()[:8]
         ]
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

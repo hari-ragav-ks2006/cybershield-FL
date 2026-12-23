@@ -63,6 +63,8 @@ revocation_store = TokenRevocationStore()
 
 def extract_bearer_or_api_key(request: Request) -> str | None:
     """Extract credential cleanly from X-API-Key or Authorization: Bearer headers."""
+    if len(request.headers.getlist("x-api-key")) + len(request.headers.getlist("authorization")) > 1:
+        return None
     api_key = request.headers.get("X-API-Key")
     if api_key:
         return api_key.strip()
@@ -78,7 +80,7 @@ def _client_ip(request: Request) -> str:
 
 def verify_api_credential(token: str, settings: Settings) -> SecurityPrincipal | None:
     """Match token using constant-time hmac comparison and check revocation status."""
-    if not token or revocation_store.is_revoked(token):
+    if not token or len(token) > 512 or revocation_store.is_revoked(token):
         return None
 
     prefix = hashlib.sha256(token.encode("utf-8")).hexdigest()[:8]

@@ -18,7 +18,8 @@ function useSphere(count: number, active: number, paused: boolean, weights: numb
   const config = useRef({active, paused, weights})
   useEffect(() => { config.current = {active, paused, weights} }, [active, paused, weights])
   useEffect(() => {
-    const node = ref.current!
+    if (!ref.current) return
+    const node = ref.current
     const canvas = node.querySelector('canvas')!
     const pins = Array.from(node.querySelectorAll('button'))
     const context = canvas.getContext('2d')

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   CheckCircle2,
@@ -10,7 +10,8 @@ import {
   RotateCcw,
   ShieldAlert,
 } from 'lucide-react'
-import { extractErrorMessage, getModels, runPrediction } from '../services/api'
+import type { ObservatoryOutletContext } from '../components/layout/ObservatoryShell'
+import { extractErrorMessage, getModels, reportOnly, runPrediction } from '../services/api'
 import type { ModelRegistryItem, PredictResponse } from '../types/api'
 import {
   FEATURE_GROUPS,
@@ -32,16 +33,14 @@ import {
 function parseNumberStrict(raw: string): number | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
-  const lower = trimmed.toLowerCase()
-  if (lower === 'nan' || lower === 'infinity' || lower === '-infinity' || lower === 'inf') {
-    return null
-  }
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) return null
   const num = Number(trimmed)
-  if (!Number.isFinite(num)) return null
+  if (!Number.isFinite(num) || Math.abs(num) > 1_000_000) return null
   return num
 }
 
 export function PredictPage() {
+  const { revision, dbState } = useOutletContext<ObservatoryOutletContext>()
   const [searchParams] = useSearchParams()
   const requestedModel = searchParams.get('model')
 
@@ -67,22 +66,36 @@ export function PredictPage() {
   const [submitting, setSubmitting] = useState(false)
   const [apiError, setApiError] = useState<string | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
-  const [result, setResult] = useState<PredictResponse | null>(null)
+  // Tie a verdict to the exact input snapshot, including edits made during a request.
+  const [scored, setScored] = useState<{
+    fields: string[]
+    model: string
+    threshold: number
+    response: PredictResponse
+  } | null>(null)
+  const result = !bulkInput.trim() && scored && scored.fields === fieldStrings && scored.model === selectedModel &&
+    scored.threshold === threshold ? scored.response : null
 
   const loadModels = useCallback(async () => {
     setLoadingModels(true)
+    setScored(null)
     setApiError(null)
     try {
       const res = await getModels()
-      const available = res.items.filter((m) => m.is_available)
+      const available = res.items.filter((m) => m.is_available && m.integrity_verified === true)
       setModels(res.items)
-      if (requestedModel && available.some((m) => m.model_name === requestedModel)) {
+      if (requestedModel && !available.some(m => m.model_name === requestedModel)) {
+        setSelectedModel('')
+        setValidationError('The requested checkpoint is unavailable or unverified. Select a verified model.')
+      } else if (requestedModel) {
         setSelectedModel(requestedModel)
       } else {
         const best = available.find((m) => m.is_best) ?? available[0]
-        setSelectedModel(best?.model_name ?? '')
+        setSelectedModel(current => available.some(m => m.model_name === current) ? current : best?.model_name ?? '')
       }
     } catch (err) {
+      setModels([])
+      setSelectedModel('')
       setApiError(extractErrorMessage(err))
     } finally {
       setLoadingModels(false)
@@ -90,10 +103,11 @@ export function PredictPage() {
   }, [requestedModel])
 
   useEffect(() => {
-    loadModels()
-  }, [loadModels])
+    if (!reportOnly && dbState !== 'Checking') void loadModels()
+  }, [loadModels, revision, dbState])
 
   const applyVectorPreset = (values: number[]) => {
+    setBulkInput('')
     setFieldStrings(values.map((v) => String(v)))
     setValidationError(null)
     setBulkError(null)
@@ -115,9 +129,13 @@ export function PredictPage() {
           setBulkError('JSON input must be an array of 48 numbers.')
           return
         }
+        if (parsed.some(item => typeof item !== 'number')) {
+          setBulkError('Use a flat JSON array containing only numbers.')
+          return
+        }
         items = parsed
       } else {
-        items = trimmed.split(/[\s,;]+/).filter((s) => s.length > 0)
+        items = trimmed.split(/[,;]/).flatMap(part => part.trim().split(/\s+/))
       }
     } catch {
       setBulkError('Invalid JSON or numeric syntax.')
@@ -138,14 +156,16 @@ export function PredictPage() {
       }
       const num = parseNumberStrict(String(item))
       if (num === null) {
-        setBulkError(`Feature [${i}] (${FEATURE_NAMES[i]}) must be a finite number.`)
+        setBulkError(`Feature [${i}] (${FEATURE_NAMES[i]}) must be a finite number between −1,000,000 and 1,000,000.`)
         return
       }
       nextStrings.push(String(num))
     }
 
+    setBulkInput('')
     setFieldStrings(nextStrings)
     setValidationError(null)
+    if (models.length) setApiError(null)
   }
 
   const handleFieldChange = (idx: number, val: string) => {
@@ -172,6 +192,11 @@ export function PredictPage() {
     setApiError(null)
     setValidationError(null)
 
+    if (bulkInput.trim()) {
+      setValidationError('Apply the pasted vector or clear the paste box before submitting.')
+      return
+    }
+
     if (!selectedModel) {
       setValidationError('No available checkpoint is selected.')
       return
@@ -187,7 +212,7 @@ export function PredictPage() {
       const parsed = parseNumberStrict(fieldStrings[i] ?? '')
       if (parsed === null) {
         setValidationError(
-          `Field [${i}] (${FEATURE_NAMES[i]}) must contain a valid finite number (empty, NaN, and Infinity are rejected).`
+          `Field [${i}] (${FEATURE_NAMES[i]}) must be a number between −1,000,000 and 1,000,000.`
         )
         return
       }
@@ -199,6 +224,7 @@ export function PredictPage() {
       return
     }
 
+    setScored(null)
     setSubmitting(true)
     try {
       const res = await runPrediction({
@@ -206,16 +232,16 @@ export function PredictPage() {
         model_name: selectedModel,
         threshold,
       })
-      setResult(res)
+      setScored({ fields: fieldStrings, model: selectedModel, threshold, response: res })
     } catch (err) {
-      setResult(null)
+      setScored(null)
       setApiError(extractErrorMessage(err))
     } finally {
       setSubmitting(false)
     }
   }
 
-  const availableModels = models.filter((m) => m.is_available)
+  const availableModels = models.filter((m) => m.is_available && m.integrity_verified === true)
 
   return (
     <div className="space-y-8">
@@ -241,11 +267,23 @@ export function PredictPage() {
         </div>
       </SurfacePanel>
 
+      {reportOnly && (
+        <SurfacePanel tone="light" className="p-6">
+          <h2 className="font-display text-lg font-bold">Recorded preview</h2>
+          <p className="my-3 text-sm">Prediction requires the CyberShield API, a connected database and a trained checkpoint. You can explore the 48 input fields here.</p>
+          <a className="text-sm font-bold underline" href="https://github.com/hari-ragav-ks2006/cybershield-FL#connect-postgresql-and-run-predictions">Local setup instructions</a>
+        </SurfacePanel>
+      )}
+
       {apiError && (
         <ErrorNotice title={availableModels.length ? "Prediction unavailable" : "Model service unavailable"} message={availableModels.length ? apiError : 'Connect to the model service to run predictions. You can prepare your inputs here.'} onRetry={loadModels} />
       )}
 
-      {loadingModels ? (
+      {!loadingModels && !apiError && !availableModels.length && (
+        <ErrorNotice title="No verified checkpoint available" message="Ask the server owner to restore the registered model files, then retry." onRetry={loadModels} />
+      )}
+
+      {loadingModels && !reportOnly ? (
         <LoadingSkeleton label="Loading model registry for inference..." />
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
@@ -260,10 +298,11 @@ export function PredictPage() {
                   <select
                     id="model-select"
                     value={selectedModel}
-                    onChange={(e) => setSelectedModel(e.target.value)}
+                    onChange={(e) => { setSelectedModel(e.target.value); setValidationError(null) }}
                     disabled={availableModels.length === 0}
                     className="mt-1.5 w-full rounded-xl border border-ed-darkBorder bg-ed-obsidian px-3.5 py-2.5 font-mono text-xs text-ed-alabaster focus:border-ed-amber focus:outline-none disabled:opacity-50"
                   >
+                    {!selectedModel && availableModels.length > 0 && <option disabled value="">Choose a verified checkpoint</option>}
                     {availableModels.length === 0 ? (
                       <option value="">No available models in registry</option>
                     ) : (
@@ -374,7 +413,7 @@ export function PredictPage() {
                     id="bulk-vector"
                     type="text"
                     value={bulkInput}
-                    onChange={(e) => setBulkInput(e.target.value)}
+                    onChange={(e) => { setBulkInput(e.target.value); setBulkError(null); setValidationError(null); setScored(null) }}
                     placeholder="e.g. [0, 0, -0.2, ...] or 48 comma-separated numbers"
                     className="mt-2.5 w-full rounded-xl border border-ed-darkBorder bg-ed-graphite px-3.5 py-2 font-mono text-xs text-ed-alabaster focus:border-ed-amber focus:outline-none"
                   />
@@ -458,7 +497,7 @@ export function PredictPage() {
               <div className="flex flex-wrap items-center gap-3 border-t border-ed-darkBorder pt-4">
                 <button
                   type="submit"
-                  disabled={submitting || availableModels.length === 0}
+                  disabled={submitting || !selectedModel || availableModels.length === 0}
                   className="inline-flex items-center gap-2 rounded-full bg-ed-burgundy px-6 py-3 text-xs font-bold text-ed-paper shadow-glowBurgundy transition hover:bg-ed-claret disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Radar className="h-4 w-4" />
@@ -469,7 +508,7 @@ export function PredictPage() {
                   onClick={() => {
                     applyVectorPreset(ZERO_VECTOR_48)
                     setBulkInput('')
-                    setResult(null)
+                    setScored(null)
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full border border-ed-darkBorder bg-ed-obsidian px-4 py-3 text-xs font-bold text-ed-alabaster transition hover:border-ed-amber"
                 >
@@ -507,7 +546,7 @@ export function PredictPage() {
             </div>
 
             {result ? (
-              <div className="mt-4 space-y-5">
+              <div role="status" className="mt-4 space-y-5">
                 <div
                   className={`rounded-2xl border p-5 ${
                     result.predicted_class === 1

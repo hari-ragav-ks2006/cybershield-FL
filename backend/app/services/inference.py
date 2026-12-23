@@ -7,7 +7,9 @@ filesystem path traversal. Never leaks internal paths to API clients.
 
 from __future__ import annotations
 
+from io import BytesIO
 import logging
+from threading import Lock
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -16,13 +18,10 @@ import torch
 from backend.app.core.config import PROJECT_ROOT, get_settings
 from backend.app.core.security_audit import audit_store
 from backend.app.models.experiment import ModelRegistry
+from backend.app.services.checkpoint_integrity import CheckpointUnavailableError, verified_bytes
 from ml.models.architectures.mlp import MLPClassifier
 
 logger = logging.getLogger(__name__)
-
-
-class CheckpointUnavailableError(Exception):
-    """Raised when a requested model or its checkpoint file cannot be loaded safely."""
 
 
 class ModelNotFoundError(Exception):
@@ -33,7 +32,8 @@ class InferenceService:
     """Thread-safe lazy loader and evaluator for registered MLP checkpoints."""
 
     def __init__(self) -> None:
-        self._cache: dict[tuple[str, str], MLPClassifier] = {}
+        self._cache: dict[str, MLPClassifier] = {}
+        self._lock = Lock()
 
     @staticmethod
     def _allowed_checkpoint_roots() -> tuple[Path, ...]:
@@ -67,26 +67,37 @@ class InferenceService:
             )
         return candidate
 
+    def verified_snapshot(self, record: ModelRegistry) -> bytes:
+        try:
+            path = self.resolve_checkpoint_path(record.checkpoint_path)
+            return verified_bytes(record.model_name, path)
+        except (OSError, RuntimeError, ValueError):
+            raise CheckpointUnavailableError("Checkpoint path is unavailable.") from None
+
     def _get_or_load_model(self, record: ModelRegistry) -> MLPClassifier:
-        ckpt_path = self.resolve_checkpoint_path(record.checkpoint_path)
-        if not ckpt_path.is_file():
-            raise CheckpointUnavailableError(
-                f"Trained checkpoint for model '{record.model_name}' is unavailable."
+        # Check every prediction, even on cache hits. Never reopen the path after validation.
+        data = self.verified_snapshot(record)
+        with self._lock:
+            cached = self._cache.get(record.model_name)
+            if cached is not None:
+                return cached
+
+            checkpoint = torch.load(BytesIO(data), map_location="cpu", weights_only=True)
+            config = checkpoint["model_config"]
+            model = MLPClassifier(
+                input_dim=config["input_dim"],
+                hidden_dims=config["hidden_dims"],
+                dropout_rate=config["dropout_rate"],
+                use_batch_norm=config["use_batch_norm"],
+                activation=config["activation"],
             )
-
-        cache_key = (record.model_name, str(ckpt_path))
-        if cache_key not in self._cache:
-            model, _ = MLPClassifier.load_checkpoint(ckpt_path, device="cpu", weights_only=True)
+            model.load_state_dict(checkpoint["model_state_dict"])
             model.eval()
-            expected_dim = get_settings().EXPECTED_FEATURE_COUNT
-            if model.input_dim != expected_dim:
-                raise CheckpointUnavailableError(
-                    f"Model '{record.model_name}' expects {model.input_dim} features, expected {expected_dim}."
-                )
-            self._cache[cache_key] = model
+            if model.input_dim != get_settings().EXPECTED_FEATURE_COUNT:
+                raise CheckpointUnavailableError("Unexpected checkpoint feature count.")
+            self._cache[record.model_name] = model
             logger.info("Loaded verified inference checkpoint for model '%s'", record.model_name)
-
-        return self._cache[cache_key]
+            return model
 
     def predict(
         self,
@@ -131,7 +142,8 @@ class InferenceService:
         }
 
     def clear_cache(self) -> None:
-        self._cache.clear()
+        with self._lock:
+            self._cache.clear()
 
 
 inference_service = InferenceService()

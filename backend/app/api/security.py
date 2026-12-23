@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.app.core.security import (
     SecurityPrincipal,
@@ -16,6 +16,7 @@ router = APIRouter(prefix="/api/security", tags=["Security Operations"])
 
 
 class RevokeTokenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     token: str = Field(..., min_length=8, max_length=512)
 
 

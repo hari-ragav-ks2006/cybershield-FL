@@ -1,4 +1,4 @@
-# CyberShield FL — Frontend Build & Future Vercel Hosting Guide
+# CyberShield FL — Frontend Build and Hosting Guide
 
 ## Local Development Setup
 
@@ -6,7 +6,7 @@
 2. Install dependencies inside `frontend/`:
    ```powershell
    cd frontend
-   npm.cmd install
+   npm.cmd ci
    ```
 3. Configure frontend environment (optional; defaults to `http://127.0.0.1:8000`):
    ```env
@@ -25,19 +25,12 @@
 
 ---
 
-## Future Vercel Hosting Compatibility (Frontend Only)
+## Static hosting
 
-During Phase 5, the frontend was built and tested locally only; **no Vercel project or deployment was created**.
+Use `frontend` as the project root, `npm run build` as the build command and `dist` as the output directory. The included Vercel configuration handles browser routes and response headers. Other hosts should serve `index.html` on navigation to a client route such as `/experiments/3`.
 
-When hosting the frontend on Vercel in a future phase:
+Leave `VITE_API_BASE_URL` unset for a recorded preview. On non-local hosts the preview uses packaged experiment summaries, shows the network architecture and disables inference. Run `npm run test:preview` after the build to check this behavior in Chrome. No hosted service was provisioned.
 
-1. **Root Directory:** Set Vercel's project Root Directory to `frontend`.
-2. **Build Settings:**
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-3. **SPA Routing Fallback:** [frontend/vercel.json](../frontend/vercel.json) rewrites all routes (`/experiments`, `/experiments/:id`, `/clients`, `/models`, `/predict`, etc.) to `/index.html` so deep links and browser refreshes work seamlessly.
-4. **Backend Connectivity Limitation:**
-   - A publicly hosted Vercel frontend **cannot** connect to a developer's `http://127.0.0.1:8000` localhost backend.
-   - Before deploying publicly, deploy the FastAPI backend + PostgreSQL database to an externally reachable HTTPS URL, set `VITE_API_BASE_URL` in Vercel environment variables to that hosted backend URL, and add the exact approved Vercel Preview/Production origin(s) to the backend's `CORS_ORIGINS` setting (avoid `allow_origins=["*"]`).
-5. **Security Notes:**
-   - Never expose local `.env` files, database credentials, `ml/data/raw/` CSVs, or server filesystem paths in frontend builds (`VITE_*` variables are embedded into client-side JS bundles).
+## Connected deployment
+
+Set `VITE_API_BASE_URL` to the HTTPS address of an authenticated gateway before building. The gateway must authorize each operation and keep any upstream credentials on the server. Configure the API for production, use exact HTTPS origins, configure database TLS and provision the reviewed checkpoints outside the public site. Never place secrets in browser build variables. Validate the deployment separately before enabling public traffic.

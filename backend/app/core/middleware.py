@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.security_audit import audit_store
@@ -42,12 +43,19 @@ class SlidingWindowRateLimiter:
         cutoff = now - 60.0
         key = (client_ip, bucket)
         with self._lock:
+            if key not in self._buckets and len(self._buckets) >= 8192:
+                # Buckets are ordered by most recent accepted request.
+                oldest = next(iter(self._buckets))
+                if self._buckets[oldest][-1] >= cutoff:
+                    return False
+                del self._buckets[oldest]
             dq = self._buckets.setdefault(key, deque())
             while dq and dq[0] < cutoff:
                 dq.popleft()
             if len(dq) >= limit_per_minute:
                 return False
             dq.append(now)
+            self._buckets[key] = self._buckets.pop(key)
             return True
 
     def clear(self) -> None:
@@ -93,9 +101,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             )
         response.headers.setdefault("Content-Security-Policy", csp)
 
-        if request.url.path.startswith("/api/predict") or request.url.path.startswith(
-            "/api/security"
-        ):
+        if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store, max-age=0"
             response.headers["Pragma"] = "no-cache"
 
@@ -106,6 +112,50 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             )
 
         return response
+
+
+class BoundedBodyMiddleware:
+    """Buffer at most the configured byte limit, including chunked JSON requests."""
+
+    def __init__(self, app: ASGIApp, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"] not in {"POST", "PUT", "PATCH"}:
+            await self.app(scope, receive, send)
+            return
+
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > self.max_bytes:
+                audit_store.record(
+                    event_type="PAYLOAD_TOO_LARGE", severity="MEDIUM",
+                    client_ip=_client_ip(Request(scope)), path=scope["path"],
+                    method=scope["method"], status_code=413,
+                    details={"limit_bytes": self.max_bytes},
+                )
+                response = JSONResponse({"detail": "Request body too large."}, status_code=413)
+                await response(scope, receive, send)
+                return
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
+
+        delivered = False
+
+        async def replay() -> Message:
+            nonlocal delivered
+            if delivered:
+                return await receive()
+            delivered = True
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+        await self.app(scope, replay, send)
 
 
 class RequestGuardMiddleware(BaseHTTPMiddleware):
@@ -160,7 +210,9 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
         # 2. Request body size cap (Content-Length check + streamed byte verification)
         max_bytes = settings.MAX_REQUEST_BODY_BYTES
         content_length = request.headers.get("content-length")
-        if content_length:
+        if content_length is not None:
+            if not content_length.isascii() or not content_length.isdecimal():
+                return JSONResponse({"detail": "Invalid Content-Length."}, status_code=400)
             try:
                 declared = int(content_length)
             except ValueError:
@@ -186,25 +238,15 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
                     },
                 )
 
+        if settings.ENVIRONMENT == "production" and request.url.scheme != "https":
+            return JSONResponse({"detail": "HTTPS required."}, status_code=400)
+
+        # Reject ambiguous or unsupported request bodies before parsing.
         if request.method in {"POST", "PUT", "PATCH"}:
-            body = await request.body()
-            if len(body) > max_bytes:
-                audit_store.record(
-                    event_type="PAYLOAD_TOO_LARGE",
-                    severity="MEDIUM",
-                    client_ip=ip,
-                    path=path,
-                    method=request.method,
-                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                    details={"actual_bytes": len(body), "limit_bytes": max_bytes},
-                )
-                return JSONResponse(
-                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                    content={
-                        "error": "payload_too_large",
-                        "detail": f"Request body exceeds maximum allowed size of {max_bytes} bytes.",
-                    },
-                )
+            media = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+            encoding = request.headers.get("content-encoding", "identity").strip().lower()
+            if media != "application/json" or encoding != "identity":
+                return JSONResponse({"detail": "Send uncompressed application/json."}, status_code=415)
 
         # 3. Sliding-window rate limiting
         if settings.RATE_LIMIT_ENABLED and request.method != "OPTIONS":

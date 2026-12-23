@@ -1,8 +1,8 @@
 import { reportRuns } from '../services/reportData'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Award, Layers, Radar, X } from 'lucide-react'
-import { extractErrorMessage, getExperiments, getModelById, getModels } from '../services/api'
+import { Award, Layers, Radar, RefreshCw, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import { extractErrorMessage, getExperiments, getModelById, getModels, reportOnly } from '../services/api'
 import type { ExperimentSummary, ModelRegistryItem } from '../types/api'
 import { formatPct } from '../constants/features'
 import {
@@ -15,6 +15,28 @@ import {
   SurfacePanel,
 } from '../components/common/ObservatoryUI'
 
+function IntegritySummary({ models, recheck }: { models: ModelRegistryItem[]; recheck: () => void }) {
+  const verified = models.filter(m => m.integrity_verified === true && m.is_available).length
+  const complete = verified === models.length
+  const Icon = complete ? ShieldCheck : ShieldAlert
+  return (
+    <section aria-label="Checkpoint integrity" className="db-panel flex flex-wrap items-center gap-5 p-6">
+      <Icon className="h-9 w-9 shrink-0 text-ed-burgundy" aria-hidden="true" />
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 className="font-display text-lg font-bold text-ed-charcoal">Checkpoint integrity</h2>
+        <p className="mt-1 text-sm text-ed-ash" role="status">
+          <strong className="text-ed-burgundy">{verified} of {models.length} verified</strong>
+          {' · '}The server compares each file with its approved SHA-256 fingerprint before every prediction.
+        </p>
+        {!complete && <p className="mt-2 text-sm font-medium text-ed-burgundy">Unverified checkpoints are excluded. Check the original release files before retrying.</p>}
+      </div>
+      <button type="button" onClick={recheck} className="db-download">
+        <RefreshCw size={15} /> Verify again
+      </button>
+    </section>
+  )
+}
+
 function RecordedModels({retry}: {retry:()=>void}) {
   const columns=[48,256,128,64,1]
   const schematic=[6,10,8,6,1].map((count,i)=>Array.from({length:count},(_,j)=>({
@@ -23,9 +45,9 @@ function RecordedModels({retry}: {retry:()=>void}) {
   return <>
     <section className="db-panel db-archive">
       <div>
-        <h2>Checkpoint service offline</h2>
-        <p>Reconnect to inspect available checkpoints or run predictions. The recorded experiments below used the same 48-input neural network with 54,657 parameters.</p>
-        <button onClick={retry}>Retry connection</button>
+        <h2>{reportOnly ? 'Model architecture' : 'Checkpoint service offline'}</h2>
+        <p>{reportOnly ? 'This preview includes training results only.' : 'Reconnect to inspect available checkpoints or run predictions.'} The recorded experiments below used the same 48-input neural network with 54,657 parameters.</p>
+        {!reportOnly && <button onClick={retry}>Retry connection</button>}
       </div>
       <svg role="img" aria-label="Network layers with 48 inputs, 256, 128 and 64 hidden units and one output" viewBox="0 0 408 232">
         {schematic.map((nodes,i)=><g key={i}>
@@ -53,7 +75,9 @@ export function ModelsPage() {
   const [error, setError] = useState<string | null>(null)
 
   const loadRegistry = useCallback(async () => {
+    if (reportOnly) return
     setLoading(true)
+    setInspectedModel(null)
     setError(null)
     try {
       const [modRes, expRes] = await Promise.all([getModels(), getExperiments({ limit: 50 })])
@@ -64,6 +88,7 @@ export function ModelsPage() {
       }
       setExpMap(map)
     } catch (err) {
+      setModels([])
       setError(err instanceof Error && !("response" in err && err.response) ? "Connect to the model service to see registered checkpoints." : extractErrorMessage(err))
     } finally {
       setLoading(false)
@@ -98,7 +123,7 @@ export function ModelsPage() {
 
       {error && models.length > 0 && <ErrorNotice message={error} onRetry={loadRegistry} />}
 
-      {loading ? (
+      {reportOnly ? <RecordedModels retry={loadRegistry}/> : loading ? (
         <LoadingSkeleton />
       ) : error && !models.length ? <RecordedModels retry={loadRegistry}/> : models.length === 0 ? (
         <SurfacePanel tone="dark" className="p-8 text-center text-xs text-ed-silverDim">
@@ -106,9 +131,11 @@ export function ModelsPage() {
         </SurfacePanel>
       ) : (
         <div className="space-y-6">
+          <IntegritySummary models={models} recheck={loadRegistry} />
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {models.map((model) => {
               const exp = expMap[model.experiment_id]
+              const verified = model.is_available && model.integrity_verified === true
               const isDarkFeatured = model.is_best
               return (
                 <SurfacePanel
@@ -141,12 +168,16 @@ export function ModelsPage() {
                         </h2>
                       </div>
                       <StatusPill
-                        state={model.is_available ? 'Connected' : 'Unavailable'}
+                        state={verified ? 'Connected' : 'Unavailable'}
                         dark={isDarkFeatured}
                       />
                     </div>
 
                     <dl className="space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-3">
+                        <dt>SHA-256</dt>
+                        <dd className="font-bold">{verified ? 'Verified' : 'Unverified'}</dd>
+                      </div>
                       <div className="flex items-start justify-between gap-3">
                         <dt className={isDarkFeatured ? 'text-ed-rosewash/80' : 'text-ed-ash'}>
                           Architecture
@@ -318,7 +349,7 @@ export function ModelsPage() {
                     >
                       Inspect Metadata
                     </button>
-                    <Link
+                    {verified ? <Link
                       to={`/predict?model=${encodeURIComponent(model.model_name)}`}
                       className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                         model.is_available
@@ -330,7 +361,7 @@ export function ModelsPage() {
                     >
                       <Radar className="h-3.5 w-3.5" />
                       Run Prediction
-                    </Link>
+                    </Link> : <span className="text-xs font-bold">Prediction blocked</span>}
                   </div>
                 </SurfacePanel>
               )
@@ -381,7 +412,7 @@ export function ModelsPage() {
                   <div>
                     <div className="font-sans text-ed-silverDim">Availability / Best</div>
                     <div className="mt-1 font-bold text-ed-amber">
-                      {inspectedModel.is_available ? 'Ready' : 'Missing'} · Best:{' '}
+                      {inspectedModel.is_available && inspectedModel.integrity_verified ? 'Verified' : 'Unverified'} · Best:{' '}
                       {inspectedModel.is_best ? 'Yes' : 'No'}
                     </div>
                   </div>

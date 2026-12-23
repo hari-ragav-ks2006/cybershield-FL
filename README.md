@@ -5,7 +5,7 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C.svg)](https://pytorch.org/)
 [![Flower FL](https://img.shields.io/badge/Flower-Federated%20Learning-gold.svg)](https://flower.ai/)
-[![License: Academic](https://img.shields.io/badge/License-Academic%20PBL-green.svg)]()
+[![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 
 ---
 
@@ -32,7 +32,7 @@ Open the [dashboard](http://127.0.0.1:5173/overview). **Recorded results** uses 
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-3. Check [database health](http://127.0.0.1:8000/api/health/database) and [model availability](http://127.0.0.1:8000/api/models). A fresh clone includes the architecture, training code and evaluation reports. The datasets, credentials, database and trained weights stay local. For inference, supply at least one matching, trusted checkpoint at its registered path.
+3. Check [database health](http://127.0.0.1:8000/api/health/database) and [model availability](http://127.0.0.1:8000/api/models). A fresh clone includes the architecture, training code and evaluation reports. The datasets, credentials, database and trained weights stay local. For inference, supply at least one trusted checkpoint matching its release fingerprint at the registered path.
 
 | Run | Local checkpoint path |
 | --- | --- |
@@ -43,6 +43,38 @@ Open the [dashboard](http://127.0.0.1:5173/overview). **Recorded results** uses 
 4. In [Predictions](http://127.0.0.1:5173/predict), select an available model, choose **Sample: Scaled HTTP GET** and click **Submit Prediction**. Custom inputs require 48 preprocessed numbers in [feature order](ml/preprocessing/artifacts/feature_names.json). The displayed probability and threshold determine the binary classification. Sample vectors are illustrative.
 
 ---
+
+## Security and verification
+
+The [Models page](http://127.0.0.1:5173/models) checks local checkpoint files against the [release fingerprints](backend/app/services/checkpoint_integrity.py). **Verify again** refreshes their status. Every prediction checks the file again, including cache hits. Missing, changed and unregistered checkpoints are blocked.
+
+The fingerprints record the five local files used for this release. They establish a baseline for detecting changes. They cannot prove how those files were trained or protect a compromised application server. Keep the manifest under review separately from the weights. For a new training run, evaluate the new weights and independently verify their provenance before approving new fingerprints.
+
+Run these checks from the repository root with the project dependencies installed. Browser checks use an installed Chrome browser.
+
+```powershell
+# Check tracked and staged filenames for common private artifacts
+.\.venv\Scripts\python.exe -m scripts.check_release
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run test:preview
+npm.cmd --prefix frontend audit
+
+# Full local setup with the original dataset, processed files and checkpoints
+.\.venv\Scripts\python.exe -m scripts.check_release --models
+.\.venv\Scripts\python.exe -m pytest -q backend/tests ml/experiments
+# Requires the local UI, API and PostgreSQL instance
+npm.cmd --prefix frontend run test:live
+```
+
+The filename check complements manual review of the staged diff. It does not inspect file contents or Git history. The preview test expects an unconfigured API URL and checks that a hosted preview makes no API requests. The live test submits illustrative inputs to all five checkpoints.
+
+### Hosting boundaries
+
+- The local demo uses loopback addresses. Keep development mode local. For static hosting, build without `VITE_API_BASE_URL` to present recorded results on a non-local host.
+- For public inference, use a trusted HTTPS gateway that authenticates users and enforces access by role. Keep service keys on the server. A static website cannot keep an API key secret.
+- Use separate credentials for database setup and runtime. Give the runtime role read access only to the required experiment and model tables. Set exact HTTPS origins and configure certificate verification for a hosted database.
+- Review the [security controls and remaining limitations](docs/SECURITY_ARCHITECTURE.md) before any public service launch.
 
 ## 1. Project Overview & Problem Statement
 

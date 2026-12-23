@@ -160,6 +160,7 @@ class ModelRegistryResponse(BaseModel):
     architecture: str
     is_best: bool
     is_available: bool = False
+    integrity_verified: bool = False
     created_at: datetime
 
 
@@ -170,6 +171,8 @@ class ModelRegistryListResponse(BaseModel):
 
 class PredictRequest(BaseModel):
     """Preprocessed 48-dimensional numerical input for binary intrusion detection."""
+
+    model_config = ConfigDict(extra="forbid")
 
     features: list[float] = Field(
         ...,
@@ -185,7 +188,7 @@ class PredictRequest(BaseModel):
         pattern=r"^[a-zA-Z0-9_.-]+$",
         description="Optional registered model name (defaults to best federated/baseline model).",
     )
-    threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    threshold: float = Field(default=0.5, ge=0.0, le=1.0, strict=True, allow_inf_nan=False)
 
     @field_validator("features", mode="before")
     @classmethod
@@ -198,11 +201,11 @@ class PredictRequest(BaseModel):
         for idx, val in enumerate(values):
             if isinstance(val, bool) or not isinstance(val, (int, float)):
                 raise ValueError(f"Feature at index {idx} must be a finite numeric value.")
+            if abs(val) > 1_000_000:
+                raise ValueError(f"Feature at index {idx} exceeds maximum allowed magnitude (1e6).")
             fval = float(val)
             if not math.isfinite(fval):
                 raise ValueError(f"Feature at index {idx} must be finite (NaN/Inf disallowed).")
-            if abs(fval) > 1_000_000.0:
-                raise ValueError(f"Feature at index {idx} exceeds maximum allowed magnitude (1e6).")
             cleaned.append(fval)
         return cleaned
 

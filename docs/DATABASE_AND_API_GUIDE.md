@@ -66,11 +66,11 @@ Or run both in one command:
 ```
 Running the importer multiple times is idempotent and will skip already-imported experiments without creating duplicate rows.
 
-### Untested PostgreSQL-Specific Behavior
-Because PostgreSQL is not installed on the current development host, automated tests ran against an isolated SQLite database via Alembic. The following PostgreSQL-specific behaviors remain to be verified once PostgreSQL is running:
-- Live TCP authentication and connection pooling (`psycopg` 3.3.9 against PostgreSQL 16+)
-- PostgreSQL `CURRENT_TIMESTAMP` server defaults and `DateTime(timezone=True)` round-trip behavior
-- PostgreSQL-specific DDL execution of `alembic upgrade head`
+### Verified local setup
+
+The local PostgreSQL 17 instance uses a loopback listener and a separate read-only application role. The existing migration and report importer populated three experiments, 33 round or epoch metrics, 95 client metrics and five registered checkpoints. The API and browser successfully read these results. Choose the port configured for your own instance.
+
+The Models endpoint reports `integrity_verified` and `is_available` only for checkpoints matching the current release manifest. Credentials, database dumps, training data and checkpoint binaries must stay outside Git. PostgreSQL backup restoration and production TLS still need separate validation.
 
 ---
 

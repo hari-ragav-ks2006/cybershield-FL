@@ -147,6 +147,7 @@ export interface ModelRegistryItem {
   architecture: string
   is_best: boolean
   is_available: boolean
+  integrity_verified?: boolean
   created_at: string
 }
 
